@@ -1,0 +1,185 @@
+import type { JsonAgentSessionEvent } from "@earendil-works/pi-coding-agent"
+import type { AgentEvent } from "@workbench/agent-runtime"
+
+/*
+ * The anticorruption layer's inbound half (adr/0003): pi's session events
+ * read as the workbench's Events, for one Session. pi's names end here.
+ * What the port can't say yet is dropped and logged, once per kind per
+ * Session, so a new kind shows up without flooding the log.
+ *
+ *   agent_start, or a prompt pi started      → run_started
+ *   an assistant message's text deltas        → message_text
+ *   tool_execution_start / _end               → tool_call_started / _ended
+ *   agent_settled                             → run_settled
+ *
+ * A Run settles on `agent_settled`, never `agent_end`: retries, compaction
+ * and queued Prompts can follow an `agent_end` (pi's docs/rpc.md).
+ */
+
+type Assistant = Extract<
+  Extract<JsonAgentSessionEvent, { type: "message_end" }>["message"],
+  { role: "assistant" }
+>
+
+/** Which argument says what a tool acts on, in the order they're tried. */
+const TARGETS = ["path", "file_path", "command", "pattern", "url", "query"]
+
+export class Translation {
+  private running = false
+  private messages = 0
+  /** The Message being written, and the text it has streamed so far. */
+  private message: { id: string; streamed: string } | undefined
+  private readonly dropped = new Set<string>()
+
+  private readonly sessionId: string
+  private readonly log: (line: string) => void
+
+  constructor(sessionId: string, log: (line: string) => void) {
+    this.sessionId = sessionId
+    this.log = log
+  }
+
+  /** Whether a Run is going. */
+  get working() {
+    return this.running
+  }
+
+  /** pi took up a Prompt and started a Run. */
+  started(): AgentEvent[] {
+    if (this.running) return []
+    this.running = true
+    return [{ type: "run_started" }]
+  }
+
+  /** The Run is over, whatever pi says: it was stopped, or pi has gone. */
+  settled(): AgentEvent[] {
+    if (!this.running) return []
+    this.running = false
+    this.message = undefined
+    return [{ type: "run_settled" }]
+  }
+
+  /** The workbench's Events one of pi's session events means. */
+  read(event: JsonAgentSessionEvent): AgentEvent[] {
+    switch (event.type) {
+      case "agent_start":
+        return this.started()
+      case "agent_settled":
+        return this.settled()
+      case "message_start":
+        if (event.message.role === "assistant")
+          this.message = {
+            id: `${this.sessionId}/m${++this.messages}`,
+            streamed: "",
+          }
+        return []
+      case "message_update":
+        return this.update(event.assistantMessageEvent)
+      case "message_end":
+        return event.message.role === "assistant"
+          ? this.ended(event.message)
+          : []
+      case "tool_execution_start":
+        return [
+          {
+            type: "tool_call_started",
+            toolCallId: event.toolCallId,
+            name: event.toolName,
+            target: targetOf(event.args),
+          },
+        ]
+      case "tool_execution_end":
+        return [
+          {
+            type: "tool_call_ended",
+            toolCallId: event.toolCallId,
+            output: textOf(event.result),
+            failed: event.isError,
+          },
+        ]
+      default:
+        return this.drop(event.type)
+    }
+  }
+
+  private update(
+    update: Extract<
+      JsonAgentSessionEvent,
+      { type: "message_update" }
+    >["assistantMessageEvent"]
+  ): AgentEvent[] {
+    if (update.type !== "text_delta")
+      return update.type.startsWith("thinking") ? this.drop("reasoning") : []
+    const message = this.current()
+    message.streamed += update.delta
+    return [{ type: "message_text", messageId: message.id, text: update.delta }]
+  }
+
+  /**
+   * The authoritative Message: whatever of its text didn't stream arrives
+   * now. Text that disagrees with what streamed can't be taken back.
+   */
+  private ended(message: Assistant): AgentEvent[] {
+    const { id, streamed } = this.current()
+    this.message = undefined
+    if (message.stopReason === "error")
+      this.log(
+        `The Agent's reply failed, which the port can't say yet: ${String(message.errorMessage)}`
+      )
+    const text = message.content
+      .flatMap((part) => (isText(part) ? [part.text] : []))
+      .join("")
+    if (text.length > streamed.length && text.startsWith(streamed))
+      return [
+        {
+          type: "message_text",
+          messageId: id,
+          text: text.slice(streamed.length),
+        },
+      ]
+    if (text !== streamed && text.length > 0)
+      this.log(`Message ${id} ended with text other than it streamed`)
+    return []
+  }
+
+  private current() {
+    return (this.message ??= {
+      id: `${this.sessionId}/m${++this.messages}`,
+      streamed: "",
+    })
+  }
+
+  private drop(kind: string): AgentEvent[] {
+    if (!this.dropped.has(kind)) {
+      this.dropped.add(kind)
+      this.log(
+        `Session ${this.sessionId}: dropped pi's ${kind}, which the port can't say yet`
+      )
+    }
+    return []
+  }
+}
+
+/** What a Tool Call acts on, as one line: a path, a command, a pattern. */
+export function targetOf(args: unknown): string {
+  if (!args || typeof args !== "object") return ""
+  const values = args as Record<string, unknown>
+  for (const key of TARGETS)
+    if (typeof values[key] === "string") return values[key]
+  const first = Object.values(values).find((v) => typeof v === "string")
+  return typeof first === "string" ? first : ""
+}
+
+/** A tool result's text, if it has any to show. */
+export function textOf(result: unknown): string | undefined {
+  const content = (result as { content?: unknown } | undefined)?.content
+  if (!Array.isArray(content)) return undefined
+  const text = content.flatMap((part) => (isText(part) ? [part.text] : []))
+  return text.length ? text.join("\n") : undefined
+}
+
+const isText = (part: unknown): part is { type: "text"; text: string } =>
+  typeof part === "object" &&
+  part !== null &&
+  (part as { type?: unknown }).type === "text" &&
+  typeof (part as { text?: unknown }).text === "string"

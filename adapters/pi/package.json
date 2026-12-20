@@ -1,0 +1,22 @@
+{
+  "name": "@workbench/pi",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./stand-in": "./src/stand-in/index.ts"
+  },
+  "scripts": {
+    "test:session": "vitest run --config vitest.contract.config.ts"
+  },
+  "dependencies": {
+    "@earendil-works/pi-coding-agent": "1.8.0",
+    "@workbench/agent-runtime": "workspace:*",
+    "@workbench/sandbox": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "vitest": "5.1.2"
+  }
+}

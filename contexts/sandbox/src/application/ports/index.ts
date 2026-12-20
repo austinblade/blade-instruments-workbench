@@ -1,0 +1,53 @@
+/*
+ * The Process Runner (CONTEXT.md, adr/0008): the one way the Host starts a
+ * process. Every start names its Project and its Purpose, so a sandboxed
+ * Runner can choose a Sandbox Policy for it later without any caller
+ * changing. The Runner owns its children's lifetime: it holds stdin's
+ * write end, and stops a child by closing it.
+ */
+
+/** Why a process is started. A Sandbox Policy is chosen per Purpose. */
+export type Purpose = "agent" | "terminal" | "run" | "git"
+
+export type ProcessStart = {
+  /** The Project it works for, as an absolute path. */
+  project: string
+  purpose: Purpose
+  /** The executable, as an absolute path: never looked up on PATH. */
+  command: string
+  args: readonly string[]
+  /** Its working folder, as an absolute path. */
+  cwd: string
+  /**
+   * Its whole environment. It never inherits the Host's: the caller builds
+   * it from an allowlist.
+   */
+  env: Readonly<Record<string, string>>
+}
+
+/** How a process ended: its exit code, or the signal that ended it. */
+export type ProcessExit = { code: number | null; signal: string | null }
+
+export type Unsubscribe = () => void
+
+/** A process the Runner started, as its starter sees it. */
+export interface RunningProcess {
+  readonly pid: number | undefined
+  /** Write to its stdin. */
+  write(chunk: string): void
+  /** Hear what it writes to stdout, as bytes, in order. */
+  onStdout(listener: (chunk: Uint8Array) => void): Unsubscribe
+  /** Hear what it writes to stderr: diagnostics, never protocol. */
+  onStderr(listener: (chunk: Uint8Array) => void): Unsubscribe
+  /** Settles once it has exited, or failed to start. */
+  readonly exited: Promise<ProcessExit>
+  /**
+   * Ask it to stop by closing its stdin, and wait until it exits. A child
+   * that outlives `graceMs` is ended by the Runner as its Policy allows.
+   */
+  stop(options?: { graceMs?: number }): Promise<ProcessExit>
+}
+
+export interface ProcessRunner {
+  start(start: ProcessStart): RunningProcess
+}

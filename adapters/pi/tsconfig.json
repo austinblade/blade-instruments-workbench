@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "types": ["node"], "rootDir": "." },
+  "include": ["src", "smoke/**/*.ts", "vitest.contract.config.ts"],
+  "references": [
+    { "path": "../../packages/agent-runtime" },
+    { "path": "../../contexts/sandbox" }
+  ]
+}
