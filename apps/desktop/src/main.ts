@@ -25,7 +25,7 @@ app.whenReady().then(async () => {
       webSecurity: true,
     },
   })
-  await window.loadURL(`${host.origin}/`)
+  await window.loadURL(host.workbench)
 }, fail)
 
 app.on("window-all-closed", () => app.quit())
