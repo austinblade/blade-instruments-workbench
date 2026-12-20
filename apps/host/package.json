@@ -1,0 +1,12 @@
+{
+  "name": "@workbench/host",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/main.ts"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5"
+  }
+}

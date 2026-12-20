@@ -1,0 +1,12 @@
+packages:
+  - apps/*
+  - contexts/*
+  - packages/*
+  - adapters/*
+  - extensions/*
+  # spikes/ are throwaway and stay out of the workspace.
+
+# Dependencies whose install scripts may run.
+onlyBuiltDependencies:
+  - electron
+  - esbuild

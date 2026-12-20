@@ -1,0 +1,15 @@
+{
+  // The solution: `tsc --build` checks every package through its references.
+  "files": [],
+  "references": [
+    { "path": "packages/kernel" },
+    { "path": "packages/host-api" },
+    { "path": "packages/agent-runtime" },
+    { "path": "packages/host-client" },
+    { "path": "packages/desktop-bridge" },
+    { "path": "contexts/sessions" },
+    { "path": "adapters/processes-node" },
+    { "path": "apps/host" },
+    { "path": "apps/web" }
+  ]
+}
