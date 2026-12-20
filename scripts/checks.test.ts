@@ -54,6 +54,10 @@ describe("eslint", () => {
     ["apps/web/src/imports-context.ts", "The Workbench is only a Client"],
     ["apps/web/src/imports-extension.ts", "only by an app's registry"],
     ["apps/host/src/imports-app.ts", "Apps never import each other"],
+    [
+      "apps/host/src/imports-host-client.ts",
+      "Every edge not drawn is forbidden",
+    ],
   ])("%s: boundaries reports it", async (path, message) => {
     const messages = await lint(path)
     expect(messages).toContainEqual(
@@ -70,6 +74,7 @@ describe("eslint", () => {
     "contexts/sessions/src/application/index.ts",
     "contexts/sessions/src/testing/index.ts",
     "apps/host/src/index.ts",
+    "apps/host/test/world.ts",
     "apps/web/src/registry.ts",
     "apps/desktop/src/main.ts",
   ])("%s: a drawn edge passes", async (path) => {

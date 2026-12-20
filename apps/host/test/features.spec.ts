@@ -4,6 +4,7 @@ import { relative } from "node:path"
 import { test } from "vitest"
 
 import { runFeature } from "./features.ts"
+import { sessionSteps } from "./steps/sessions.ts"
 
 /*
  * Every Feature in features/, found rather than listed, so a new one runs
@@ -15,7 +16,9 @@ const features = globSync("features/**/*.feature", { cwd: ROOT }).sort()
 
 let any = false
 for (const path of features)
-  if (await runFeature(relative(process.cwd(), `${ROOT}${path}`), []))
+  if (
+    await runFeature(relative(process.cwd(), `${ROOT}${path}`), [sessionSteps])
+  )
     any = true
 
 // Vitest fails a file with no tests, but a catalogue with no `@host`

@@ -2,18 +2,23 @@ import { createServer, type IncomingMessage } from "node:http"
 import type { AddressInfo } from "node:net"
 import { resolve } from "node:path"
 
+import type { HostEndpoint } from "@workbench/host-api"
+
 import { serveWorkbench } from "./static.ts"
+import { loopback, serveHostApi } from "./websocket.ts"
 
 export type HostOptions = {
   /** The built Workbench: apps/web's dist/client. */
   webDir: string
+  /** The Host API, and the Pairing token a Client must present to use it. */
+  api?: { endpoint: HostEndpoint; token: string }
 }
 
 /**
- * The Host's HTTP server: `/health`, and the built Workbench with a history
- * fallback. Phase 1 has no Host API yet.
+ * The Host's HTTP server: `/health`, the built Workbench with a history
+ * fallback, and the Host API over WebSocket.
  */
-export function createHostServer({ webDir }: HostOptions) {
+export function createHostServer({ webDir, api }: HostOptions) {
   const root = resolve(webDir)
   const server = createServer((req, res) => {
     const { port } = server.address() as AddressInfo
@@ -28,9 +33,9 @@ export function createHostServer({ webDir }: HostOptions) {
     }
     serveWorkbench(root, pathname, res)
   })
+  if (api) serveHostApi(server, api.endpoint, api.token)
   return server
 }
 
 const fromLoopback = (req: IncomingMessage, port: number) =>
-  req.headers.host === `127.0.0.1:${port}` ||
-  req.headers.host === `localhost:${port}`
+  loopback(port).includes(req.headers.host ?? "")

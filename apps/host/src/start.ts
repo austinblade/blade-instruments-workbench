@@ -1,0 +1,72 @@
+import { randomUUID } from "node:crypto"
+import type { AddressInfo } from "node:net"
+
+import type { AgentRuntime } from "@workbench/agent-runtime"
+import { createSessions } from "@workbench/sessions"
+
+import { hostApi } from "./host-api.ts"
+import { projectResolver } from "./projects.ts"
+import { createHostServer } from "./server.ts"
+import { pairingToken } from "./state-dir.ts"
+import { HOST_API_PATH } from "./websocket.ts"
+
+export type StartOptions = {
+  /** The State Dir: see state-dir.ts. */
+  stateDir: string
+  /** The home `~` means in a Project's path. */
+  home: string
+  /** The Agent Runtime's Adapter, chosen by whoever starts the Host. */
+  runtime: AgentRuntime
+  /** The built Workbench. */
+  webDir: string
+  /** On 127.0.0.1; 0 takes a free one. */
+  port?: number
+}
+
+export type StartedHost = {
+  origin: string
+  epoch: string
+  token: string
+  /** The Host API's address for a Client, with the Pairing token. */
+  apiUrl: string
+  /** The Workbench's address, paired. */
+  workbenchUrl: string
+  close(): Promise<void>
+}
+
+/**
+ * The composition root: the sessions context on the chosen Agent Runtime,
+ * the Host API over it, and the server that carries both and the
+ * Workbench. A new Epoch each time, as the Event Logs are in memory.
+ */
+export async function startHost(options: StartOptions): Promise<StartedHost> {
+  const epoch = randomUUID().slice(0, 8)
+  const sessions = createSessions({ agents: options.runtime, epoch })
+  const endpoint = hostApi({
+    sessions,
+    epoch,
+    resolveProject: projectResolver(options.home),
+  })
+  const token = pairingToken(options.stateDir)
+  const server = createHostServer({
+    webDir: options.webDir,
+    api: { endpoint, token },
+  })
+  await new Promise<void>((listening) =>
+    server.listen(options.port ?? 0, "127.0.0.1", listening)
+  )
+  const { port } = server.address() as AddressInfo
+  const origin = `http://127.0.0.1:${port}`
+  return {
+    origin,
+    epoch,
+    token,
+    apiUrl: `ws://127.0.0.1:${port}${HOST_API_PATH}?token=${token}`,
+    workbenchUrl: `${origin}/#token=${token}`,
+    close: () =>
+      new Promise<void>((closed) => {
+        server.closeAllConnections()
+        server.close(() => closed())
+      }),
+  }
+}

@@ -11,7 +11,7 @@ in code. The workbench owns its words. pi's words stay inside
 
 - [Sessions](contexts/sessions/CONTEXT.md): Session, Pinned Session,
   Agent, Prompt, Run,
-  Message, Tool Call, Question, Event, Event Log, Status.
+  Message, Tool Call, Question, Event, Event Log, Conversation, Status.
 
 ### Supporting
 
@@ -32,7 +32,7 @@ in code. The workbench owns its words. pi's words stay inside
 ### Processes and the window
 
 - [Host](apps/host/CONTEXT.md): Host, Client, Host API, Attach, Detach,
-  Epoch, Sequence, Pairing, State Dir.
+  Epoch, Sequence, Position, Catch-up, Pairing, State Dir.
 - [Desktop](apps/desktop/CONTEXT.md): Desktop, Connection, Desktop Bridge.
 - [Workbench](apps/web/CONTEXT.md): Workbench, Rail, Document, View, Aside,
   Tab.

@@ -116,6 +116,7 @@ flowchart TB
   desk[apps/desktop] --> hc & bridge
   host[apps/host] --> ctx["contexts/*"] & ad["adapters/*"] & api
   host -. "registry only" .-> exthost["extensions/*: host part"]
+  host -. "test/ only: the @host Seam" .-> hc
   ctx --> api & rt[agent-runtime] & eapi & k[kernel]
   ad --> rt & ctx
   exthost --> eapi

@@ -1,0 +1,124 @@
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+
+import { FakeRuntime } from "@workbench/agent-runtime/fake"
+import type { LoggedEvent, Position } from "@workbench/host-api"
+import {
+  HostClient,
+  webSocketTransport,
+  type Attachment,
+} from "@workbench/host-client"
+
+import { startHost, type StartedHost } from "../src/start.ts"
+
+/*
+ * What one `@host` Scenario works with (adr/0006): the composed Host, as
+ * main.ts starts it, on a Fake Runtime, with a temporary home and State
+ * Dir. Every step reaches it as a Client does, through host-client over a
+ * real WebSocket.
+ */
+export class World {
+  readonly root = mkdtempSync(join(tmpdir(), "workbench-host-"))
+  readonly home = join(this.root, "home")
+  readonly stateDir = join(this.root, "state")
+  readonly runtime = new FakeRuntime()
+  private host: StartedHost | undefined
+  private readonly clients: HostClient[] = []
+  private me: HostClient | undefined
+
+  /** The Session a Scenario is about: the last one opened. */
+  sessionId: string | undefined
+  /**
+   * The Client a Scenario names, "the Client": what it follows, the Events
+   * it has taken in since `seen`, the Position it reattached from.
+   */
+  client:
+    | { attachment: Attachment; heard: LoggedEvent[]; seen?: Position }
+    | undefined
+
+  /** The Host, started the first time a step needs it. */
+  async started() {
+    this.host ??= await startHost({
+      stateDir: this.stateDir,
+      home: this.home,
+      runtime: this.runtime,
+      webDir: join(this.root, "web"),
+    })
+    return this.host
+  }
+
+  /** A new Client of the Host, attached to nothing yet. */
+  async connect() {
+    const { apiUrl } = await this.started()
+    const client = new HostClient(webSocketTransport(apiUrl))
+    this.clients.push(client)
+    return client
+  }
+
+  /** The Client I act through: a window of mine. */
+  async mine() {
+    this.me ??= await this.connect()
+    return this.me
+  }
+
+  /** A Project's folder on the Host, made if it isn't there. */
+  project(path: string) {
+    const folder = this.path(path)
+    mkdirSync(folder, { recursive: true })
+    return folder
+  }
+
+  /** A path as the Host reads it: `~` is the temporary home. */
+  path(path: string) {
+    return path.replace(/^~(?=\/|$)/, this.home)
+  }
+
+  session() {
+    if (!this.sessionId) throw new Error("No Session yet: open one first")
+    return this.sessionId
+  }
+
+  /** The Session's Event Log, as the Host replays it from the start. */
+  async eventLog() {
+    const client = await this.connect()
+    await client.listSessions()
+    const catchUp = await client.request({
+      type: "attach",
+      sessionId: this.session(),
+      from: { epoch: client.epoch!, sequence: 0 },
+    })
+    await client.close()
+    if (catchUp.kind !== "replay") throw new Error("The Host didn't replay")
+    return catchUp.events
+  }
+
+  /** The Session as the Host lists it. */
+  async listed() {
+    const sessions = await (await this.connect()).listSessions()
+    return sessions.find((s) => s.id === this.sessionId)
+  }
+
+  /** Every Client closes: each detaches from everything it followed. */
+  async disconnectAll() {
+    await Promise.all(this.clients.map((client) => client.close()))
+    this.clients.length = 0
+    this.me = undefined
+  }
+
+  async end() {
+    await this.disconnectAll()
+    await this.host?.close()
+    rmSync(this.root, { recursive: true, force: true })
+  }
+}
+
+let current: World | undefined
+
+/** The World of the Scenario running now, made on its first step. */
+export const world = () => (current ??= new World())
+
+export async function endWorld() {
+  await current?.end()
+  current = undefined
+}
