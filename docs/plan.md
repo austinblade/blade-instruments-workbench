@@ -55,33 +55,57 @@ The spikes are throwaway: port what they learned, not their code.
   the State Dir, Sessions restored asleep, pi resumed with its memory,
   and a Run cut off by a restart ends Interrupted (the smoke and
   `pnpm e2e` restart on the pinned pi).
-- The Rail (Sessions by Project, Status), Questions.
-- Continuous sessions: close the window and reopen it, and the Session
-  catches up. (The Host already survives Desktop quitting: Phase 1.)
 - **Built:** a Version that changes with the code, so a dev Desktop doesn't
   adopt a Host running stale source; one Host per State Dir (its Claim);
   `pnpm dev` on the running Host.
 - The Host's idle policy (adr/0001).
 
-## Phase 3: Extensions
+## Phase 3: Driver's core, then one Extension
 
-- `extension-api`, the registries, and Extensions Enabled per Project.
-- The Aside, and the Agent opening Views in it.
-- Port driver's guis as Extensions, one at a time: files, previews, canvas,
-  whiteboard, design board, walkthroughs, terminal.
+What driver does every day, as core Features, in this order; then the
+Extension API with one Extension. Each is a Feature: design, Rules, red,
+green.
 
-## Phase 4: Source control
+1. **Answer a Question:** the Agent's select, confirm, input and editor
+   dialogs (Feature agreed).
+2. **The Rail:** Sessions by Project, newest first; Status (working, needs
+   you, finished and unread); search; stop, rename, archive and delete.
+3. **Attention:** notifications and the dock badge when a Session needs
+   you or finishes; read tracking.
+4. **A readable Transcript:** markdown and highlighted code, thinking, a
+   renderer per tool (bash output, read, edit and write as diffs), folded
+   runs of Tool Calls, copy.
+5. **A richer Composer:** images and files by paste or drop, `@` file
+   mentions, slash commands and skills, prompt history. The workbench's own
+   skills directory in the State Dir, since pi's agent directory is private
+   (adr/0004).
+6. **A New Session front door:** a Project picker (the folder dialog in
+   Desktop) and recent Projects.
+7. **Rework a conversation:** edit and resend, retry, fork (the
+   conversation only); the Session menu: rename, clone, export.
+8. **Keyboard and search:** ⌘K across everything, ⌘N, ⌘B, ⌘,; the Rail's
+   search, back and forward.
+9. **The Canvas:** the right side and its Tabs, in the core, so the Changes
+   can open there.
+10. **Source control:** the Changes (diffs, stage, discard), a Worktree per
+    Session, commit, and finishing back to the Base Branch.
+11. **Terminal:** a dock of terminals, and a Project's run configurations.
+12. **Extensions:** `extension-api`, the registries and Extensions Enabled
+    per Project (adr/0009); then the **Viewer**, driver's previews: a
+    Session's markdown and HTML rendered in the Canvas, live as the Agent
+    rewrites them, and opened there by the Agent.
 
-Changes, stage, discard, commit, Worktrees and finishing back to the Base
-Branch.
+Not now: web search and fetch (pi has none of its own, so the Agent works
+without the web), checkpoints and rewinding code, and driver's other
+Extensions.
 
-## Phase 5: Remote
+## Phase 4: Remote
 
 - Connections to a remote Host over a tunnel, and Pairing.
 - The Workbench in a plain browser.
 - Desktop-only Views hidden when there's no Desktop Bridge.
 
-## Phase 6: Sandbox and audit
+## Phase 5: Sandbox and audit
 
 `adapters/processes-nono`, Sandbox Policies per Project and Purpose,
 Approvals as a blocked Status, and Audit Trails beside the conversation.
@@ -92,8 +116,10 @@ Approvals as a blocked Status, and Audit Trails beside the conversation.
 - Our own Agent Runtime.
 - Pinned Sessions (contexts/sessions/CONTEXT.md): the Rail's Pinned section,
   kept by the Host so every Client sees the same pins.
-- From driver: threads and delegation, the browser view, the tasks board,
-  the skills editor, smart model routing, evals.
+- From driver: web search and fetch, checkpoints, files, canvas cards,
+  whiteboard, design board, walkthroughs, threads and delegation, the
+  browser view, the tasks board, the skills editor, smart model routing,
+  evals.
 
 ## Open questions
 

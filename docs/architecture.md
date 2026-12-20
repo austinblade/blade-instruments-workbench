@@ -192,7 +192,7 @@ apps/web/src/
   routes/              TanStack file routes: put modules on screen, nothing more
   modules/
     connection/        host-client, attach and catch-up, link status
-    workbench/         Rail, Document, Aside, Tabs (Blade Instruments UI's Workbench)
+    workbench/         Rail, Document, Canvas, Tabs (Blade Instruments UI's Workbench)
     sessions/          sessions by Project in the Rail, Status
     conversation/      the Transcript (host-api's fold over Events) and the Composer
     source-control/    the Changes view, commit, finish

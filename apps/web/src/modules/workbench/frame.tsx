@@ -18,8 +18,8 @@ import { RailChrome, RailFooter } from "./rail-chrome"
 /**
  * The Workbench: the Rail on the left and the Document in the middle
  * (apps/web/CONTEXT.md), drawn by Blade Instruments UI's Workbench. The
- * Rail is one View with no activity bar; the Aside has no Views yet, so it
- * draws nothing.
+ * Rail is one View with no activity bar; the Canvas (Blade Instruments UI's
+ * aside) has no Views yet, so it draws nothing.
  */
 export function WorkbenchFrame({
   rail,

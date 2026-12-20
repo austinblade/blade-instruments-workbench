@@ -1,7 +1,7 @@
 # blade-instruments-workbench
 
 A desktop workbench for coding agents: sessions on the left, the
-conversation in the middle, and an aside where the agent opens views beside
+conversation in the middle, and a canvas where the agent opens views beside
 it. It is a fresh build of driver (`../blade-instruments/apps/driver`),
 shaped from the start for what driver couldn't do:
 

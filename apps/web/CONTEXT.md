@@ -6,7 +6,7 @@ The window the person works in, a Client of the Host.
 
 **Workbench**:
 The window body: the Rail on the left, the Document in the middle and the
-Aside on the right. Also the product's name.
+Canvas on the right. Also the product's name.
 _Avoid_: layout, frame, shell
 
 **Rail**:
@@ -16,7 +16,7 @@ _Avoid_: sidebar, nav
 
 **Document**:
 The one thing open in the middle, usually a Session's conversation. The
-Aside's Tabs follow it.
+Canvas's Tabs follow it.
 _Avoid_: page, editor, chat
 
 **Transcript**:
@@ -32,17 +32,17 @@ it, shows the Session's Usage.
 _Avoid_: input, chat box
 
 **View**:
-A named body the Workbench can show in the Rail or the Aside: the Changes,
-a canvas, a terminal.
+A named body the Workbench can show in the Rail or the Canvas: the Changes,
+the Viewer, a terminal.
 _Avoid_: panel, widget, pane
 
-**Aside**:
+**Canvas**:
 The right side, with its Tabs. The Agent opens Views here through Agent
 Tools.
-_Avoid_: inspector, right panel
+_Avoid_: aside, inspector, right panel
 
 **Tab**:
-A View open in the Aside. Tabs belong to the Document.
+A View open in the Canvas. Tabs belong to the Document.
 _Avoid_: pane, window
 
 **Settings**:

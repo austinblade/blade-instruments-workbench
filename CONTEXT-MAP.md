@@ -40,7 +40,7 @@ in code. The workbench owns its words. pi's words stay inside
 - [Desktop](apps/desktop/CONTEXT.md): Desktop, Connection, Desktop Bridge,
   Adopt.
 - [Workbench](apps/web/CONTEXT.md): Workbench, Rail, Document, Transcript,
-  Composer, View, Aside, Tab, Settings, Set up page.
+  Composer, View, Canvas, Tab, Settings, Set up page.
 
 ### How we work
 

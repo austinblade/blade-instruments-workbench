@@ -16,8 +16,10 @@ outside world in `adapters/`, and optional capability in `extensions/`.
 Session, Steer a Run, Choose a model, Sign in, Keep Sessions across Host
 restarts, and Open the Workbench. The Host runs the
 pinned pi adapter, unsandboxed until nono lands; `WORKBENCH_RUNTIME=fake
-pnpm host` gives canned replies. Tests use the Fake Runtime.
-Build capabilities one Feature at a time with the owner, in the order below.
+pnpm host` gives canned replies. Tests use the Fake Runtime. Next is
+driver's core, in the order of docs/plan.md's Phase 3, with one Extension
+last. Build capabilities one Feature at a time with the owner, in the order
+below.
 
 ## Commands
 
