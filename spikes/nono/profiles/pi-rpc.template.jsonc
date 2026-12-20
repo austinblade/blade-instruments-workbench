@@ -1,0 +1,45 @@
+// pi --mode rpc, sandboxed for one Session.
+//
+// A template: drive.mjs replaces the {{…}} placeholders with real paths and
+// writes the result to .state/run-*/profile.json. nono only expands a fixed set
+// of variables in a profile ($HOME, $WORKDIR, $TMPDIR, $XDG_*, $NONO_*), so the
+// per-session paths (node, the pinned pi, the agent dir) cannot be named any
+// other way. That is the Process Runner's job in the workbench anyway.
+//
+// Based on the registry profile nolabs-ai/pi 0.2.2 (policy.json), minus:
+//   - "$HOME/.pi" read+write  (we use a private PI_CODING_AGENT_DIR instead)
+//   - rust/python/nix runtimes, user caches, git config, ~/.agents/skills
+//   - network (pi runs PI_OFFLINE=1 here; no provider is called)
+//   - open_urls / launch services (no browser sign-in in this spike)
+{
+  "meta": {
+    "name": "pi-rpc-spike",
+    "description": "pinned pi --mode rpc: read node + pi, rw agent dir + project, nothing else of $HOME"
+  },
+  "groups": {
+    // The required deny_* groups and system_read/write_macos stay (implicit
+    // from `default`). These would hand out reads under $HOME:
+    "exclude": ["user_tools", "homebrew_macos"]
+  },
+  "security": {
+    "signal_mode": "isolated",
+    "capability_elevation": false
+  },
+  // The scratch project: pi is started in it. Non-interactively this grants
+  // nothing unless nono also gets --allow-cwd (see FINDINGS §1).
+  "workdir": { "access": "readwrite" },
+  "filesystem": {
+    "read": [
+      "{{NODE_HOME}}",      // the node installation that runs pi
+      "{{NODE_MODULES}}"    // the pinned pi package and its dependencies
+    ],
+    "allow": [
+      "{{AGENT_DIR}}"       // PI_CODING_AGENT_DIR
+    ]
+  },
+  "network": { "block": true },
+  "environment": {
+    // The Host builds an allowlisted env too; this is the second fence.
+    "allow_vars": ["PATH", "HOME", "TMPDIR", "LANG", "PI_CODING_AGENT_DIR", "PI_OFFLINE"]
+  }
+}
