@@ -1,0 +1,300 @@
+/* Blade Instruments standards: the locked theme, base and document styles.
+   Shipped by the "standards" registry item from blade-instruments-ui
+   (src/styles/blade-instruments/index.css). Reinstall it to update; don't edit. */
+@import './tokens.css';
+/* Enter and exit animations (animate-in, fade-in-0, slide-in-from-top) for
+   anything that opens: dialogs, menus, popovers, toasts. */
+@import 'tw-animate-css';
+
+@custom-variant dark (&:is(.dark *));
+
+/* The notch: a single 4px step cut from the top-right corner.
+   Only for objects you can pick up and filled buttons, one per view.
+   The clip runs one notch outside the box on the other sides, so a focus
+   outline (1px, 2px out) still draws; it only opens at the notch. */
+@utility notch {
+  clip-path: polygon(
+    calc(-1 * var(--notch)) calc(-1 * var(--notch)),
+    calc(100% - var(--notch)) calc(-1 * var(--notch)),
+    calc(100% - var(--notch)) var(--notch),
+    calc(100% + var(--notch)) var(--notch),
+    calc(100% + var(--notch)) calc(100% + var(--notch)),
+    calc(-1 * var(--notch)) calc(100% + var(--notch))
+  );
+}
+
+/* The ticker: three 4px squares lit in turn, for work in progress inside a
+   control (a pending button). Three span children; it stands still, all lit,
+   for reduced motion. */
+@utility ticker {
+  display: inline-flex;
+  flex: none;
+  justify-content: center;
+  width: var(--space-4);
+  & > span {
+    width: var(--space-1);
+    height: var(--space-1);
+    background: currentColor;
+    opacity: 0.25;
+    animation: ticker 900ms steps(1) infinite;
+  }
+  & > span:nth-child(2) {
+    animation-delay: 300ms;
+  }
+  & > span:nth-child(3) {
+    animation-delay: 600ms;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    & > span {
+      animation: none;
+      opacity: 1;
+    }
+  }
+}
+/* A pending button with no leading icon to stand in for: the ticker covers the
+   label, which keeps its place (and is still read out), so the width holds.
+   -webkit-text-fill-color hides the glyphs without touching currentColor, which
+   the ticker draws in. */
+[data-slot='button'][aria-busy='true']:not(:has(> svg)) {
+  -webkit-text-fill-color: transparent;
+  & > [data-ticker] {
+    position: absolute;
+    inset: 0;
+    height: var(--space-1);
+    margin: auto;
+  }
+}
+
+@keyframes ticker {
+  0% {
+    opacity: 1;
+  }
+  33.333% {
+    opacity: 0.25;
+  }
+}
+
+/* Keeps the plate's pixel art sharp when it is scaled up. */
+@utility pixelated {
+  image-rendering: pixelated;
+}
+
+/* The wordmark's full stop: one vermilion square, sized in em so it follows
+   whatever size the wordmark is set at. */
+@utility maker-pixel {
+  display: inline-block;
+  width: 0.2em;
+  height: 0.2em;
+  margin-left: 0.1em;
+  background: var(--vermilion);
+}
+
+:root {
+  --code-foreground: var(--ink);
+  --code-background: var(--paper-well);
+  --code-token-comment: var(--graphite);
+  --code-token-keyword: var(--vermilion);
+  --code-token-string: var(--indigo);
+  --code-token-string-expression: var(--indigo);
+  --code-token-constant: var(--indigo);
+  --code-token-function: var(--ink);
+  --code-token-parameter: var(--ink);
+  --code-token-punctuation: var(--graphite);
+  --code-token-link: var(--indigo);
+}
+.dark {
+  --code-token-string: var(--celadon);
+  --code-token-string-expression: var(--celadon);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-background text-foreground font-sans text-body;
+  }
+  ::selection {
+    background: var(--highlight);
+    color: var(--ink);
+  }
+  :focus-visible {
+    outline: 1px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+/* Long-form documentation set in the interface face. */
+@layer components {
+  .doc {
+    @apply text-body text-foreground;
+  }
+  .doc > * + * {
+    margin-top: var(--space-4);
+  }
+  /* Prose is what markdown writes, and markdown writes no classes. So the
+     headings, lists and links below skip any element with a class: a
+     component's (an accordion's heading, a sidebar's menu, a Button asChild
+     link) or an example's own markup styles itself. */
+  .doc h2:not([class]) {
+    @apply text-heading scroll-mt-24;
+    margin-top: var(--space-8);
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--rule);
+  }
+  .doc h3:not([class]) {
+    @apply text-subhead scroll-mt-24;
+    margin-top: var(--space-7);
+  }
+  .doc h2:not([class]) + *,
+  .doc h3:not([class]) + * {
+    margin-top: var(--space-3);
+  }
+  .doc p,
+  .doc li {
+    max-width: 68ch;
+  }
+  .doc ul:not([class]) {
+    list-style: none;
+    padding: 0;
+  }
+  .doc ul:not([class]) > li {
+    position: relative;
+    padding-left: var(--space-5);
+  }
+  .doc ul:not([class]) > li + li {
+    margin-top: var(--space-2);
+  }
+  .doc ul:not([class]) > li::before {
+    content: '';
+    position: absolute;
+    left: 4px;
+    top: 10px;
+    width: 4px;
+    height: 4px;
+    background: var(--graphite);
+  }
+  .doc ol:not([class]) {
+    list-style: decimal;
+    padding-left: var(--space-5);
+  }
+  .doc ol:not([class]) > li + li {
+    margin-top: var(--space-2);
+  }
+  .doc ol:not([class]) > li::marker {
+    font-family: var(--font-pixel);
+    color: var(--graphite);
+  }
+  .doc strong {
+    font-weight: 500;
+  }
+  .doc a:not([class]) {
+    color: var(--indigo);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+  .doc blockquote {
+    border-left: 1px solid var(--rule);
+    padding-left: var(--space-4);
+    color: var(--foreground);
+  }
+  .doc :not(pre) > code {
+    @apply font-mono;
+    font-size: 0.875em;
+    background: var(--paper-well);
+    padding: 1px 4px;
+  }
+  .doc pre {
+    @apply font-mono text-code;
+    background: var(--paper-well) !important;
+    padding: var(--space-4);
+    overflow-x: auto;
+  }
+  .doc table {
+    width: 100%;
+    border-collapse: collapse;
+    @apply text-small;
+  }
+  .doc th {
+    @apply font-pixel text-pixel-label uppercase text-muted-foreground;
+    text-align: left;
+    padding: var(--space-2) var(--space-3) var(--space-2) 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  /* Catalog numbers and tokens in a table never break at their hyphen. */
+  .doc td code {
+    white-space: nowrap;
+  }
+  .doc td {
+    padding: var(--space-2) var(--space-3) var(--space-2) 0;
+    border-bottom: 1px solid var(--rule);
+    vertical-align: top;
+  }
+  .doc hr {
+    border: 0;
+    border-top: 1px solid var(--rule);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Popups sized by the control that opened them. Radix and Base UI publish the
+   trigger's width and the room left in the viewport as custom properties on a
+   popup (no Tailwind class can read one without an arbitrary value). A listbox
+   is at least as wide as its field, and at most 72 steps (288px) tall, or less
+   when the viewport has less room. */
+@utility min-w-anchor {
+  min-width: var(--radix-select-trigger-width, var(--radix-popper-anchor-width, var(--anchor-width, auto)));
+}
+@utility max-h-popup {
+  max-height: min(
+    calc(var(--space-1) * 72),
+    var(--radix-select-content-available-height, var(--radix-popper-available-height, var(--available-height, 100vh)))
+  );
+}
+
+/* A strip that scrolls sideways but shows no bar, for rows that say they
+   overflow some other way (a cut-off tab, a peeking card). Keyboard and
+   wheel scrolling still work. */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Skip laying out and painting an item until it nears the viewport: the rows
+   of a long transcript or list. It's held at 160px tall until first drawn,
+   then at its real height. */
+@utility content-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto calc(var(--space-1) * 40);
+}
+
+/* The --code-* roles as colours, so a component can highlight code with
+   classes (text-code-keyword) rather than inline styles: Diff View's tokens. */
+@theme inline {
+  --color-code-comment: var(--code-token-comment);
+  --color-code-keyword: var(--code-token-keyword);
+  --color-code-string: var(--code-token-string);
+  --color-code-string-expression: var(--code-token-string-expression);
+  --color-code-constant: var(--code-token-constant);
+  --color-code-function: var(--code-token-function);
+  --color-code-parameter: var(--code-token-parameter);
+  --color-code-punctuation: var(--code-token-punctuation);
+  --color-code-link: var(--code-token-link);
+}
