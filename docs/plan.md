@@ -47,8 +47,11 @@ The spikes are throwaway: port what they learned, not their code.
 - **Built:** Steer a Run: steer, queue, remove a Waiting Prompt, and Stop,
   on the Fake Runtime and on pi (the smoke checks pi reading steers and
   giving them back).
-- The Rail (Sessions by Project, Status), Questions, models and thinking
-  levels.
+- **Built:** Choose a model: the model and thinking pickers on the
+  Composer, Save as default, and the usage readout, on the Fake Runtime and
+  on pi (the smoke checks a Model chosen mid-Run is used from the next
+  request; `pnpm e2e` chooses one through the Workbench).
+- The Rail (Sessions by Project, Status), Questions.
 - Continuous sessions: close the window and reopen it, and the Session
   catches up. (The Host already survives Desktop quitting: Phase 1.)
 - **Built:** a Version that changes with the code, so a dev Desktop doesn't

@@ -9,11 +9,14 @@ import {
   type HostEndpoint,
   type HostMessage,
   type LoggedEvent,
+  type ModelChoice,
   type SessionSummary,
+  type Usage,
   type Waiting,
 } from "@workbench/host-api"
 
 import { FakeAccounts } from "./fake-accounts"
+import { FakeModels } from "./fake-models"
 
 /*
  * A Host for the `@web` Seam: it speaks the Host API, typed by host-api and
@@ -47,11 +50,16 @@ export class FakeHost implements HostEndpoint {
   private ids = 0
   /** Its Model Providers, and which it is signed in to. */
   readonly accounts = new FakeAccounts(() => this.broadcastProviders())
+  /** The Models its signed-in providers offer, and its Default Model. */
+  readonly models = new FakeModels(() => this.accounts.list)
 
   // ---- What a Scenario says ------------------------------------------------
 
-  /** A Session in the Project at `path`, as if a Client had opened it. */
-  openSession(path: string) {
+  /**
+   * A Session in the Project at `path`, as if a Client had opened it: on
+   * `model`, or else the Default Model or the first one offered.
+   */
+  openSession(path: string, model?: ModelChoice) {
     const id = `session-${++this.ids}`
     const project = path.replace(/^~(?=\/|$)/, this.home)
     this.sessions.set(id, {
@@ -60,8 +68,22 @@ export class FakeHost implements HostEndpoint {
       conversation: emptyConversation,
     })
     this.record(id, { type: "opened", project })
+    const runsOn = this.models.resolve(model)
+    if (runsOn) this.record(id, { type: "model_chosen", model: runsOn })
     this.broadcast()
     return id
+  }
+
+  /** The Session runs on `model`, at the level it supports nearest. */
+  chooseModel(sessionId: string, model: ModelChoice) {
+    const runsOn = this.models.resolve(model)!
+    this.record(sessionId, { type: "model_chosen", model: runsOn })
+    return runsOn
+  }
+
+  /** The Agent says what the Session has used. */
+  reportUsage(sessionId: string, usage: Usage) {
+    this.record(sessionId, { type: "usage", usage })
   }
 
   /** The Session's Agent is working on a Prompt, until I let it reply. */
@@ -119,7 +141,14 @@ export class FakeHost implements HostEndpoint {
   ): Promise<unknown> {
     switch (command.type) {
       case "open_session":
-        return { sessionId: this.openSession(command.project) }
+        return { sessionId: this.openSession(command.project, command.model) }
+      case "choose_model":
+        return { model: this.chooseModel(command.sessionId, command.model) }
+      case "list_models":
+        return { models: this.models.available, default: this.models.default }
+      case "save_default_model":
+        this.models.default = command.model
+        return {}
       case "list_sessions":
         return { sessions: this.list() }
       case "prompt":

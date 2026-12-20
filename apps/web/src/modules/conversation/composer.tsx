@@ -1,4 +1,4 @@
-import type { Status, Waiting } from "@workbench/host-api"
+import type { ModelChoice, Status, Waiting } from "@workbench/host-api"
 import { useState, type FormEvent, type KeyboardEvent } from "react"
 
 import { Button } from "@/components/ui/button"
@@ -6,17 +6,21 @@ import { Kbd } from "@/components/ui/kbd"
 import { Textarea } from "@/components/ui/textarea"
 import { useHost } from "@/modules/connection"
 
+import { ModelControls } from "./model-controls"
+
 /**
- * Where I write a Prompt. While the Agent works, ↵ steers it and ⌥↵ queues
- * the Prompt for when the Run settles; esc stops the Run, and what was
- * waiting comes back here.
+ * Where I write a Prompt, and choose what it runs on. While the Agent
+ * works, ↵ steers it and ⌥↵ queues the Prompt for when the Run settles;
+ * esc stops the Run, and what was waiting comes back here.
  */
 export function Composer({
   sessionId,
   status,
+  model,
 }: {
   sessionId: string
   status: Status
+  model: ModelChoice | null
 }) {
   const host = useHost()
   const [text, setText] = useState("")
@@ -85,21 +89,12 @@ export function Composer({
         onChange={(event) => setText(event.target.value)}
       />
       <div className="flex flex-wrap items-center gap-2">
-        <p className="min-w-0 flex-1 text-small text-muted-foreground">
-          {error ?? (
-            // The buttons say their keys too, so a narrow Composer drops it.
-            <span className="hidden sm:inline">
-              {working ? (
-                <>
-                  <Kbd>↵</Kbd> steers now · <Kbd>⌥↵</Kbd> queues for when the
-                  Run settles
-                </>
-              ) : (
-                "↵ sends, ⇧↵ starts a new line."
-              )}
-            </span>
-          )}
-        </p>
+        <ModelControls
+          sessionId={sessionId}
+          current={model}
+          failed={setError}
+        />
+        <span className="flex-1" />
         {working && (
           <>
             <Button
@@ -126,6 +121,24 @@ export function Composer({
           {working ? "Steer" : "Send"} <Kbd>↵</Kbd>
         </Button>
       </div>
+      {(error || working) && (
+        <p
+          role={error ? "alert" : undefined}
+          className={
+            error
+              ? "text-small text-destructive"
+              : // The buttons say their keys too, so a narrow Composer drops it.
+                "hidden text-small text-muted-foreground sm:block"
+          }
+        >
+          {error ?? (
+            <>
+              <Kbd>↵</Kbd> steers now · <Kbd>⌥↵</Kbd> queues for when the Run
+              settles
+            </>
+          )}
+        </p>
+      )}
     </form>
   )
 }

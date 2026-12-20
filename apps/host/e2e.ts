@@ -41,7 +41,11 @@ const { runner, children } = guarded(createProcessRunner(), guardLog)
 const runtime = createPiRuntime({
   stateDir,
   runner,
-  localModel: { baseUrl: model.baseUrl, model: "fake" },
+  localModel: {
+    baseUrl: model.baseUrl,
+    model: "fake",
+    thinkingModel: "fake-thinking",
+  },
   environment: {
     HOME: home,
     USERPROFILE: home,
@@ -89,6 +93,23 @@ try {
   const session = page.locator("[data-document=session][data-status]")
   await session.waitFor()
 
+  // Choose the Model that thinks, from the picker, and how hard it thinks.
+  await page.locator("[data-model-picker='workbench-local/fake']").waitFor()
+  await page.locator("[data-model-picker]").click()
+  await page
+    .locator("[data-model-menu] [data-provider='workbench-local']")
+    .click()
+  await shot(page, "0-model-picker")
+  await page
+    .locator("[role=menu] [data-model='workbench-local/fake-thinking']")
+    .click()
+  await page
+    .locator("[data-model-picker='workbench-local/fake-thinking']")
+    .waitFor()
+  await page.locator("[data-thinking-picker]").click()
+  await page.locator("[data-thinking-menu] [data-thinking-level=high]").click()
+  await page.locator("[data-thinking-picker=high]").waitFor()
+
   // Prompt it, and steer while the Agent works.
   model.next({ stall: true })
   model.next({ text: "Steered: I'll call it --format." })
@@ -104,6 +125,7 @@ try {
     .getByText("Call it --format")
     .waitFor()
   await page.getByText("Steered: I'll call it --format.").waitFor()
+  await page.locator("[data-usage] [data-cost]").getByText("$0.00").waitFor()
   await shot(page, "2-steered")
 
   // Queue a Prompt while it works, then stop: the Prompt comes back.
@@ -133,6 +155,7 @@ try {
   // The model saw the Prompt, the steer and the second Prompt; never the
   // queued one.
   assert.equal(model.requests.length, 3)
+  assert.ok(model.requests.every((r) => r.model === "fake-thinking"))
   assert.ok(!JSON.stringify(model.requests).includes("Also update the README"))
   assert.ok(
     JSON.stringify(model.requests[1]?.messages).includes("Call it --format")
@@ -149,7 +172,7 @@ try {
   }
 }
 console.log(
-  "End to end on real pi: sign in, open, prompt, steer, queue and stop passed"
+  "End to end on real pi: sign in, open, choose a model, prompt, steer, queue and stop passed"
 )
 
 async function prompt(page: Page, text: string) {

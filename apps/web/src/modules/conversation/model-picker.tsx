@@ -1,0 +1,288 @@
+import type { Model, ModelChoice } from "@workbench/host-api"
+import { ChevronDownIcon, SearchIcon } from "lucide-react"
+import { useEffect, useRef, useState, type KeyboardEvent } from "react"
+
+import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { cn } from "@/lib/utils"
+
+import {
+  byProvider,
+  choiceKey,
+  modelKey,
+  olderVersions,
+  search,
+} from "./model-catalog"
+
+type Props = {
+  /** What the Session runs on, if anything yet. */
+  current: ModelChoice | null
+  models: readonly Model[]
+  /** What a provider is called, by its id. */
+  providerName: (providerId: string) => string
+  choose: (model: Model) => void
+  /** Whether `current` is the Default Model already. */
+  isDefault: boolean
+  saveDefault: () => Promise<void>
+}
+
+/** A provider's mark: the first letter of its name, in a box. */
+function Mark({ name }: { name: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="grid size-4 shrink-0 place-items-center border border-rule font-pixel text-pixel-label text-graphite uppercase"
+    >
+      {name.charAt(0)}
+    </span>
+  )
+}
+
+/**
+ * The search at the head of the menu, which takes focus as it mounts. Its
+ * keys stop here, or the menu would read each letter as typeahead; the
+ * down arrow steps into the results, and Escape still closes the menu.
+ */
+function Filter({
+  value,
+  onChange,
+}: {
+  value: string
+  onChange: (value: string) => void
+}) {
+  const ref = useRef<HTMLInputElement>(null)
+  useEffect(() => ref.current?.focus(), [])
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Escape") return
+    event.stopPropagation()
+    if (event.key !== "ArrowDown") return
+    event.preventDefault()
+    event.currentTarget
+      .closest("[role=menu]")
+      ?.querySelector<HTMLElement>("[role^=menuitem]")
+      ?.focus()
+  }
+  return (
+    <div className="-mx-1 mb-1 flex h-8 items-center gap-2 border-b border-rule px-3">
+      <SearchIcon aria-hidden="true" className="size-4 text-graphite" />
+      <input
+        ref={ref}
+        type="search"
+        aria-label="Search models"
+        placeholder="Search models"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        onKeyDown={onKeyDown}
+        className="w-full min-w-0 bg-transparent text-small outline-none placeholder:text-muted-foreground"
+      />
+    </div>
+  )
+}
+
+/**
+ * A letter typed while a row has focus goes back to the search, so moving
+ * the mouse while typing doesn't hand the rest of the word to typeahead.
+ */
+function retypeIntoFilter(event: KeyboardEvent<HTMLElement>) {
+  if (event.key.length !== 1 || event.metaKey || event.ctrlKey) return
+  if ((event.target as Element).closest("[role=menu]") !== event.currentTarget)
+    return
+  const filter = event.currentTarget.querySelector<HTMLInputElement>("input")
+  if (!filter || event.target === filter) return
+  event.stopPropagation()
+  filter.focus()
+}
+
+/**
+ * The model picker on the Composer: providers first, each opening onto its
+ * Models, or the Models at once with only one provider; a search across
+ * them all; older versions out of the way until asked; and Save as
+ * default, for new Sessions.
+ */
+export function ModelPicker({
+  current,
+  models,
+  providerName,
+  choose,
+  isDefault,
+  saveDefault,
+}: Props) {
+  const [query, setQuery] = useState("")
+  const [showOlder, setShowOlder] = useState(false)
+  const [saved, setSaved] = useState(false)
+  const currentKey = current ? choiceKey(current) : undefined
+  const older = olderVersions(models)
+  const hidden = (model: Model) =>
+    older.has(modelKey(model)) && modelKey(model) !== currentKey
+  const groups = byProvider(models)
+  const matches = query.trim() ? search(models, query) : undefined
+
+  const row = (model: Model) => (
+    <DropdownMenuCheckboxItem
+      key={modelKey(model)}
+      data-model={modelKey(model)}
+      checked={modelKey(model) === currentKey}
+      onSelect={() => choose(model)}
+    >
+      <span className="min-w-0 truncate">{model.name}</span>
+    </DropdownMenuCheckboxItem>
+  )
+
+  /** A list's rows, older versions hidden unless shown, and their toggle. */
+  const browse = (list: readonly Model[]) => {
+    const tucked = list.filter(hidden).length
+    return (
+      <>
+        {(showOlder ? list : list.filter((m) => !hidden(m))).map(row)}
+        {tucked > 0 && (
+          <>
+            <DropdownMenuSeparator />
+            {/* It stays open: it changes what the list shows. */}
+            <DropdownMenuItem
+              data-older={showOlder ? "shown" : "hidden"}
+              className="text-muted-foreground"
+              onSelect={(event) => {
+                event.preventDefault()
+                setShowOlder(!showOlder)
+              }}
+            >
+              {showOlder
+                ? "Hide older versions"
+                : `Show ${tucked} older ${tucked === 1 ? "version" : "versions"}`}
+            </DropdownMenuItem>
+          </>
+        )}
+      </>
+    )
+  }
+
+  const list = () => {
+    if (models.length === 0)
+      return (
+        <p className="px-2 py-2 text-small text-muted-foreground">
+          Sign in to a model provider to choose a model.
+        </p>
+      )
+    if (matches) {
+      if (matches.length === 0)
+        return (
+          <p className="px-2 py-2 text-small text-muted-foreground">
+            No model matches.
+          </p>
+        )
+      return byProvider(matches).map((group, i) => (
+        <DropdownMenuGroup
+          key={group.providerId}
+          data-provider-group={group.providerId}
+        >
+          {i > 0 && <DropdownMenuSeparator />}
+          <DropdownMenuLabel className="flex items-center gap-2">
+            <Mark name={providerName(group.providerId)} />
+            {providerName(group.providerId)}
+          </DropdownMenuLabel>
+          {group.models.map(row)}
+        </DropdownMenuGroup>
+      ))
+    }
+    if (groups.length === 1)
+      return (
+        <>
+          <DropdownMenuLabel>Model</DropdownMenuLabel>
+          {browse(models)}
+        </>
+      )
+    return (
+      <>
+        <DropdownMenuLabel>Provider</DropdownMenuLabel>
+        {groups.map((group) => {
+          const selected = group.models.find((m) => modelKey(m) === currentKey)
+          return (
+            <DropdownMenuSub key={group.providerId}>
+              <DropdownMenuSubTrigger data-provider={group.providerId}>
+                <Mark name={providerName(group.providerId)} />
+                <span className="flex min-w-0 flex-col">
+                  <span className={cn(selected && "text-vermilion")}>
+                    {providerName(group.providerId)}
+                  </span>
+                  <span className="truncate text-muted-foreground">
+                    {selected?.name ??
+                      `${group.models.length} ${group.models.length === 1 ? "model" : "models"}`}
+                  </span>
+                </span>
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent className="w-64">
+                {browse(group.models)}
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+          )
+        })}
+      </>
+    )
+  }
+
+  return (
+    <DropdownMenu
+      onOpenChange={(open) => {
+        if (open) return
+        setQuery("")
+        setShowOlder(false)
+        setSaved(false)
+      }}
+    >
+      <DropdownMenuTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          data-model-picker={currentKey ?? ""}
+          title={current ? `Model: ${currentKey}` : "Choose a model"}
+        >
+          {current && <Mark name={providerName(current.providerId)} />}
+          <span className="max-w-40 truncate">
+            {current?.modelId ?? "Choose a model"}
+          </span>
+          <ChevronDownIcon aria-hidden="true" className="text-graphite" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        data-model-menu
+        className="w-72 max-w-full"
+        onKeyDownCapture={retypeIntoFilter}
+      >
+        <Filter value={query} onChange={setQuery} />
+        {list()}
+        {!matches && current && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              data-save-default={isDefault || saved ? "saved" : ""}
+              onSelect={(event) => {
+                event.preventDefault()
+                void saveDefault().then(() => setSaved(true))
+              }}
+            >
+              <span className="flex flex-col">
+                <span>Save as default</span>
+                <span className="text-muted-foreground">
+                  {isDefault || saved ? "Saved" : "For new Sessions"}
+                </span>
+              </span>
+            </DropdownMenuItem>
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}

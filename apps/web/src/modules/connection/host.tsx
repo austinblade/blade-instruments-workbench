@@ -1,6 +1,7 @@
 import type {
   Conversation,
   ModelProvider,
+  ResultOf,
   SessionSummary,
   SignIn,
 } from "@workbench/host-api"
@@ -71,6 +72,31 @@ export function useProviders(): ModelProvider[] | undefined {
     (change) => client.subscribe(change),
     () => client.providers
   )
+}
+
+/** The Models there are to choose from, and the Default Model. */
+export type ModelCatalog = ResultOf<"list_models">
+
+/**
+ * The Models there are to choose, asked again whenever an Account comes or
+ * goes and when `refresh` is called; undefined until the Host has said.
+ */
+export function useModels() {
+  const client = useHost()
+  const providers = useProviders()
+  const [catalog, setCatalog] = useState<ModelCatalog>()
+  const [asked, ask] = useState(0)
+  useEffect(() => {
+    let live = true
+    client.listModels().then(
+      (listed) => live && setCatalog(listed),
+      () => {}
+    )
+    return () => {
+      live = false
+    }
+  }, [client, providers, asked])
+  return { catalog, refresh: () => ask((n) => n + 1) }
 }
 
 /** A Sign-in this Client started, as of its latest step. */

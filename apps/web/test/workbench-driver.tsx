@@ -161,6 +161,113 @@ export class WorkbenchDriver {
     return items?.[items.length - 1]?.textContent?.trim()
   }
 
+  // ---- What the Session runs on -------------------------------------------
+
+  private click(selector: string) {
+    const found = document.querySelector<HTMLElement>(selector)
+    if (!found) throw new Error(`Nothing on screen matches ${selector}`)
+    return userEvent.click(found)
+  }
+
+  /** The Model the model picker says the Session runs on, as provider/id. */
+  get modelShown() {
+    return document.querySelector<HTMLElement>("[data-model-picker]")?.dataset
+      .modelPicker
+  }
+
+  async openModelPicker() {
+    await this.click("[data-model-picker]")
+  }
+
+  /** Whether the model menu is open. */
+  get modelMenuOpen() {
+    return document.querySelector("[data-model-menu]") !== null
+  }
+
+  /** The Models any open menu lists, as provider/id, in order. */
+  get modelsListed() {
+    return [
+      ...document.querySelectorAll<HTMLElement>("[role=menu] [data-model]"),
+    ].map((row) => row.dataset.model)
+  }
+
+  /** The providers the model menu lists, each opening onto its Models. */
+  get providersListed() {
+    return [
+      ...document.querySelectorAll<HTMLElement>(
+        "[data-model-menu] [data-provider]"
+      ),
+    ].map((row) => row.dataset.provider)
+  }
+
+  /** Search the open model menu. */
+  async searchModels(query: string) {
+    await userEvent.fill(
+      this.screen!.getByRole("searchbox", { name: "Search models" }),
+      query
+    )
+  }
+
+  /** A search's results: each provider's heading, and the Models under it. */
+  get modelsFound() {
+    return Object.fromEntries(
+      [...document.querySelectorAll<HTMLElement>("[data-provider-group]")].map(
+        (group) => [
+          group.dataset.providerGroup,
+          [...group.querySelectorAll<HTMLElement>("[data-model]")].map(
+            (row) => row.dataset.model
+          ),
+        ]
+      )
+    )
+  }
+
+  /** Open a provider's Models in the model menu. */
+  async openProvider(providerId: string) {
+    await this.click(`[data-model-menu] [data-provider="${providerId}"]`)
+  }
+
+  /** Ask the open menu to show its older versions. */
+  async showOlderVersions() {
+    await this.click('[role=menu] [data-older="hidden"]')
+  }
+
+  /** Choose a Model in the open menu, by provider/id. */
+  async chooseModel(key: string) {
+    await this.click(`[role=menu] [data-model="${key}"]`)
+  }
+
+  /** The Thinking Level the thinking picker shows. */
+  get thinkingShown() {
+    return document.querySelector<HTMLElement>("[data-thinking-picker]")
+      ?.dataset.thinkingPicker
+  }
+
+  async openThinkingPicker() {
+    await this.click("[data-thinking-picker]")
+  }
+
+  /** The Thinking Levels the open thinking picker offers. */
+  get thinkingOffered() {
+    return [
+      ...document.querySelectorAll<HTMLElement>(
+        "[data-thinking-menu] [data-thinking-level]"
+      ),
+    ].map((row) => row.dataset.thinkingLevel)
+  }
+
+  /** The usage readout below the Composer, if it is there. */
+  get usage() {
+    const readout = this.session()?.querySelector("[data-usage]")
+    if (!readout) return undefined
+    const context = readout.querySelector<HTMLElement>("[data-context]")
+    return {
+      context: context?.textContent ?? undefined,
+      warning: context?.dataset.warning !== undefined,
+      cost: readout.querySelector("[data-cost]")?.textContent ?? undefined,
+    }
+  }
+
   // ---- Settings -------------------------------------------------------------
 
   /** Open Settings from the Set up page. */

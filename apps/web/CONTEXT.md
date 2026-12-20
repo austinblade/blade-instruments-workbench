@@ -26,7 +26,9 @@ and whether the Run has settled or was stopped.
 _Avoid_: chat log, thread
 
 **Composer**:
-Where a person writes a Prompt, at the foot of a Session's Document.
+Where a person writes a Prompt, at the foot of a Session's Document, and
+chooses the Session's Model and Thinking Level. Its usage readout, below
+it, shows the Session's Usage.
 _Avoid_: input, chat box
 
 **View**:

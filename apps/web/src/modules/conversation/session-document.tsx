@@ -2,6 +2,7 @@ import { useConversation } from "@/modules/connection"
 
 import { Composer } from "./composer"
 import { Transcript } from "./transcript"
+import { UsageReadout } from "./usage-readout"
 import { WaitingPrompts } from "./waiting-prompts"
 
 /** A Session open as the Document: its Conversation, and the composer. */
@@ -26,7 +27,12 @@ export function SessionDocument({ sessionId }: { sessionId: string }) {
           sessionId={sessionId}
           waiting={conversation?.waiting ?? []}
         />
-        <Composer sessionId={sessionId} status={status} />
+        <Composer
+          sessionId={sessionId}
+          status={status}
+          model={conversation?.model ?? null}
+        />
+        <UsageReadout usage={conversation?.usage ?? {}} />
       </div>
     </section>
   )

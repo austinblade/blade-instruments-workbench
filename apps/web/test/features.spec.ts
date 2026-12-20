@@ -2,6 +2,7 @@ import { test } from "vitest"
 
 import { runFeature } from "./features"
 import { accountSteps } from "./steps/accounts"
+import { modelSteps } from "./steps/models"
 import { sessionSteps } from "./steps/sessions"
 import { steeringSteps } from "./steps/steering"
 
@@ -14,7 +15,14 @@ const features = Object.keys(import.meta.glob("/features/**/*.feature")).sort()
 
 let any = false
 for (const path of features)
-  if (await runFeature(path, [sessionSteps, steeringSteps, accountSteps]))
+  if (
+    await runFeature(path, [
+      sessionSteps,
+      steeringSteps,
+      accountSteps,
+      modelSteps,
+    ])
+  )
     any = true
 
 // Vitest fails a file with no tests, but a catalogue with no `@web`

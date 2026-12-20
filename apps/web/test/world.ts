@@ -27,6 +27,8 @@ export class World {
   readonly workbench = new WorkbenchDriver()
   /** The Session a Scenario is about: the last one it gave. */
   sessionId: string | undefined
+  /** What a Given said that a later step needs: a provider, my Model. */
+  scenario: { provider: string; current: string } | undefined
 
   async end() {
     window.open = this.open
