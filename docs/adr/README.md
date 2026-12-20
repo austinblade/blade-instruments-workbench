@@ -24,3 +24,5 @@ stays, with its status pointing at what replaced it. A new one is
   process starts through the Process Runner, so a sandbox can wrap it
 - [0009](0009-extensions-are-packages-enabled-per-project.md): Extensions
   are packages, enabled per Project, behind a message-only API
+- [0010](0010-sessions-outlive-the-host.md): Sessions outlive the Host: the
+  Host keeps their Event Logs, and the Agent resumes
