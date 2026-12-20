@@ -117,7 +117,7 @@ function SettingsDialog({
       <DialogContent
         data-settings={section.id}
         aria-describedby={`settings-${section.id}-blurb`}
-        className="inset-y-4 flex max-w-column translate-y-0 flex-col gap-0 overflow-hidden p-0 sm:inset-y-12 sm:flex-row lg:inset-y-24"
+        className="inset-y-4 flex max-w-settings translate-y-0 flex-col gap-0 overflow-hidden p-0 sm:inset-y-12 sm:flex-row lg:inset-y-24"
         // Escape in a search clears it before it closes Settings.
         onEscapeKeyDown={(event) => {
           if (!query) return

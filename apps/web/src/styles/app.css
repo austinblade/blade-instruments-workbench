@@ -1,2 +1,9 @@
 @import "tailwindcss";
 @import "./blade-instruments/index.css";
+
+/* The workbench's own sizes, beside Blade Instruments UI's. */
+@theme {
+  /* Settings: its section list beside room for a provider's row and its
+     buttons on one line, as Driver's. */
+  --container-settings: 1040px;
+}
