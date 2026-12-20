@@ -1,32 +1,91 @@
-import type { ReactNode } from "react"
+import { MessagesSquareIcon, PanelLeftIcon } from "lucide-react"
+import { useMemo, type ReactNode } from "react"
 
+import { Button } from "@/components/ui/button"
 import { ResizablePanelGroup } from "@/components/ui/resizable"
+import { SidePanelContent } from "@/components/ui/side-panel"
 import {
   WorkbenchHandle,
   WorkbenchMain,
   WorkbenchPanel,
   WorkbenchProvider,
-  WorkbenchRail,
+  useWorkbench,
 } from "@/components/ui/workbench"
+import { Reconnecting } from "@/modules/connection"
+
+import { RailChrome, RailFooter } from "./rail-chrome"
 
 /**
- * The Workbench: the Rail on the left, the Document in the middle and the
- * Aside on the right (apps/web/CONTEXT.md), drawn by Blade Instruments UI's
- * Workbench. Phase 1 has no Views yet, so both sides draw nothing.
+ * The Workbench: the Rail on the left and the Document in the middle
+ * (apps/web/CONTEXT.md), drawn by Blade Instruments UI's Workbench. The
+ * Rail is one View with no activity bar; the Aside has no Views yet, so it
+ * draws nothing.
  */
-export function WorkbenchFrame({ children }: { children: ReactNode }) {
+export function WorkbenchFrame({
+  rail,
+  children,
+}: {
+  rail: ReactNode
+  children: ReactNode
+}) {
+  const views = useMemo(
+    () => [
+      {
+        id: "rail",
+        label: "Rail",
+        icon: <MessagesSquareIcon />,
+        content: (
+          <SidePanelContent>
+            <nav aria-label="Rail" data-rail>
+              {rail}
+            </nav>
+          </SidePanelContent>
+        ),
+      },
+    ],
+    [rail]
+  )
   return (
-    <WorkbenchProvider views={[]} hideEmpty overlayBelow={768}>
+    <WorkbenchProvider views={views} hideEmpty overlayBelow={768}>
       <div className="flex h-dvh w-full overflow-hidden bg-background">
-        <WorkbenchRail side="left" />
         <ResizablePanelGroup className="min-w-0 flex-1">
-          <WorkbenchPanel side="left" defaultSize={240} minSize={160} />
+          <WorkbenchPanel
+            side="left"
+            defaultSize={288}
+            minSize={200}
+            header={<RailChrome />}
+            footer={<RailFooter />}
+          />
           <WorkbenchHandle side="left" />
-          <WorkbenchMain minSize={160}>{children}</WorkbenchMain>
+          <WorkbenchMain minSize={320}>
+            <main className="flex h-full min-h-0 flex-col">
+              <ShowRail />
+              <Reconnecting />
+              <div className="min-h-0 flex-1">{children}</div>
+            </main>
+          </WorkbenchMain>
           <WorkbenchHandle side="right" />
           <WorkbenchPanel side="right" defaultSize={320} minSize={200} />
         </ResizablePanelGroup>
       </div>
     </WorkbenchProvider>
+  )
+}
+
+/** While the Rail is hidden, the way to bring it back. */
+function ShowRail() {
+  const { open, toggle } = useWorkbench()
+  if (open.left) return null
+  return (
+    <div className="flex h-10 shrink-0 items-center px-2">
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label="Show the Rail"
+        onClick={() => toggle("left")}
+      >
+        <PanelLeftIcon />
+      </Button>
+    </div>
   )
 }

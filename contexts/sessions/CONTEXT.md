@@ -59,7 +59,7 @@ _Avoid_: history, stream
 A Session's Prompts, Messages and Tool Calls in order, and its Status, as
 read from its Events: what a Client draws, and the fresh state the Host
 sends. Every Session has one; it is never a name for the Session.
-_Avoid_: transcript (in names), history, chat
+_Avoid_: history, chat
 
 **Status**:
 What a Session needs from a person, derived from its Events and never

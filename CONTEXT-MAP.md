@@ -34,8 +34,8 @@ in code. The workbench owns its words. pi's words stay inside
 - [Host](apps/host/CONTEXT.md): Host, Client, Host API, Attach, Detach,
   Epoch, Sequence, Position, Catch-up, Pairing, State Dir.
 - [Desktop](apps/desktop/CONTEXT.md): Desktop, Connection, Desktop Bridge.
-- [Workbench](apps/web/CONTEXT.md): Workbench, Rail, Document, View, Aside,
-  Tab.
+- [Workbench](apps/web/CONTEXT.md): Workbench, Rail, Document, Transcript,
+  Composer, View, Aside, Tab.
 
 ### How we work
 
