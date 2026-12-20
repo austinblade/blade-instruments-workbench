@@ -13,8 +13,9 @@ outside world in `adapters/`, and optional capability in `extensions/`.
 `docs/architecture.md` is the map.
 
 **Where things stand:** Prompt a Session and Sign in (`features/sessions/`)
-and Open the Workbench (`features/desktop/`) are built. The Host defaults to
-Fake Runtime; `WORKBENCH_RUNTIME=pi pnpm host` opts into the pinned adapter.
+and Open the Workbench (`features/desktop/`) are built. The Host runs the
+pinned pi adapter, unsandboxed until nono lands; `WORKBENCH_RUNTIME=fake
+pnpm host` gives canned replies. Tests use the Fake Runtime.
 Build capabilities one Feature at a time with the owner, in the order below.
 
 ## Commands

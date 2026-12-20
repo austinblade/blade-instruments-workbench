@@ -3,12 +3,16 @@ import { FakeRuntime } from "@workbench/agent-runtime/fake"
 
 export type HostRuntime = AgentRuntime & { close?(): Promise<unknown> }
 
-/** Choose the Host's Adapter without changing the port the contexts see. */
+/**
+ * Choose the Host's Adapter without changing the port the contexts see:
+ * pi, unless `WORKBENCH_RUNTIME=fake` asks for canned replies.
+ */
 export async function runtimeFrom(
   stateDir: string,
   choice = process.env.WORKBENCH_RUNTIME
 ): Promise<HostRuntime> {
   switch (choice) {
+    case undefined:
     case "pi": {
       const [{ createPiRuntime }, { createProcessRunner }] = await Promise.all([
         import("@workbench/pi"),
@@ -16,7 +20,6 @@ export async function runtimeFrom(
       ])
       return createPiRuntime({ stateDir, runner: createProcessRunner() })
     }
-    case undefined:
     case "fake":
       return new FakeRuntime({
         wordDelay: 40,
