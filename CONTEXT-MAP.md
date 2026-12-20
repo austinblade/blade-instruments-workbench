@@ -9,7 +9,8 @@ in code. The workbench owns its words. pi's words stay inside
 
 ### The core
 
-- [Sessions](contexts/sessions/CONTEXT.md): Session, Agent, Prompt, Run,
+- [Sessions](contexts/sessions/CONTEXT.md): Session, Current Session,
+  Agent, Prompt, Run,
   Message, Tool Call, Question, Event, Event Log, Status.
 
 ### Supporting
