@@ -12,12 +12,10 @@ Domain code lives in `contexts/`, shared contracts in `packages/`, the
 outside world in `adapters/`, and optional capability in `extensions/`.
 `docs/architecture.md` is the map.
 
-**Where things stand: the first Features, on the Fake Runtime.** Prompt a
-Session (`features/sessions/`) and Open the Workbench (`features/desktop/`)
-are built end to end. Desktop adopts a running Host or starts one, and the
-Host outlives it. There is no pi yet (docs/plan.md, Phase 2). Capabilities
-are built one Feature at a time, with the owner, in the order under
-"Building a capability".
+**Where things stand:** Prompt a Session and Sign in (`features/sessions/`)
+and Open the Workbench (`features/desktop/`) are built. The Host defaults to
+Fake Runtime; `WORKBENCH_RUNTIME=pi pnpm host` opts into the pinned adapter.
+Build capabilities one Feature at a time with the owner, in the order below.
 
 ## Commands
 
@@ -31,6 +29,7 @@ are built one Feature at a time, with the owner, in the order under
   `pnpm desktop` opens it in Electron. `pnpm dev` is Vite's dev server.
 - First run: `pnpm install`, then `pnpm exec playwright install chromium`.
   `pnpm --filter @workbench/desktop smoke` checks Desktop's window by hand.
+- `pnpm smoke` checks the pinned Agent Runtime against a local model.
 - `scripts/checks.test.ts` proves each lint and dependency rule against
   `scripts/checks/fixtures/`. A new rule gets a bad fixture there.
 

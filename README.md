@@ -19,9 +19,13 @@ Electron, TypeScript, TanStack Start, and Blade Instruments UI
 
 ## Where things stand
 
-**The skeleton, its checks and the first Features are built (Phase 1), on
-the Fake Runtime: no pi yet.**
-The risky seams were spiked first (`spikes/`).
+Prompt a Session, Open the Workbench, and Sign in are built. The Host
+still defaults to the Fake Runtime. To use the pinned adapter, run
+`pnpm build` then `WORKBENCH_RUNTIME=pi pnpm host`, open the paired URL it
+prints, and sign in under Settings → Accounts. The adapter is not sandboxed yet.
+
+`pnpm verify` runs the contract against wire stand-ins. `pnpm smoke` runs
+the pinned adapter against a local model with no real credentials.
 
 | You want to know | Read |
 |---|---|

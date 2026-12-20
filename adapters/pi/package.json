@@ -5,10 +5,11 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./stand-in": "./src/stand-in/index.ts"
+    "./stand-in": "./src/stand-in/index.ts",
+    "./smoke": "./smoke/session.ts"
   },
   "scripts": {
-    "test:session": "vitest run --config vitest.contract.config.ts"
+    "test:contract": "vitest run --config vitest.contract.config.ts"
   },
   "dependencies": {
     "@earendil-works/pi-coding-agent": "1.8.0",

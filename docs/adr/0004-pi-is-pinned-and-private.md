@@ -61,4 +61,5 @@ the workbench.
 The pi-private spike proved the private setup
 (`spikes/pi-private/FINDINGS.md`), and the pi-auth spike proved sign-in,
 the shared `auth.json` and the refresh (`spikes/pi-auth/FINDINGS.md`). The
-refresh is proven only in an idle child.
+adapter's real smoke also checks that a busy child picks up the model list
+only after its Run settles.

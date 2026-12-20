@@ -40,9 +40,10 @@ The spikes are throwaway: port what they learned, not their code.
 
 ## Phase 2: Real sessions that keep running
 
-- `adapters/pi` passes the Contract Suite against a stand-in pi, and
-  `pnpm smoke` runs it against the pinned pi.
-- Sign in to pi from the Workbench.
+- **Built:** `adapters/pi` passes the Contract Suite against stand-ins;
+  `pnpm smoke` runs it against the pinned pi and a local model.
+- **Built:** Sign in through Settings. API key and OAuth steps are covered
+  offline; real provider OAuth is not exercised in the suite.
 - The Rail (Sessions by Project, Status), the transcript and composer,
   steer and follow-up, Questions, models and thinking levels.
 - Continuous sessions: close the window and reopen it, and the Session

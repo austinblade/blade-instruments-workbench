@@ -11,26 +11,13 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 
-import type { AgentEvent } from "@workbench/agent-runtime"
+import type { AgentEvent, AgentRuntime } from "@workbench/agent-runtime"
 import type { ProcessRunner } from "@workbench/sandbox"
 
-import { PiRuntime, type PiRuntimeOptions } from "../src/index.ts"
+import { createPiRuntime } from "../src/index.ts"
 import { startFakeModel } from "./fake-model.ts"
 
-const accounts: PiRuntimeOptions["accounts"] = {
-  providers: async () => [],
-  signIn: () => {
-    throw new Error("Accounts are not part of this smoke")
-  },
-  signOut: async () => {
-    throw new Error("Accounts are not part of this smoke")
-  },
-  usableBy: async () => {
-    throw new Error("Use the real Session's availableProviders")
-  },
-}
-
-/** Invoked by the test composition in package.json, never by the Host. */
+/** Invoked by the smoke command, never by a serving Host. */
 export async function smoke(runner: ProcessRunner, capture = false) {
   const root = realpathSync(mkdtempSync(join(tmpdir(), "workbench-pi-")))
   const home = join(root, "home")
@@ -45,8 +32,7 @@ export async function smoke(runner: ProcessRunner, capture = false) {
   const children = new Set<number>()
   const transcripts = new Map<string, string[]>()
   let scenario = "start"
-  const runtime = new PiRuntime({
-    accounts,
+  const runtime = createPiRuntime({
     stateDir,
     log: (line) => {
       if (line.includes("refresh failed") || line.includes("extension failed"))
@@ -198,18 +184,17 @@ export async function smoke(runner: ProcessRunner, capture = false) {
     await until(() =>
       refreshed.events.some((event) => event.type === "message_text")
     )
-    const auth = join(stateDir, "agent", "auth.json")
-    writeFileSync(
-      auth,
-      JSON.stringify({
-        anthropic: { type: "api_key", key: "synthetic-test-key" },
-      }),
-      { mode: 0o600 }
-    )
     const pids = runtime.pids
     const idleEvents: AgentEvent[] = []
     runtime.events(idle.id, (event) => idleEvents.push(event))
-    await runtime.refreshModels()
+    const key = "synthetic-test-key"
+    const signIn = runtime.signIn(
+      "anthropic",
+      { method: "api_key", key },
+      () => {}
+    )
+    assert.equal(await bounded(signIn.finished), "signed_in")
+    assert.equal(await accountMethod(runtime, key), "api_key")
     assert.ok((await runtime.availableProviders(idle.id)).includes("anthropic"))
     assert.ok(
       !(await runtime.availableProviders(busy.id)).includes("anthropic")
@@ -219,8 +204,8 @@ export async function smoke(runner: ProcessRunner, capture = false) {
     await until(async () =>
       (await runtime.availableProviders(busy.id)).includes("anthropic")
     )
-    writeFileSync(auth, "{}")
-    await runtime.refreshModels()
+    await bounded(runtime.signOut("anthropic"))
+    assert.equal(await accountMethod(runtime, key), null)
     assert.ok(
       !(await runtime.availableProviders(busy.id)).includes("anthropic")
     )
@@ -228,7 +213,8 @@ export async function smoke(runner: ProcessRunner, capture = false) {
     assert.deepEqual(idleEvents, [])
     assert.equal(model.requests.length, 7)
     assert.ok(model.requests.every((request) => request.model === "fake"))
-    assert.equal(children.size, 5)
+    assert.equal(pids.length, 5)
+    assert.equal(children.size, 9)
 
     if (capture) {
       const fixtures = new URL("../fixtures/", import.meta.url)
@@ -273,8 +259,14 @@ export async function smoke(runner: ProcessRunner, capture = false) {
     }
   }
   console.log(
-    "Real pi: open, reply, tool, stop, steer, model refresh and clean shutdown passed"
+    "Real pi: open, reply, tool, stop, steer, API-key sign-in, refresh and clean shutdown passed"
   )
+}
+
+async function accountMethod(runtime: AgentRuntime, key: string) {
+  const providers = await bounded(runtime.providers())
+  assert.ok(!JSON.stringify(providers).includes(key))
+  return providers.find((provider) => provider.id === "anthropic")?.signedIn
 }
 
 async function bounded<T>(promise: Promise<T>): Promise<T> {

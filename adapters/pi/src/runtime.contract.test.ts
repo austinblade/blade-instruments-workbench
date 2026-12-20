@@ -1,0 +1,164 @@
+import { randomUUID } from "node:crypto"
+import { mkdtempSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+
+import type { RuntimeModelProvider } from "@workbench/agent-runtime"
+import { agentRuntimeContract } from "@workbench/agent-runtime/contract"
+import type {
+  ProcessExit,
+  ProcessRunner,
+  RunningProcess,
+} from "@workbench/sandbox"
+
+import type { AuthInput, AuthOutput } from "./auth-wire.ts"
+import { createPiRuntime } from "./compose.ts"
+import { frame } from "./jsonl.ts"
+import { REFRESH_COMMAND, REFRESHED_ENTRY } from "./model-refresh.ts"
+import type { Rec } from "./stand-in/fixtures.ts"
+import { replay } from "./stand-in/replay.ts"
+import type { Script } from "./stand-in/script.ts"
+
+const provider = "anthropic"
+const apiKey = "fake-contract-key"
+
+agentRuntimeContract("the composed pi adapter", async () => {
+  const root = mkdtempSync(join(tmpdir(), "workbench-pi-contract-"))
+  const queue: Script[] = []
+  let signedIn: RuntimeModelProvider["signedIn"] = null
+  const auth = (input: AuthInput): AuthOutput[] => {
+    switch (input.type) {
+      case "providers":
+        return [
+          {
+            type: "success",
+            providers: [
+              {
+                id: provider,
+                name: "Anthropic",
+                methods: ["api_key", "browser"],
+                popular: true,
+                signedIn,
+              },
+            ],
+          },
+        ]
+      case "login":
+        if (
+          input.request.method === "api_key" &&
+          input.request.key === apiKey
+        ) {
+          signedIn = "api_key"
+          return [{ type: "success" }]
+        }
+        if (input.request.method === "browser") {
+          return [
+            {
+              type: "step",
+              step: {
+                kind: "open_page",
+                url: "https://example.test/login",
+                pasteCode: true,
+              },
+            },
+          ]
+        }
+        return [{ type: "failure" }]
+      case "logout":
+        signedIn = null
+        return [{ type: "success" }]
+      case "answer":
+        return [{ type: "failure" }]
+    }
+  }
+  const runner: ProcessRunner = {
+    start({ args }) {
+      if (args[0]?.endsWith("/auth-runner.ts")) return child(auth)
+      // Each child holds a snapshot, as the pinned package does. A refresh
+      // uses the extension protocol, separate from the recorded Run events.
+      let snapshot = signedIn
+      const reply = replay(randomUUID(), () => queue.shift())
+      return child((command: Rec) => {
+        const response = (data: object) => ({
+          type: "response",
+          command: command.type,
+          id: command.id,
+          success: true,
+          data,
+        })
+        if (command.type === "get_commands") {
+          return [
+            response({
+              commands: [{ name: REFRESH_COMMAND, source: "extension" }],
+            }),
+          ]
+        }
+        if (
+          command.type === "prompt" &&
+          command.message === `/${REFRESH_COMMAND}`
+        ) {
+          snapshot = signedIn
+          return [
+            {
+              type: "entry_appended",
+              entry: { type: "custom", customType: REFRESHED_ENTRY },
+            },
+            response({ disposition: "handled" }),
+          ]
+        }
+        if (command.type === "get_available_models") {
+          return [response({ models: snapshot ? [{ provider }] : [] })]
+        }
+        return reply(command)
+      })
+    },
+  }
+  const runtime = createPiRuntime({
+    runner,
+    stateDir: root,
+    environment: { HOME: root },
+  })
+  return {
+    runtime,
+    directory: root,
+    willReply: (reply) => void queue.push({ reply }),
+    willKeepWorking: () => void queue.push({ keepWorking: true }),
+    provider,
+    apiKey,
+    async dispose() {
+      await runtime.close()
+      rmSync(root, { recursive: true, force: true })
+    },
+  }
+})
+
+function child<Command>(
+  answer: (command: Command) => object[]
+): RunningProcess {
+  const listeners = new Set<(chunk: Uint8Array) => void>()
+  const { promise: exited, resolve } = Promise.withResolvers<ProcessExit>()
+  return {
+    pid: undefined,
+    onStdout(listener) {
+      listeners.add(listener)
+      return () => void listeners.delete(listener)
+    },
+    onStderr: () => () => {},
+    write(chunk) {
+      // A fast child can deliver a response and an entire Run in one chunk.
+      const bytes = Buffer.from(
+        answer(JSON.parse(chunk) as Command)
+          .map(frame)
+          .join("")
+      )
+      queueMicrotask(() => {
+        for (const listener of listeners) listener(bytes)
+      })
+    },
+    exited,
+    stop() {
+      resolve({ code: 0, signal: null })
+      return exited
+    },
+  }
+}

@@ -47,7 +47,7 @@ const forbidden = [
     severity: "error",
     comment:
       "Only apps/host's composition root imports adapters/pi (rule 1). Everything else asks for an Agent Runtime and gets the one apps/host chose.",
-    from: { pathNot: "^apps/host/" },
+    from: { pathNot: "^(apps/host|adapters/pi)/" },
     to: { path: "^adapters/pi/" },
   },
   {

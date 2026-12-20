@@ -1,39 +1,26 @@
-# pi Session adapter
+# pi adapter
 
-`PiRuntime` implements `AgentRuntime` with one pinned pi RPC child per open
-Session. Pass a Process Runner, a private State Dir folder, and an `accounts`
-implementation. The adapter delegates all four Account operations to that
-implementation; it doesn't read or write Credentials. In composition, call
-`refreshModels()` after Sign-in or Sign-out and implement `accounts.usableBy`
-using the child's `availableProviders(sessionId)` snapshot. Idle children
-refresh before `refreshModels()` resolves; a working or starting Run defers
-refresh until idle. Deferred failures are sent to the adapter log. The private
-command never enters the model's conversation.
+`createPiRuntime` composes one pinned RPC child per open Session with
+short-lived Accounts children. Both start via the Process Runner, share a
+private agent directory within the Host's State Dir, and stop by closing
+stdin. The Accounts runner projects provider data and interaction steps, not
+Credentials or raw provider diagnostics. After Sign-in or Sign-out, idle
+Sessions refresh their model lists immediately; running Sessions wait until
+the Run settles. The refresh command never enters the model's conversation.
 
-The adapter keeps its open Sessions in memory; it doesn't yet discover or
-resume saved Sessions after Host restart.
+The adapter doesn't rediscover or resume Sessions after a Host restart.
+The Accounts port supports a single API key, browser sign-in, and device
+code sign-in. Multi-field provider forms are not offered.
 
 ## Verification
 
-- `pnpm --filter @workbench/pi test:session` runs the unmodified Agent Runtime
-  Contract Suite's six Session tests against the captured RPC records. It
-  deliberately leaves the six Account tests to the composed implementation.
-- `pnpm exec vitest run --project unit adapters/pi adapters/processes-node`
-  exercises JSONL framing and the Node Process Runner.
-- From the repository root, run the real smoke with:
-
-  ```sh
-  node --input-type=module -e '
-    import { createProcessRunner } from "./adapters/processes-node/src/index.ts"
-    import { smoke } from "./adapters/pi/smoke/session.ts"
-    await smoke(createProcessRunner())
-  '
-  ```
-
-  It runs the pinned package with a synthetic temporary HOME, synthetic
-  Credentials, and a local fake model. Its test-only network guard restricts
-  the Node client to loopback and checks that the only connections were to the
-  fake model. To recapture `fixtures/*.jsonl`, pass `true` as the second argument
-  to `smoke`. These are real wire records with paths, dynamic IDs and times
-  normalized and system prompts omitted. They cover open, reply, tool call,
-  stop and steer.
+- `pnpm verify` runs the full Agent Runtime Contract Suite through the
+  composed adapter, with recorded Session RPC replies and a scripted
+  Accounts child. It also tests the Accounts runner and Process Runner.
+- `pnpm smoke` uses the pinned package with a synthetic temporary HOME,
+  a synthetic API key, and a local fake model. It checks reply streaming,
+  tools, stop, steer, API-key sign-in and sign-out, refresh, and shutdown.
+  The Node smoke's guard checks
+  that its client connects only to the local model; it is not a sandbox.
+- `pnpm smoke --capture` recaptures the five wire fixtures. Dynamic IDs,
+  paths and times are normalized, and system prompts are omitted.

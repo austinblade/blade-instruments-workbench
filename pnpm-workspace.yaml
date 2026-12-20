@@ -6,7 +6,9 @@ packages:
   - extensions/*
   # spikes/ are throwaway and stay out of the workspace.
 
-# Dependencies whose install scripts may run.
-onlyBuiltDependencies:
-  - electron
-  - esbuild
+# Dependencies whose install scripts may run. The pinned Runtime does not
+# need protobufjs's postinstall.
+allowBuilds:
+  electron: true
+  esbuild: true
+  protobufjs: false

@@ -4,12 +4,14 @@
     "rootDir": "${configDir}",
     "types": ["node"]
   },
-  "include": ["${configDir}/src", "${configDir}/test"],
+  "include": ["${configDir}/src", "${configDir}/test", "smoke.ts"],
   "references": [
     { "path": "../../packages/host-api" },
     { "path": "../../packages/agent-runtime" },
     { "path": "../../packages/host-client" },
     { "path": "../../contexts/sessions" },
-    { "path": "../../contexts/accounts" }
+    { "path": "../../contexts/accounts" },
+    { "path": "../../adapters/pi" },
+    { "path": "../../adapters/processes-node" }
   ]
 }

@@ -134,6 +134,12 @@ importers:
       '@workbench/host-api':
         specifier: workspace:*
         version: link:../../packages/host-api
+      '@workbench/pi':
+        specifier: workspace:*
+        version: link:../../adapters/pi
+      '@workbench/processes-node':
+        specifier: workspace:*
+        version: link:../../adapters/processes-node
       '@workbench/sessions':
         specifier: workspace:*
         version: link:../../contexts/sessions
