@@ -19,6 +19,15 @@ The one thing open in the middle, usually a Session's conversation. The
 Aside's Tabs follow it.
 _Avoid_: page, editor, chat
 
+**Transcript**:
+A Session's Conversation as its Document draws it: my Prompts, the
+Agent's Messages and Tool Calls, and whether the Run has settled.
+_Avoid_: chat log, thread
+
+**Composer**:
+Where a person writes a Prompt, at the foot of a Session's Document.
+_Avoid_: input, chat box
+
 **View**:
 A named body the Workbench can show in the Rail or the Aside: the Changes,
 a canvas, a terminal.

@@ -1,18 +1,21 @@
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber/browser"
 
+import { endWorld } from "./world"
+
 /*
  * The `@web` runner (adr/0006). Every Scenario a Feature tags `@web`, and
  * doesn't mark `@pending`, runs here in the real Workbench. Its steps
  * come from test/steps/, shared by every Feature, so a Scenario needs no
  * code of its own. A step with no definition fails its Scenario: that is
- * the red a new Scenario starts from.
+ * the red a new Scenario starts from. Each Scenario has its own World
+ * (world.ts), ended after it.
  */
 
 /** Registers a set of step definitions with `define`. */
 export type Steps = (define: Define) => void
-export type Define = (
+export type Define = <P extends unknown[]>(
   patterns: string | string[],
-  run: (...params: unknown[]) => unknown
+  run: (...params: P) => unknown
 ) => void
 
 const SEAM = "web"
@@ -30,6 +33,7 @@ export async function runFeature(path: string, steps: Steps[]) {
   describeFeature(
     feature,
     (f) => {
+      f.AfterEachScenario(endWorld)
       f.defineSteps((keywords) => {
         // A step matches whatever its keyword, as Gherkin means it: the
         // keyword is for the reader. Each pattern is defined under all five
@@ -40,7 +44,7 @@ export async function runFeature(path: string, steps: Steps[]) {
               keywords[keyword](
                 pattern,
                 async (_ctx: unknown, ...params: unknown[]) => {
-                  await run(...params)
+                  await run(...(params as Parameters<typeof run>))
                 }
               )
         }

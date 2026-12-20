@@ -1,4 +1,23 @@
-// The Host API: the commands, events and reads a Client and a Host share (adr/0001).
-// Phase 1 placeholder: the real interface arrives with the first Feature
-// that needs it (docs/plan.md).
-export const placeholder = "@workbench/host-api"
+// The Host API: the commands, events and reads a Client and a Host share
+// (adr/0001), as Zod schemas and the types inferred from them.
+export { Event, LoggedEvent, Position, SessionId } from "./events.ts"
+export {
+  Conversation,
+  ConversationItem,
+  Status,
+  emptyConversation,
+  foldEvent,
+  foldEvents,
+} from "./conversation.ts"
+export {
+  CatchUp,
+  ClientMessage,
+  Command,
+  HostMessage,
+  Results,
+  SessionSummary,
+  type CommandType,
+  type HostConnection,
+  type HostEndpoint,
+  type ResultOf,
+} from "./protocol.ts"

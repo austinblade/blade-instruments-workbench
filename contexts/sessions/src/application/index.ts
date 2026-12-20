@@ -1,5 +1,12 @@
 // The use cases. Each takes its ports as arguments, so a test passes fakes
-// and apps/host passes adapters. Phase 1 placeholder.
-import { layer } from "../domain/index.ts"
-
-export const layers = [layer, "application"] as const
+// and apps/host passes adapters.
+export {
+  AgentIsWorking,
+  UnknownSession,
+  createSessions,
+  type Attachment,
+  type Follower,
+  type Sessions,
+  type SessionsOptions,
+} from "./sessions.ts"
+export type { Agents } from "./ports/index.ts"

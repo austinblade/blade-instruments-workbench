@@ -7,6 +7,14 @@
     "start": "node src/main.ts"
   },
   "devDependencies": {
-    "@types/node": "24.19.5"
+    "@types/node": "24.19.5",
+    "@types/ws": "8.18.1",
+    "@workbench/host-client": "workspace:*"
+  },
+  "dependencies": {
+    "@workbench/agent-runtime": "workspace:*",
+    "@workbench/host-api": "workspace:*",
+    "@workbench/sessions": "workspace:*",
+    "ws": "8.23.4"
   }
 }

@@ -1,3 +1,7 @@
 {
-  "extends": "../../tsconfig.base.json"
+  // The client runs in the Workbench (a browser) and in Node, and uses only
+  // what both share: WebSocket and timers, typed by the DOM's lib.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "lib": ["ES2024", "DOM"] },
+  "references": [{ "path": "../host-api" }]
 }

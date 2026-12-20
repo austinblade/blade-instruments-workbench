@@ -8,7 +8,12 @@ const HOST_ENTRY = fileURLToPath(
   new URL("../../host/src/main.ts", import.meta.url)
 )
 
-export type StartedHost = { origin: string; process: ChildProcess }
+export type StartedHost = {
+  origin: string
+  /** The Workbench's address on it, paired: what a window loads. */
+  workbench: string
+  process: ChildProcess
+}
 
 /**
  * Start a Host on Electron's own binary (ELECTRON_RUN_AS_NODE), so no Node
@@ -30,9 +35,12 @@ export function startHost(): Promise<StartedHost> {
   return new Promise((resolve, reject) => {
     const lines = createInterface({ input: child.stdout! })
     lines.once("line", (line) => {
-      const { listening } = JSON.parse(line) as { listening: string }
+      const { listening, workbench } = JSON.parse(line) as {
+        listening: string
+        workbench: string
+      }
       lines.on("line", (more) => console.log(`[host] ${more}`))
-      resolve({ origin: new URL(listening).origin, process: child })
+      resolve({ origin: new URL(listening).origin, workbench, process: child })
     })
     child.once("error", reject)
     child.once("exit", (code) =>

@@ -30,7 +30,9 @@ The spikes are throwaway: port what they learned, not their code.
   - `scripts/test.mjs` (the catalogue check plus the Scenario count);
   - a commit hook that runs `pnpm checks`, and CI that runs `pnpm verify`.
 - The first Feature, end to end on the Fake Runtime: Desktop starts a Host,
-  a window attaches, a Session opens, a Prompt streams a reply.
+  a window attaches, a Session opens, a Prompt streams a reply. Built as
+  `features/sessions/prompt-a-session.feature`; `pnpm host` serves it with
+  a canned reply.
 
 ## Phase 2: Real sessions that keep running
 
@@ -82,4 +84,4 @@ Approvals as a blocked Status, and Audit Trails beside the conversation.
 - **Persisting the Event Log.** In memory with an Epoch works
   (adr/0001). Persisting it only decides whether a Host restart is a
   resume or a reset to a fresh state.
-- **Schemas for the Host API.** Zod, Valibot, or types only?
+- ~~**Schemas for the Host API.**~~ Zod 4, in `packages/host-api`.

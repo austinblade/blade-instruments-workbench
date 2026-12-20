@@ -1,3 +1,7 @@
 {
-  "extends": "../../tsconfig.base.json"
+  "extends": "../../tsconfig.base.json",
+  "references": [
+    { "path": "../../packages/host-api" },
+    { "path": "../../packages/agent-runtime" }
+  ]
 }

@@ -33,6 +33,8 @@ const ELEMENTS = [
 const FILES = [
   // The one file in an app that may import Extensions (adr/0009).
   { pattern: "apps/*/src/registry.{ts,tsx}", category: "registry" },
+  // The `@host` Seam, which meets the Host as its Clients do (adr/0006).
+  { pattern: "apps/host/test/**", category: "seam" },
 ]
 
 // ---- Selectors ------------------------------------------------------------
@@ -121,6 +123,9 @@ const EDGES = [
     { element: { type: "adapter" } },
     ...pkg("kernel", "host-api", "agent-runtime", "extension-api"),
   ]),
+  // The `@host` Seam proves a Scenario about Clients through the real
+  // client; the Host itself never is one.
+  allow({ ...app("host"), file: { categories: "seam" } }, pkg("host-client")),
   allow(
     app("web"),
     pkg("kernel", "host-api", "host-client", "desktop-bridge", "extension-api")

@@ -50,8 +50,16 @@ _Avoid_: record, pi event
 
 **Event Log**:
 A Session's Events in order, kept by the Host so that a Client that was
-away can catch up.
+away can catch up. Its first Event is the Session opening. It keeps a
+window of the latest Events for replay; a Client away for longer takes a
+fresh state instead.
 _Avoid_: history, stream
+
+**Conversation**:
+A Session's Prompts, Messages and Tool Calls in order, and its Status, as
+read from its Events: what a Client draws, and the fresh state the Host
+sends. Every Session has one; it is never a name for the Session.
+_Avoid_: history, chat
 
 **Status**:
 What a Session needs from a person, derived from its Events and never

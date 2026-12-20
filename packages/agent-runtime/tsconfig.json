@@ -1,3 +1,7 @@
 {
-  "extends": "../../tsconfig.base.json"
+  // The Fake Runtime waits between the words it writes: timers, which the
+  // DOM's lib types as Node and browsers both have them.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "lib": ["ES2024", "DOM"] },
+  "references": [{ "path": "../host-api" }]
 }

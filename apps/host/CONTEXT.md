@@ -31,8 +31,16 @@ _Avoid_: generation, boot id, instance
 
 **Sequence**:
 An Event's number in its Session's Event Log. A Client attaches with the
-last one it saw, and gets what it missed.
+last one it saw, and gets what it missed. An Epoch and a Sequence together
+are a **Position**.
 _Avoid_: cursor, offset
+
+**Catch-up**:
+What a Client attaching from a Position (an Epoch and a Sequence) gets: a
+**replay** of the Events it missed, when the Host still has them on the
+same Epoch, or else a **fresh state**, the Session's Conversation as it
+stands.
+_Avoid_: sync, snapshot (alone), resume
 
 **Pairing**:
 How a Client earns a Host's trust: a token the Host issues and the Client

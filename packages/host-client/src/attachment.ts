@@ -1,0 +1,122 @@
+import {
+  emptyConversation,
+  foldEvent,
+  type CatchUp,
+  type Conversation,
+  type LoggedEvent,
+  type Position,
+} from "@workbench/host-api"
+
+type Listener = () => void
+
+/** What an Attachment needs of the Client it belongs to. */
+export type Attaching = {
+  readonly status: string
+  request(command: {
+    type: "attach"
+    sessionId: string
+    from?: Position
+  }): Promise<CatchUp>
+  request(command: { type: "detach"; sessionId: string }): Promise<object>
+  follow(attachment: Attachment): void
+  unfollow(attachment: Attachment): void
+}
+
+/**
+ * A Client's hold on one Session: its conversation, and the Position of the
+ * last Event it saw. Detaching keeps both, so reattaching asks only for
+ * what was missed since.
+ */
+export class Attachment {
+  conversation: Conversation = emptyConversation
+  /** The last Event seen; undefined until the first catch-up. */
+  position: Position | undefined
+  /** The latest catch-up, as the Host sent it: a replay or a fresh state. */
+  lastCatchUp: CatchUp | undefined
+  following = false
+
+  private catchingUp = false
+  private early: LoggedEvent[] = []
+  private readonly listeners = new Set<Listener>()
+  private readonly eventListeners = new Set<(event: LoggedEvent) => void>()
+
+  readonly sessionId: string
+  private readonly client: Attaching
+
+  constructor(sessionId: string, client: Attaching) {
+    this.sessionId = sessionId
+    this.client = client
+  }
+
+  /** Hear whenever the conversation changes. */
+  subscribe(listener: Listener) {
+    this.listeners.add(listener)
+    return () => void this.listeners.delete(listener)
+  }
+
+  /** Hear each Event as it is taken in, replayed or live. */
+  onEvent(listener: (event: LoggedEvent) => void) {
+    this.eventListeners.add(listener)
+    return () => void this.eventListeners.delete(listener)
+  }
+
+  /** Follow again, from the last Position seen. */
+  async reattach() {
+    this.client.follow(this)
+    this.following = true
+    this.catchingUp = true
+    try {
+      const catchUp = await this.client.request({
+        type: "attach",
+        sessionId: this.sessionId,
+        from: this.position,
+      })
+      this.catchUp(catchUp)
+    } finally {
+      this.catchingUp = false
+    }
+    const early = this.early
+    this.early = []
+    for (const event of early) this.receive(event)
+  }
+
+  /** Stop following. The Session keeps running on the Host. */
+  async detach() {
+    this.following = false
+    this.client.unfollow(this)
+    if (this.client.status === "open")
+      await this.client.request({ type: "detach", sessionId: this.sessionId })
+  }
+
+  /** @internal An Event the Host pushed. */
+  receive(event: LoggedEvent) {
+    if (this.catchingUp) return void this.early.push(event)
+    const at = this.position
+    if (!at || event.epoch !== at.epoch || event.sequence > at.sequence + 1)
+      return void this.reattach().catch(() => {})
+    if (event.sequence === at.sequence + 1) this.take(event)
+  }
+
+  private catchUp(catchUp: CatchUp) {
+    this.lastCatchUp = catchUp
+    if (catchUp.kind === "fresh") {
+      this.conversation = catchUp.conversation
+      this.position = catchUp.position
+      return this.notify()
+    }
+    for (const event of catchUp.events)
+      if (!this.position || event.sequence > this.position.sequence)
+        this.take(event)
+  }
+
+  private take(event: LoggedEvent) {
+    this.conversation = foldEvent(this.conversation, event.event)
+    this.position = { epoch: event.epoch, sequence: event.sequence }
+    for (const listener of this.eventListeners) listener(event)
+    this.notify()
+  }
+
+  private notify() {
+    for (const listener of this.listeners) listener()
+  }
+}
