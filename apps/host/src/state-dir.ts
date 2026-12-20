@@ -1,5 +1,11 @@
 import { randomBytes, timingSafeEqual } from "node:crypto"
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs"
+import {
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs"
 import { homedir } from "node:os"
 import { isAbsolute, join, relative, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -55,12 +61,40 @@ export function pairingToken(stateDir: string) {
     // None yet, or unreadable: issue one.
   }
   const token = randomBytes(24).toString("base64url")
-  mkdirSync(stateDir, { recursive: true, mode: 0o700 })
-  writeFileSync(`${file}.tmp`, JSON.stringify({ token } satisfies Pairing), {
-    mode: 0o600,
-  })
-  renameSync(`${file}.tmp`, file)
+  writePrivately(file, { token } satisfies Pairing)
   return token
+}
+
+/** The Host Record (CONTEXT.md): which Host is running on this State Dir. */
+export type HostRecord = { pid: number; origin: string; version: string }
+
+const recordFile = (stateDir: string) => join(stateDir, "host.json")
+
+/** Say this Host is the one running here, once it listens. */
+export function writeHostRecord(stateDir: string, record: HostRecord) {
+  writePrivately(recordFile(stateDir), record)
+}
+
+/** The Host Record, if there is one; it may name a Host that is gone. */
+export function readHostRecord(stateDir: string): HostRecord | undefined {
+  try {
+    return JSON.parse(readFileSync(recordFile(stateDir), "utf8")) as HostRecord
+  } catch {
+    return undefined
+  }
+}
+
+/** Take the Host Record away, if it is still `pid`'s: a newer Host's stays. */
+export function clearHostRecord(stateDir: string, pid: number) {
+  if (readHostRecord(stateDir)?.pid === pid)
+    rmSync(recordFile(stateDir), { force: true })
+}
+
+/** Write `value` as JSON that only this user can read, all at once. */
+function writePrivately(file: string, value: unknown) {
+  mkdirSync(join(file, ".."), { recursive: true, mode: 0o700 })
+  writeFileSync(`${file}.tmp`, JSON.stringify(value), { mode: 0o600 })
+  renameSync(`${file}.tmp`, file)
 }
 
 /** Whether `given` is the token, in constant time. */

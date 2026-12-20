@@ -19,11 +19,14 @@ can't lie, because it runs. This is pi-crust's practice, adopted as is.
   - `@host`: the composed Host over the fake runtime, with real files and
     real git;
   - `@web`: the real Workbench in Vitest browser mode over an in-memory
-    Host.
+    Host;
+  - `@desktop`: what Desktop does with Hosts and windows. Real Electron,
+    driven by Playwright, over real Hosts run as their own processes on the
+    Fake Runtime, in a temporary home, State Dir and Electron user data.
 - **`@pending` marks a Scenario that is agreed but not built.** It carries
   exactly one `@issue-<n>`. Paired work leaves nothing pending.
 - **`scripts/test.mjs` checks and counts.** It checks the catalogue's tags,
-  runs both Seams, and fails on any expected Scenario that didn't run.
+  runs every Seam, and fails on any expected Scenario that didn't run.
 - **The Features are the documentation.** Nothing is generated from them,
   for now.
 - **Steps say intent in the context's words.** Drivers do the mechanics.

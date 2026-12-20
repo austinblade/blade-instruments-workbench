@@ -19,7 +19,8 @@ Electron, TypeScript, TanStack Start, and Blade Instruments UI
 
 ## Where things stand
 
-**The skeleton and its checks are built (Phase 1); no capability yet.**
+**The skeleton, its checks and the first Features are built (Phase 1), on
+the Fake Runtime: no pi yet.**
 The risky seams were spiked first (`spikes/`).
 
 | You want to know | Read |

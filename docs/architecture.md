@@ -3,10 +3,10 @@
 The processes, the packages, which way dependencies point, and where the
 seams are. The reasons are in `docs/adr/` and the words in `CONTEXT-MAP.md`.
 
-Status: **the first Feature** (docs/plan.md, Phase 1). Prompt a Session
-runs end to end on the Fake Runtime: `host-api`, `agent-runtime`,
-`host-client`, `contexts/sessions`, `apps/host` and `apps/web` are real.
-Every other package below that exists is a placeholder.
+Status: **the first Features** (docs/plan.md, Phase 1). Prompt a Session
+and Open the Workbench run end to end on the Fake Runtime: `host-api`,
+`agent-runtime`, `host-client`, `contexts/sessions` and the three apps are
+real. Every other package below that exists is a placeholder.
 
 ## Processes
 
@@ -36,7 +36,11 @@ flowchart LR
   keeps their Event Logs. It owns the State Dir, serves the Host API and the
   built Workbench, and outlives every window (adr/0001).
 - **Desktop** (`apps/desktop`): Electron. It does four things:
-  - starts a local Host, or adopts one that's already running;
+  - starts a local Host, or adopts one that's already running: the one its
+    Host Record names, if it answers its health check with that pid and
+    Desktop's own Version. Any other it stops with the Stop command (then
+    a signal) and replaces. The Host it starts is detached, and quitting
+    Desktop leaves it running;
   - keeps the **Connections** (local, or remote by address and pairing token);
   - opens windows;
   - lends the Workbench native abilities through the **Desktop Bridge**:
@@ -135,7 +139,8 @@ flowchart TB
 2. **Processes start in one place.** Only `adapters/processes-*` import
    `node:child_process` or `node-pty`. Everything else asks the Process
    Runner. `apps/desktop` starting the Host is the one exception, because
-   Desktop is outside the Host.
+   Desktop is outside the Host (and so is its `@desktop` Seam, which starts
+   Hosts and Electron).
 3. **Electron is in one app.** Only `apps/desktop` imports `electron`. The
    Host runs under plain Node, so it can run on a server.
 4. **The Workbench is only a Client.** `apps/web` never imports a context,
@@ -227,11 +232,21 @@ The catalogue follows pi-crust's practice (adr/0006):
     Host: a fake Host that speaks the Host API (`apps/web/test/fake-host.ts`),
     reached through `host-client`'s in-memory transport. It is a fake
     because the Workbench, its tests included, may not import a context or
-    an app (rule 4).
+    an app (rule 4);
+  - `@desktop`: the Then is about what Desktop does with Hosts and
+    windows. Real Electron, launched by Playwright's `_electron`, over a
+    real Host on the Fake Runtime, as its own process, in a temporary home,
+    State Dir and Electron user data (`apps/desktop/test/world.ts`). The
+    Host is `apps/host/test/scripted-host.ts`: `main.ts`'s process
+    (`run.ts`) on a Fake Runtime a test scripts over a second loopback
+    port. Desktop runs it when `WORKBENCH_HOST_ENTRY` names it, and opens
+    its windows hidden when `WORKBENCH_HIDE_WINDOWS=1`. Every Host a
+    Scenario saw is stopped after it, and the Seam fails if one outlives
+    its run. It builds the Workbench first; on Linux it needs a display.
 - **Contract suites** for each port, run by every adapter. The Agent
   Runtime's suite (`@workbench/agent-runtime/contract`) runs against the
   fake runtime (`@workbench/agent-runtime/fake`), and in Phase 2 against a
   stand-in pi.
 - **Unit tests** beside the code, as `*.test.ts`.
-- **`scripts/test.mjs`** checks the catalogue, runs both Seams and fails on
+- **`scripts/test.mjs`** checks the catalogue, runs every Seam and fails on
   any Scenario that should have run and didn't.

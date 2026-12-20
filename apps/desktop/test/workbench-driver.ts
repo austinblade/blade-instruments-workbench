@@ -1,0 +1,75 @@
+import type { Page } from "playwright"
+
+/*
+ * The Workbench in Desktop's window, as a `@desktop` Scenario uses it
+ * (adr/0006). It finds things as a person tells them apart: by role and
+ * name, and by the `data-` attributes the Workbench sets on what is told by
+ * sight; never by class or markup.
+ */
+export class WorkbenchDriver {
+  private readonly page: Page
+
+  constructor(page: Page) {
+    this.page = page
+  }
+
+  /** The origin the window loaded the Workbench from. */
+  get origin() {
+    return new URL(this.page.url()).origin
+  }
+
+  /** Whether the Workbench is on screen and its Rail has drawn. */
+  async shown() {
+    await this.page.locator("[data-rail]").waitFor()
+    return true
+  }
+
+  /** The Sessions the Rail lists under the Project `name`, opening it. */
+  async sessionsUnder(name: string) {
+    const project = this.project(name)
+    await project.waitFor()
+    const folder = project.getByRole("button", { expanded: false })
+    if (await folder.count()) await folder.click()
+    return project.locator("[data-session]").count()
+  }
+
+  /** Open a Session in `path` from the Workbench, as a person does. */
+  async openSession(path: string) {
+    // The Rail's New Session, which is always there.
+    await this.page
+      .locator("[data-rail]")
+      .getByRole("button", { name: "New Session" })
+      .click()
+    await this.page.getByRole("textbox", { name: "Project" }).fill(path)
+    await this.page.getByRole("button", { name: "Open Session" }).click()
+    await this.session.waitFor()
+  }
+
+  /** Write a Prompt in the open Session and send it. */
+  async prompt(text: string) {
+    await this.page.getByRole("textbox", { name: "Prompt" }).fill(text)
+    await this.page.getByRole("button", { name: /^Send/ }).click()
+  }
+
+  /**
+   * What the Agent has written in a Session's conversation. With none open,
+   * the first Session under `project` is opened from the Rail first.
+   */
+  async agentText(project: string) {
+    if (!(await this.session.count())) {
+      await this.sessionsUnder(project)
+      await this.project(project).locator("[data-session]").first().click()
+      await this.session.waitFor()
+    }
+    return this.session.locator("[data-item=message]").allTextContents()
+  }
+
+  /** The open Session's Document, once it has caught up. */
+  private get session() {
+    return this.page.locator("[data-document=session][data-status]")
+  }
+
+  private project(name: string) {
+    return this.page.locator(`[data-rail] [data-project-name="${name}"]`)
+  }
+}

@@ -8,7 +8,7 @@ import { afterAll, beforeAll, expect, test } from "vitest"
 import { createHostServer } from "./server.ts"
 
 const webDir = mkdtempSync(join(tmpdir(), "workbench-web-"))
-const server = createHostServer({ webDir })
+const server = createHostServer({ webDir, version: "1.2.3" })
 let origin = ""
 
 beforeAll(async () => {
@@ -24,9 +24,13 @@ afterAll(() => {
   rmSync(webDir, { recursive: true, force: true })
 })
 
-test("/health answers", async () => {
+test("/health answers with the Host's pid and Version", async () => {
   const res = await fetch(`${origin}/health`)
-  expect(await res.json()).toEqual({ ok: true })
+  expect(await res.json()).toEqual({
+    ok: true,
+    pid: process.pid,
+    version: "1.2.3",
+  })
 })
 
 test("a deep link gets the shell", async () => {

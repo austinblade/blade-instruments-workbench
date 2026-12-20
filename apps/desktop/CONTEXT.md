@@ -18,3 +18,10 @@ _Avoid_: server, remote, account
 The native abilities Desktop lends the Workbench through its preload: the
 browser view, pickers, notifications and the badge. A browser has none.
 _Avoid_: IPC, native API, preload (the mechanism)
+
+**Adopt**:
+Desktop opening its windows on a local Host that is already running, found
+by its Host Record, instead of starting one. Only a Host whose pid is alive,
+whose health check answers with that pid, and whose Version is Desktop's
+own is adopted; any other is stopped and replaced (adr/0001).
+_Avoid_: attach (a Client's word), reuse, connect

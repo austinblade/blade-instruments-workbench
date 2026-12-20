@@ -22,9 +22,6 @@ jobs:
     # Pinned, so an image rollout is a change made on purpose.
     runs-on: ubuntu-26.04
     timeout-minutes: 30
-    env:
-      # Nothing in `pnpm verify` launches Electron.
-      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
@@ -34,7 +31,14 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
 
-      # The `@web` Scenarios run in Chromium, Electron's engine.
+      # The `@web` Scenarios run in Chromium, Electron's engine; its
+      # system libraries are Electron's too.
       - run: pnpm exec playwright install --with-deps chromium
 
-      - run: pnpm verify
+      # The `@desktop` Scenarios launch real Electron, which needs a display
+      # (xvfb) and, on Ubuntu 24.04 and later, user namespaces for its
+      # sandbox, which AppArmor restricts by default.
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends xvfb
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - run: xvfb-run --auto-servernum pnpm verify

@@ -8,13 +8,19 @@ import { loopback } from "./websocket.ts"
 export type HostOptions = {
   /** The built Workbench: apps/web's dist/client. */
   webDir: string
+  /** The Version this Host reports (CONTEXT.md). */
+  version: string
 }
 
 /**
  * The Host's HTTP server: `/health`, and the built Workbench with a history
  * fallback. The Host API rides on it (websocket.ts).
+ *
+ * `/health` answers with the Host's pid and Version, which is how Desktop
+ * decides whether to adopt it (adr/0001). Neither is a secret, and only
+ * loopback is answered.
  */
-export function createHostServer({ webDir }: HostOptions) {
+export function createHostServer({ webDir, version }: HostOptions) {
   const root = resolve(webDir)
   const server = createServer((req, res) => {
     const { port } = server.address() as AddressInfo
@@ -25,7 +31,9 @@ export function createHostServer({ webDir }: HostOptions) {
       return void res.writeHead(405).end()
     if (pathname === "/health") {
       res.writeHead(200, { "content-type": "application/json" })
-      return void res.end(JSON.stringify({ ok: true }))
+      return void res.end(
+        JSON.stringify({ ok: true, pid: process.pid, version })
+      )
     }
     serveWorkbench(root, pathname, res)
   })

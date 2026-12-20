@@ -6,6 +6,9 @@
     "allowJs": true,
     "checkJs": true
   },
-  "include": ["${configDir}/src", "${configDir}/scripts"],
-  "references": [{ "path": "../../packages/desktop-bridge" }]
+  "include": ["${configDir}/src", "${configDir}/scripts", "${configDir}/test"],
+  "references": [
+    { "path": "../../packages/desktop-bridge" },
+    { "path": "../../packages/host-client" }
+  ]
 }

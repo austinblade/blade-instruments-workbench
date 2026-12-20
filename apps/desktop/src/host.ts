@@ -1,50 +1,163 @@
-import { spawn, type ChildProcess } from "node:child_process"
-import { createInterface } from "node:readline"
-import { fileURLToPath } from "node:url"
+import { spawn } from "node:child_process"
+import { closeSync, mkdirSync, openSync } from "node:fs"
+import { join } from "node:path"
+import { setTimeout as sleep } from "node:timers/promises"
 
-// The Host's entry point, run as a file rather than imported: Desktop is
-// outside the Host (adr/0002), and apps never import each other.
-const HOST_ENTRY = fileURLToPath(
-  new URL("../../host/src/main.ts", import.meta.url)
-)
+import { HostClient, webSocketTransport } from "@workbench/host-client"
 
-export type StartedHost = {
+import { readHostRecord, readPairingToken } from "./state-dir.ts"
+
+/*
+ * Desktop's local Host (adr/0001): adopt the one running on the State Dir,
+ * if it is alive and of Desktop's own Version, else stop it and start one.
+ * A Host Desktop starts is detached, so it outlives Desktop; Desktop never
+ * stops it on quit.
+ */
+
+export type LocalHostOptions = {
+  stateDir: string
+  /** Desktop's Version: the only one it adopts, and the one it starts. */
+  version: string
+  /** Runs the Host: Electron's own binary, as Node (ELECTRON_RUN_AS_NODE). */
+  execPath: string
+  /** The Host's entry point, run as a file: apps never import each other. */
+  entry: string
+}
+
+export type LocalHost = {
   origin: string
+  pid: number
   /** The Workbench's address on it, paired: what a window loads. */
   workbench: string
-  process: ChildProcess
+  /** Whether it was running already, rather than started now. */
+  adopted: boolean
+}
+
+/** A running Host on `stateDir` of Desktop's Version, adopted or started. */
+export async function openLocalHost(options: LocalHostOptions) {
+  const running = await runningHost(options.stateDir)
+  if (running?.version === options.version)
+    return paired(options.stateDir, running, true)
+  if (running) await stopHost(options.stateDir, running)
+  return paired(options.stateDir, await startHost(options), false)
+}
+
+type Running = { pid: number; origin: string; version: string }
+
+/**
+ * The Host the Host Record names, if it is running: its pid is alive and
+ * its health check answers with that pid, so a stale record or a reused pid
+ * is not mistaken for it. Its Version is the one it reports now.
+ */
+export async function runningHost(
+  stateDir: string
+): Promise<Running | undefined> {
+  const record = readHostRecord(stateDir)
+  if (!record || !alive(record.pid)) return undefined
+  const health = await fetch(`${record.origin}/health`, {
+    signal: AbortSignal.timeout(2000),
+  })
+    .then((res) => res.json() as Promise<{ pid?: number; version?: string }>)
+    .catch(() => undefined)
+  if (health?.pid !== record.pid) return undefined
+  return {
+    pid: record.pid,
+    origin: record.origin,
+    version: `${health.version}`,
+  }
 }
 
 /**
- * Start a Host on Electron's own binary (ELECTRON_RUN_AS_NODE), so no Node
- * need be installed and a Finder launch's PATH doesn't matter, and wait for
- * the line that says where it listens.
- *
- * Phase 1: Desktop starts its own Host and stops it on quit. Adopting a
- * running Host, and outliving Desktop, arrive with the first Feature.
+ * Stop a Host: by the Stop command, and if it is still there after a while
+ * (a Host of another Version may not know the command), by signal.
  */
-export function startHost(): Promise<StartedHost> {
-  const child = spawn(process.execPath, [HOST_ENTRY], {
+async function stopHost(stateDir: string, host: Running) {
+  const token = readPairingToken(stateDir)
+  if (token) {
+    const url = `${host.origin.replace(/^http/, "ws")}/api/host?token=${token}`
+    const client = new HostClient(webSocketTransport(url))
+    await Promise.race([client.stopHost(), sleep(2000)]).catch(() => {})
+    await client.close()
+  }
+  if (await gone(host.pid, 3000)) return
+  signal(host.pid, "SIGTERM")
+  if (await gone(host.pid, 3000)) return
+  signal(host.pid, "SIGKILL")
+  await gone(host.pid, 1000)
+}
+
+/**
+ * Start a Host on Electron's own binary, so no Node need be installed and a
+ * Finder launch's PATH doesn't matter. Detached, in its own process group,
+ * writing to `host.log` rather than to a pipe that would close with
+ * Desktop. Ready once it has written its Host Record.
+ */
+async function startHost(options: LocalHostOptions): Promise<Running> {
+  mkdirSync(options.stateDir, { recursive: true, mode: 0o700 })
+  const log = openSync(join(options.stateDir, "host.log"), "a", 0o600)
+  const child = spawn(options.execPath, [options.entry], {
+    detached: true,
+    windowsHide: true,
+    stdio: ["ignore", log, log],
     env: {
       ...process.env,
       ELECTRON_RUN_AS_NODE: "1",
+      WORKBENCH_STATE_DIR: options.stateDir,
+      WORKBENCH_VERSION: options.version,
       WORKBENCH_HOST_PORT: "0",
     },
-    stdio: ["ignore", "pipe", "inherit"],
   })
-  return new Promise((resolve, reject) => {
-    const lines = createInterface({ input: child.stdout! })
-    lines.once("line", (line) => {
-      const { listening, workbench } = JSON.parse(line) as {
-        listening: string
-        workbench: string
-      }
-      lines.on("line", (more) => console.log(`[host] ${more}`))
-      resolve({ origin: new URL(listening).origin, workbench, process: child })
-    })
-    child.once("error", reject)
-    child.once("exit", (code) =>
-      reject(new Error(`the Host exited before listening (${code})`))
-    )
-  })
+  closeSync(log)
+  child.unref()
+  let exited: number | null | undefined
+  child.once("exit", (code) => (exited = code))
+  const until = Date.now() + 15_000
+  while (Date.now() < until) {
+    if (exited !== undefined)
+      throw new Error(
+        `The Host exited before listening (${exited}); see ${join(options.stateDir, "host.log")}`
+      )
+    const running = await runningHost(options.stateDir)
+    if (running && running.pid === child.pid) return running
+    await sleep(50)
+  }
+  throw new Error("The Host didn't start listening within 15s")
+}
+
+function paired(stateDir: string, host: Running, adopted: boolean) {
+  const token = readPairingToken(stateDir)
+  if (!token) throw new Error(`The Host at ${host.origin} has no Pairing`)
+  return {
+    origin: host.origin,
+    pid: host.pid,
+    workbench: `${host.origin}/#token=${token}`,
+    adopted,
+  } satisfies LocalHost
+}
+
+function alive(pid: number) {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (error) {
+    // Running, but not ours to signal: still alive.
+    return (error as NodeJS.ErrnoException).code === "EPERM"
+  }
+}
+
+function signal(pid: number, name: NodeJS.Signals) {
+  try {
+    process.kill(pid, name)
+  } catch {
+    // Gone already.
+  }
+}
+
+async function gone(pid: number, within: number) {
+  const until = Date.now() + within
+  while (alive(pid)) {
+    if (Date.now() > until) return false
+    await sleep(50)
+  }
+  return true
 }

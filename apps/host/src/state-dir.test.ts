@@ -5,7 +5,14 @@ import { fileURLToPath } from "node:url"
 
 import { afterAll, expect, test } from "vitest"
 
-import { isToken, pairingToken, stateDirFrom } from "./state-dir.ts"
+import {
+  clearHostRecord,
+  isToken,
+  pairingToken,
+  readHostRecord,
+  stateDirFrom,
+  writeHostRecord,
+} from "./state-dir.ts"
 
 const dir = mkdtempSync(join(tmpdir(), "workbench-state-"))
 afterAll(() => rmSync(dir, { recursive: true, force: true }))
@@ -51,4 +58,14 @@ test("the State Dir is never in this repository or in ~/.pi", () => {
       "/home/me"
     )
   ).toThrow(/never/)
+})
+
+test("the Host Record is this user's, and only its own Host takes it away", () => {
+  const record = { pid: 42, origin: "http://127.0.0.1:1", version: "1.0.0" }
+  writeHostRecord(dir, record)
+  expect(statSync(join(dir, "host.json")).mode & 0o777).toBe(0o600)
+  clearHostRecord(dir, 43)
+  expect(readHostRecord(dir)).toEqual(record)
+  clearHostRecord(dir, 42)
+  expect(readHostRecord(dir)).toBeUndefined()
 })

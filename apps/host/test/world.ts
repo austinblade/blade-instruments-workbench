@@ -44,6 +44,7 @@ export class World {
       home: this.home,
       runtime: this.runtime,
       webDir: join(this.root, "web"),
+      version: "test",
     })
     return this.host
   }

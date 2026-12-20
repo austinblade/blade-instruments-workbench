@@ -9,7 +9,7 @@ import { join, relative } from "node:path"
 import { spawnSync } from "node:child_process"
 
 const ROOT = join(import.meta.dirname, "..")
-const SEAMS = ["host", "web"]
+const SEAMS = ["host", "web", "desktop"]
 const TAGS = new Set([...SEAMS, "pending"])
 const ISSUE = /^issue-\d+$/
 const RESULTS = join(ROOT, ".vitest", "results.json")
@@ -17,6 +17,7 @@ const RESULTS = join(ROOT, ".vitest", "results.json")
 const RUNNERS = {
   host: "apps/host/test/features.spec.ts",
   web: "apps/web/test/features.spec.ts",
+  desktop: "apps/desktop/test/features.spec.ts",
 }
 
 /** Every `.feature` file under `dir`. */
@@ -86,12 +87,12 @@ function tagProblems(scenario) {
   const seams = scenario.tags.filter((t) => SEAMS.includes(t))
   if (seams.length !== 1)
     problems.push(
-      `"${scenario.name}" needs exactly one Seam tag, @host or @web; it has ${seams.length}`
+      `"${scenario.name}" needs exactly one Seam tag, @host, @web or @desktop; it has ${seams.length}`
     )
   for (const tag of scenario.tags)
     if (!TAGS.has(tag) && !ISSUE.test(tag))
       problems.push(
-        `unknown tag @${tag}; a Scenario takes @host or @web, and @pending with its @issue-<n>`
+        `unknown tag @${tag}; a Scenario takes @host, @web or @desktop, and @pending with its @issue-<n>`
       )
   const issues = scenario.tags.filter((t) => ISSUE.test(t)).length
   const pending = scenario.tags.includes("pending")
