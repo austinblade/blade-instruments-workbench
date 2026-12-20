@@ -8,27 +8,21 @@ import type {
   SignInStep,
   Unsubscribe,
 } from "@workbench/agent-runtime"
-import type { ProcessExit, ProcessRunner } from "@workbench/sandbox"
+import type { ProcessExit } from "@workbench/sandbox"
 
-import {
-  environment,
-  piArgs,
-  piPaths,
-  prepare,
-  rpcEntry,
-  type LocalModel,
-} from "./launch.ts"
 import { REFRESH_COMMAND, REFRESHED_ENTRY } from "./model-refresh.ts"
 import { requestRefresh } from "./refresh.ts"
-import { cancelDialog, within } from "./child.ts"
-import { RpcConnection, type Direction, type PiRecord } from "./rpc.ts"
+import { cancelDialog } from "./child.ts"
+import type { PiRecord, RpcConnection } from "./rpc.ts"
 import { runOn, runsOn, usageOf } from "./session-model.ts"
+import { startChild, type ChildOptions } from "./start-child.ts"
 import { Translation } from "./translate.ts"
 
 /*
  * pi behind the Agent Runtime port (adr/0003, adr/0004): one `pi --mode rpc`
  * child per open Session, started through the Process Runner (adr/0008)
- * and stopped by closing its stdin. A Session's id is the id pi gives it.
+ * and stopped by closing its stdin. A Session's id is the id pi gives it,
+ * and resuming one starts a child on that id (start-child.ts).
  */
 
 export type PiAccounts = Pick<
@@ -36,30 +30,9 @@ export type PiAccounts = Pick<
   "providers" | "signIn" | "signOut" | "usableBy" | "models"
 >
 
-export type PiRuntimeOptions = {
+export type PiRuntimeOptions = ChildOptions & {
   /** Account operations supplied by composition; Sessions never handle Credentials. */
   accounts: PiAccounts
-  /** Starts every pi child. */
-  runner: ProcessRunner
-  /**
-   * The adapter's own folder in the Host's State Dir. pi's private agent
-   * dir and its Sessions live in it, and nowhere else.
-   */
-  stateDir: string
-  /** A model server on this machine for the Agent to use. */
-  localModel?: LocalModel
-  /** Whose variables the allowlist picks from: the Host's by default. */
-  environment?: Record<string, string | undefined>
-  /** The Node that runs pi: the Host's own by default. */
-  node?: string
-  /** What runs as pi: the pinned package's RPC entry by default. */
-  entry?: string
-  /** How long a child may take to answer its first command. */
-  startTimeoutMs?: number
-  /** Where what's dropped, refused or wrong is said. */
-  log?: (line: string) => void
-  /** Sees every line each child's stream carries, both ways. */
-  tap?: (direction: Direction, line: string) => void
 }
 
 type Kept = RuntimeSession & {
@@ -72,8 +45,6 @@ type Kept = RuntimeSession & {
   refreshing?: Promise<void>
   refreshAcknowledged: boolean
 }
-
-const START_TIMEOUT_MS = 30_000
 
 export class PiRuntime implements AgentRuntime {
   /** pi reads a steer after its current turn's tool calls. */
@@ -91,68 +62,66 @@ export class PiRuntime implements AgentRuntime {
     this.log = options.log ?? (() => {})
   }
 
-  async open(directory: string, model?: ModelChoice) {
+  open(directory: string, model?: ModelChoice) {
+    return this.start(directory, model)
+  }
+
+  async resume(sessionId: string, directory: string, model?: ModelChoice) {
+    const open = this.sessions.get(sessionId)
+    if (open && !open.ended)
+      return {
+        id: sessionId,
+        directory: open.directory,
+        model: await runsOn(open.connection),
+      }
+    return this.start(directory, model, sessionId)
+  }
+
+  /** A pi child for a Session: a new one, or `sessionId` resumed. */
+  private async start(
+    directory: string,
+    model?: ModelChoice,
+    sessionId?: string
+  ) {
     if (this.closed) throw new Error("The Agent Runtime is closed")
     const revision = this.modelRevision
-    const { options } = this
-    const paths = piPaths(options.stateDir)
-    prepare(paths, options.localModel)
-    const child = options.runner.start({
-      project: directory,
-      purpose: "agent",
-      command: options.node ?? process.execPath,
-      args: piArgs(options.entry ?? rpcEntry(), options.localModel),
-      cwd: directory,
-      env: environment(options.environment ?? process.env, paths),
-    })
     let kept: Kept | undefined
-    const connection = new RpcConnection(child, {
-      hear: (record) => kept && this.hear(kept, record),
-      accepted: (response) => {
-        if (
-          kept &&
-          response.command === "prompt" &&
-          response.data.disposition === "started"
-        )
-          this.emit(kept, kept.translation.started())
+    const { connection, id } = await startChild(
+      this.options,
+      directory,
+      {
+        hear: (record) => kept && this.hear(kept, record),
+        accepted: (response) => {
+          if (
+            kept &&
+            response.command === "prompt" &&
+            response.data.disposition === "started"
+          )
+            this.emit(kept, kept.translation.started())
+        },
       },
-      log: this.log,
-      tap: options.tap,
-    })
-    this.opening.add(connection)
-    try {
-      const state = await within(
-        connection.send({ type: "get_state" }),
-        options.startTimeoutMs ?? START_TIMEOUT_MS,
-        "pi didn't answer in time"
-      )
-      if (this.closed) throw new Error("The Agent Runtime is closed")
-      if (state.command !== "get_state") throw new Error("pi answered oddly")
-      kept = {
-        id: state.data.sessionId,
-        directory,
-        connection,
-        translation: new Translation(state.data.sessionId, this.log),
-        listeners: new Set(),
-        ended: false,
-        prompting: 0,
-        refreshPending: revision !== this.modelRevision,
-        refreshAcknowledged: false,
-      }
-    } catch (error) {
+      { sessionId, opening: this.opening }
+    )
+    if (this.closed) {
       await connection.stop(1_000)
-      throw new Error(`pi didn't start: ${(error as Error).message}`, {
-        cause: error,
-      })
-    } finally {
-      this.opening.delete(connection)
+      throw new Error("The Agent Runtime is closed")
     }
-    const session = kept
-    this.sessions.set(session.id, session)
+    const session: Kept = (kept = {
+      id,
+      directory,
+      connection,
+      translation: new Translation(id, this.log),
+      listeners: this.sessions.get(id)?.listeners ?? new Set(),
+      ended: false,
+      prompting: 0,
+      refreshPending: revision !== this.modelRevision,
+      refreshAcknowledged: false,
+    })
+    this.sessions.set(id, session)
     void connection.exited.then((exit) => this.ended(session, exit))
     await this.logRefreshFailure(session, this.tryRefresh(session))
     return {
-      id: session.id,
+      id,
       directory,
       model: model ? await runOn(connection, model) : await runsOn(connection),
     }

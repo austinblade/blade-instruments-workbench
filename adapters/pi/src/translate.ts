@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto"
 import type { JsonAgentSessionEvent } from "@earendil-works/pi-coding-agent"
 import type { AgentEvent } from "@workbench/agent-runtime"
 
@@ -34,11 +35,17 @@ export class Translation {
   /** Steers sent that pi hasn't read yet, oldest first. */
   private readonly steers: string[] = []
 
+  /**
+   * What each Message id starts with: the Session's id and this child's,
+   * since a resumed Session's new child counts its Messages from one again.
+   */
+  private readonly prefix: string
   private readonly sessionId: string
   private readonly log: (line: string) => void
 
   constructor(sessionId: string, log: (line: string) => void) {
     this.sessionId = sessionId
+    this.prefix = `${sessionId}/${randomUUID().slice(0, 8)}`
     this.log = log
   }
 
@@ -87,7 +94,7 @@ export class Translation {
         if (event.message.role === "user") return this.readUser(event.message)
         if (event.message.role === "assistant")
           this.message = {
-            id: `${this.sessionId}/m${++this.messages}`,
+            id: `${this.prefix}/m${++this.messages}`,
             streamed: "",
           }
         return []
@@ -173,7 +180,7 @@ export class Translation {
 
   private current() {
     return (this.message ??= {
-      id: `${this.sessionId}/m${++this.messages}`,
+      id: `${this.prefix}/m${++this.messages}`,
       streamed: "",
     })
   }

@@ -1,0 +1,90 @@
+import { within } from "./child.ts"
+import type { ProcessRunner } from "@workbench/sandbox"
+
+import {
+  environment,
+  piArgs,
+  piPaths,
+  prepare,
+  rpcEntry,
+  type LocalModel,
+} from "./launch.ts"
+import { RpcConnection, type ConnectionOptions, type Direction } from "./rpc.ts"
+
+const START_TIMEOUT_MS = 30_000
+
+/** How each pi child starts, and what sees it. */
+export type ChildOptions = {
+  /** Starts every pi child. */
+  runner: ProcessRunner
+  /**
+   * The adapter's own folder in the Host's State Dir. pi's private agent
+   * dir and its Sessions live in it, and nowhere else.
+   */
+  stateDir: string
+  /** A model server on this machine for the Agent to use. */
+  localModel?: LocalModel
+  /** Whose variables the allowlist picks from: the Host's by default. */
+  environment?: Record<string, string | undefined>
+  /** The Node that runs pi: the Host's own by default. */
+  node?: string
+  /** What runs as pi: the pinned package's RPC entry by default. */
+  entry?: string
+  /** How long a child may take to answer its first command. */
+  startTimeoutMs?: number
+  /** Where what's dropped, refused or wrong is said. */
+  log?: (line: string) => void
+  /** Sees every line each child's stream carries, both ways. */
+  tap?: (direction: Direction, line: string) => void
+}
+
+/** What a starting child says before it has a Session to say it of. */
+export type ChildListener = Pick<ConnectionOptions, "hear" | "accepted">
+
+/**
+ * Start one `pi --mode rpc` child working in `directory`, through the
+ * Process Runner (adr/0008), and wait for it to say its Session's id. With
+ * `sessionId`, pi resumes that Session, or starts it under that id if it
+ * never wrote it (adr/0010). `opening` holds it until it answers, so
+ * closing the runtime meanwhile stops it too.
+ */
+export async function startChild(
+  options: ChildOptions,
+  directory: string,
+  listener: ChildListener,
+  { sessionId, opening }: { sessionId?: string; opening: Set<RpcConnection> }
+) {
+  const paths = piPaths(options.stateDir)
+  prepare(paths, options.localModel)
+  const child = options.runner.start({
+    project: directory,
+    purpose: "agent",
+    command: options.node ?? process.execPath,
+    args: piArgs(options.entry ?? rpcEntry(), options.localModel, sessionId),
+    cwd: directory,
+    env: environment(options.environment ?? process.env, paths),
+  })
+  const connection = new RpcConnection(child, {
+    hear: (record) => listener.hear(record),
+    accepted: (response) => listener.accepted?.(response),
+    log: options.log ?? (() => {}),
+    tap: options.tap,
+  })
+  opening.add(connection)
+  try {
+    const state = await within(
+      connection.send({ type: "get_state" }),
+      options.startTimeoutMs ?? START_TIMEOUT_MS,
+      "pi didn't answer in time"
+    )
+    if (state.command !== "get_state") throw new Error("pi answered oddly")
+    return { connection, id: state.data.sessionId }
+  } catch (error) {
+    await connection.stop(1_000)
+    throw new Error(`pi didn't start: ${(error as Error).message}`, {
+      cause: error,
+    })
+  } finally {
+    opening.delete(connection)
+  }
+}

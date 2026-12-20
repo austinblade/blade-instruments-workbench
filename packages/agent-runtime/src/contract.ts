@@ -41,6 +41,11 @@ export type ContractHarness = {
    */
   provider: string
   apiKey: string
+  /**
+   * The runtime closes, and a new one starts over the same state, as when
+   * the Host restarts. `runtime` is the new one from then on.
+   */
+  restarted(): Promise<AgentRuntime>
   dispose?(): Promise<void>
 }
 
@@ -65,6 +70,9 @@ const signInWithKey = (runtime: AgentRuntime, provider: string, key: string) =>
 
 const signedIn = async (runtime: AgentRuntime, provider: string) =>
   (await runtime.providers()).find((p) => p.id === provider)?.signedIn
+
+const messageIds = (events: AgentEvent[]) =>
+  events.flatMap((e) => (e.type === "message_text" ? [e.messageId] : []))
 
 const textOf = (events: AgentEvent[]) =>
   events.flatMap((e) => (e.type === "message_text" ? [e.text] : [])).join("")
@@ -176,6 +184,39 @@ export function agentRuntimeContract(
       const { runtime, directory } = await start()
       const { id } = await runtime.open(directory)
       await expect(runtime.steer(id, "Call it --format")).rejects.toThrow()
+    })
+
+    test("a Session resumes after a restart, by its id, in its folder", async () => {
+      const harness = await start()
+      const { id } = await harness.runtime.open(harness.directory)
+      harness.willReply("Before.")
+      const before = untilSettled(harness.runtime, id)
+      await harness.runtime.prompt(id, "Add a --json flag")
+      const earlier = messageIds(await before.settled)
+      const runtime = await harness.restarted()
+      const resumed = await runtime.resume(id, harness.directory)
+      expect(resumed).toMatchObject({ id, directory: harness.directory })
+      expect(await runtime.list()).toContainEqual({
+        id,
+        directory: harness.directory,
+      })
+      harness.willReply("Done.")
+      const { settled } = untilSettled(runtime, id)
+      await runtime.prompt(id, "Now add --csv")
+      const events = await settled
+      expect(textOf(events)).toBe("Done.")
+      // A Message is told apart from the Session's earlier ones by its id.
+      for (const messageId of messageIds(events))
+        expect(earlier).not.toContain(messageId)
+    })
+
+    test("resuming a Session it has open gives it as it is", async () => {
+      const { runtime, directory } = await start()
+      const { id } = await runtime.open(directory)
+      expect(await runtime.resume(id, directory)).toMatchObject({ id })
+      expect(
+        (await runtime.list()).filter((session) => session.id === id)
+      ).toHaveLength(1)
     })
 
     test("a Session it doesn't keep is refused", async () => {

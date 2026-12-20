@@ -95,8 +95,10 @@ agentRuntimeContract("the composed pi adapter", async () => {
       // Each child holds a snapshot, as the pinned package does. A refresh
       // uses the extension protocol, separate from the recorded Run events.
       let snapshot = signedIn
+      // pi resumes the Session `--session-id` names, as the smoke proves.
+      const resumed = args[args.indexOf("--session-id") + 1]
       const reply = replay(
-        randomUUID(),
+        args.includes("--session-id") ? resumed! : randomUUID(),
         () => queue.shift(),
         (p, id) =>
           snapshot && p === provider && id === "claude-opus-5-5"
@@ -140,19 +142,24 @@ agentRuntimeContract("the composed pi adapter", async () => {
       return rpc
     },
   }
-  const runtime = createPiRuntime({
-    runner,
-    stateDir: root,
-    environment: { HOME: root },
-  })
+  const compose = () =>
+    createPiRuntime({ runner, stateDir: root, environment: { HOME: root } })
+  let runtime = compose()
   return {
-    runtime,
+    get runtime() {
+      return runtime
+    },
     directory: root,
     willReply: (reply) => void queue.push({ reply }),
     willKeepWorking: () => void queue.push({ keepWorking: true }),
     finishTurn: (text) => current!.finishTurn(text),
     provider,
     apiKey,
+    async restarted() {
+      await runtime.close()
+      runtime = compose()
+      return runtime
+    },
     async dispose() {
       await runtime.close()
       rmSync(root, { recursive: true, force: true })

@@ -132,11 +132,19 @@ export function environment(
   }
 }
 
-/** The arguments after Node's own: the entry, then pi's flags. */
-export function piArgs(entry: string, localModel?: LocalModel) {
+/**
+ * The arguments after Node's own: the entry, then pi's flags; with
+ * `sessionId`, the Session pi resumes in its working folder (adr/0010).
+ */
+export function piArgs(
+  entry: string,
+  localModel?: LocalModel,
+  sessionId?: string
+) {
   return [
     entry,
     ...PI_FLAGS,
+    ...(sessionId ? ["--session-id", sessionId] : []),
     "-e",
     fileURLToPath(new URL("./model-refresh.ts", import.meta.url)),
     ...(localModel ? ["--model", `${LOCAL_PROVIDER}/${localModel.model}`] : []),

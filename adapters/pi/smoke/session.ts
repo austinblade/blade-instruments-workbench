@@ -31,7 +31,7 @@ export async function smoke(runner: ProcessRunner, capture = false) {
   const { runner: guardedRunner, children } = guarded(runner, guardLog)
   const transcripts = new Map<string, string[]>()
   let scenario = "start"
-  const runtime = createPiRuntime({
+  const options: Parameters<typeof createPiRuntime>[0] = {
     stateDir,
     log: (line) => {
       if (line.includes("refresh failed") || line.includes("extension failed"))
@@ -87,7 +87,8 @@ export async function smoke(runner: ProcessRunner, capture = false) {
       )
       transcripts.set(scenario, lines)
     },
-  })
+  }
+  let runtime = createPiRuntime(options)
 
   function untilSettled(id: string) {
     const events: AgentEvent[] = []
@@ -283,11 +284,32 @@ export async function smoke(runner: ProcessRunner, capture = false) {
     assert.equal(pids.length, 7)
     assert.equal(children.size, 12)
 
+    // The Host restarts: a new runtime resumes a Session pi wrote, and its
+    // Agent remembers it (adr/0010).
+    scenario = "resume"
+    const exits = await runtime.close()
+    assert.ok(
+      exits.every((exit) => exit.code === 0),
+      JSON.stringify(exits)
+    )
+    runtime = createPiRuntime(options)
+    assert.deepEqual(await runtime.list(), [])
+    const resumed = await runtime.resume(reply.id, directory)
+    assert.equal(resumed.id, reply.id)
+    model.next({ text: "You asked for --json." })
+    const recalled = untilSettled(reply.id)
+    const asked = model.requests.length
+    await runtime.prompt(reply.id, "What did I ask for?")
+    assert.equal(textOf(await recalled.settled), "You asked for --json.")
+    const remembered = JSON.stringify(model.requests[asked]?.messages)
+    assert.ok(remembered.includes("Add a --json flag"), remembered)
+    assert.ok(remembered.includes("Done, I added the flag."), remembered)
+
     if (capture) {
       const fixtures = new URL("../fixtures/", import.meta.url)
       mkdirSync(fixtures, { recursive: true })
       for (const [name, lines] of transcripts) {
-        if (name !== "refresh")
+        if (name !== "refresh" && name !== "resume")
           writeFileSync(
             new URL(`${name}.jsonl`, fixtures),
             `${lines.join("\n")}\n`
@@ -308,7 +330,7 @@ export async function smoke(runner: ProcessRunner, capture = false) {
     }
   }
   console.log(
-    "Real pi: open, reply, tool, stop, steer, take back steers, choose a model, usage, API-key sign-in, refresh and clean shutdown passed"
+    "Real pi: open, reply, tool, stop, steer, take back steers, choose a model, usage, API-key sign-in, refresh, resume and clean shutdown passed"
   )
 }
 

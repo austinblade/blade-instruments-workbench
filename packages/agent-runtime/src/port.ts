@@ -118,6 +118,16 @@ export interface AgentRuntime {
     model?: ModelChoice
   ): Promise<RuntimeSession & { model: ModelChoice | null }>
   /**
+   * Reopen a Session this Agent Runtime opened before, perhaps before a
+   * restart, with its Agent's memory of it (adr/0010); on `model` if given.
+   * A Session it has open comes back as it is. Rejects if it can't.
+   */
+  resume(
+    sessionId: string,
+    directory: string,
+    model?: ModelChoice
+  ): Promise<RuntimeSession & { model: ModelChoice | null }>
+  /**
    * Ask a Session's Agent something. Resolves once the Agent has taken it
    * up, not when it settles: what it does arrives as Events.
    */

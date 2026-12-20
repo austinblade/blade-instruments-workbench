@@ -5,15 +5,21 @@ import { FakeRuntime } from "./fake.ts"
 import type { AgentEvent, SignInStep } from "./port.ts"
 
 agentRuntimeContract("the Fake Runtime", async () => {
-  const runtime = new FakeRuntime()
+  let runtime = new FakeRuntime()
   return {
-    runtime,
+    get runtime() {
+      return runtime
+    },
     directory: "/home/person/dev/tally",
     willReply: (text) => runtime.willReply([text]),
     willKeepWorking: () => runtime.willReply(["Done."], { pause: "before" }),
     finishTurn: (text) => runtime.letReply([text]),
     provider: "anthropic",
     apiKey: "sk-ant-contract",
+    async restarted() {
+      runtime = new FakeRuntime()
+      return runtime
+    },
   }
 })
 

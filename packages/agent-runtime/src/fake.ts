@@ -28,6 +28,10 @@ import type {
  * at that moment: `requests` lists them. `offers` scripts a provider's
  * Models (fake-models.ts), and `reportUsage` what a Session has used.
  *
+ * It remembers nothing between instances, as a Host restart makes a new
+ * one, but it resumes any Session by its id: `resumed` lists them. Set
+ * `resumes` false for one that can't.
+ *
  * Its Accounts are fake-accounts.ts's. Each Session's Agent can use what
  * was signed in to when it last took up the Accounts: at once when it is
  * waiting, and when its Run settles if it is working, as a real Agent that
@@ -88,6 +92,12 @@ export class FakeRuntime implements AgentRuntime {
   readonly received: Received[] = []
   /** Every model request every Session's Agent made, in order. */
   readonly requests: ModelRequest[] = []
+  /** Every Session it resumed, as `resume` was asked. */
+  readonly resumed: { sessionId: string; directory: string }[] = []
+  /** Whether it can resume a Session it doesn't have open. */
+  resumes = true
+  /** Unique to this instance, so a restarted Host's new Sessions are new. */
+  private readonly instance = Math.random().toString(36).slice(2, 8)
   private readonly catalog = new FakeModels()
   private readonly sessions = new Map<string, Kept>()
   private readonly scripts: Script[] = []
@@ -152,8 +162,20 @@ export class FakeRuntime implements AgentRuntime {
   }
 
   async open(directory: string, wanted?: ModelChoice) {
+    return this.keep(`fake-${this.instance}-${++this.ids}`, directory, wanted)
+  }
+
+  async resume(sessionId: string, directory: string, wanted?: ModelChoice) {
+    const open = this.sessions.get(sessionId)
+    if (open)
+      return { id: open.id, directory: open.directory, model: open.model }
+    if (!this.resumes) throw new Error("This Agent Runtime can't resume it")
+    this.resumed.push({ sessionId, directory })
+    return this.keep(sessionId, directory, wanted)
+  }
+
+  private keep(id: string, directory: string, wanted?: ModelChoice) {
     const model = this.catalog.resolve(this.accounts.signedIn, wanted)
-    const id = `fake-${++this.ids}`
     this.sessions.set(id, {
       id,
       directory,
@@ -277,7 +299,7 @@ export class FakeRuntime implements AgentRuntime {
   }
 
   private async write(session: Kept, id: string, text: string) {
-    const messageId = `${session.id}-${id}-${++this.ids}`
+    const messageId = `${session.id}-${this.instance}-${id}-${++this.ids}`
     for (const word of text.match(/\S+\s*/g) ?? [text]) {
       await sleep(this.options.wordDelay)
       if (session.run?.stopped) return
@@ -290,7 +312,7 @@ export class FakeRuntime implements AgentRuntime {
     toolCallId: string,
     part: Exclude<ReplyPart, string>
   ) {
-    const id = `${session.id}-${toolCallId}-${++this.ids}`
+    const id = `${session.id}-${this.instance}-${toolCallId}-${++this.ids}`
     this.emit(session, {
       type: "tool_call_started",
       toolCallId: id,
