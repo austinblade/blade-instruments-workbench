@@ -8,11 +8,12 @@ export {
   SignInUsing,
   signInEnded,
 } from "./accounts.ts"
-export { Event, LoggedEvent, Position, SessionId } from "./events.ts"
+export { Event, LoggedEvent, Position, SessionId, Waiting } from "./events.ts"
 export {
   Conversation,
   ConversationItem,
   Status,
+  WaitingPrompt,
   emptyConversation,
   foldEvent,
   foldEvents,

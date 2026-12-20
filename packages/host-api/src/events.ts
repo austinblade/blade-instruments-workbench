@@ -12,8 +12,32 @@ export type SessionId = z.infer<typeof SessionId>
 
 /** The Session opened, in its Project's folder: the first Event of every one. */
 const Opened = z.object({ type: z.literal("opened"), project: z.string() })
-/** A person asked the Agent something. */
-const Prompted = z.object({ type: z.literal("prompted"), text: z.string() })
+/**
+ * A person asked the Agent something, and a Run starts on it. `promptId` is
+ * the Waiting Prompt it was, if it was queued.
+ */
+const Prompted = z.object({
+  type: z.literal("prompted"),
+  text: z.string(),
+  promptId: z.string().optional(),
+})
+/** How a Prompt sent while a Run is going waits (contexts/sessions). */
+export const Waiting = z.enum(["steer", "queue"])
+export type Waiting = z.infer<typeof Waiting>
+/** A Prompt sent while the Agent works waits: steered or queued. */
+const PromptWaiting = z.object({
+  type: z.literal("prompt_waiting"),
+  promptId: z.string(),
+  text: z.string(),
+  waiting: Waiting,
+})
+/** A Waiting Prompt was removed, or went back to a Composer on Stop. */
+const PromptRemoved = z.object({
+  type: z.literal("prompt_removed"),
+  promptId: z.string(),
+})
+/** The Agent read a steer, within its Run: the first one waiting with `text`. */
+const Steered = z.object({ type: z.literal("steered"), text: z.string() })
 /** The Agent took up a Prompt. */
 const RunStarted = z.object({ type: z.literal("run_started") })
 /** The Agent wrote more of a Message: `text` follows what it wrote so far. */
@@ -36,12 +60,18 @@ const ToolCallEnded = z.object({
   output: z.string().optional(),
   failed: z.boolean(),
 })
-/** The Agent settled: the Run is over. */
-const RunSettled = z.object({ type: z.literal("run_settled") })
+/** The Agent settled: the Run is over. `stopped` if a person stopped it. */
+const RunSettled = z.object({
+  type: z.literal("run_settled"),
+  stopped: z.boolean().optional(),
+})
 
 export const Event = z.discriminatedUnion("type", [
   Opened,
   Prompted,
+  PromptWaiting,
+  PromptRemoved,
+  Steered,
   RunStarted,
   MessageText,
   ToolCallStarted,

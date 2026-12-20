@@ -10,7 +10,14 @@ import { readFileSync } from "node:fs"
 export type Rec = { type: string; id?: string; [key: string]: unknown }
 export type Line = { from: "adapter" | "pi"; record: Rec }
 
-export const SCENARIOS = ["start", "reply", "tool", "stop", "steer"] as const
+export const SCENARIOS = [
+  "start",
+  "reply",
+  "tool",
+  "stop",
+  "steer",
+  "unsteer",
+] as const
 export type Scenario = (typeof SCENARIOS)[number]
 
 export const fixtureFile = (scenario: Scenario) =>

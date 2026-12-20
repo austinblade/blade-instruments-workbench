@@ -166,13 +166,37 @@ export async function smoke(runner: ProcessRunner, capture = false) {
     await until(() =>
       steered.events.some((event) => event.type === "message_text")
     )
-    await runtime.prompt(steer.id, "Call it --format")
+    await runtime.steer(steer.id, "Call it --format")
     model.release()
-    assert.ok(textOf(await steered.settled).endsWith("Steered."))
+    const steerEvents = await steered.settled
+    assert.ok(textOf(steerEvents).endsWith("Steered."))
     assert.equal(
-      steered.events.filter((event) => event.type === "run_started").length,
+      steerEvents.filter((event) => event.type === "run_started").length,
       1
     )
+    assert.deepEqual(
+      steerEvents.filter((event) => event.type === "steered"),
+      [{ type: "steered", text: "Call it --format" }]
+    )
+
+    scenario = "unsteer"
+    const unsteer = await runtime.open(directory)
+    model.next({ stall: true })
+    const unsteered = untilSettled(unsteer.id)
+    await runtime.prompt(unsteer.id, "Add a --json flag")
+    await until(() =>
+      unsteered.events.some((event) => event.type === "message_text")
+    )
+    await runtime.steer(unsteer.id, "First")
+    await runtime.steer(unsteer.id, "Second")
+    assert.deepEqual(await runtime.takeBackSteers(unsteer.id), [
+      "First",
+      "Second",
+    ])
+    await runtime.steer(unsteer.id, "Third")
+    await runtime.stop(unsteer.id)
+    const unsteerEvents = await unsteered.settled
+    assert.ok(!unsteerEvents.some((event) => event.type === "steered"))
 
     scenario = "refresh"
     assert.ok(
@@ -211,10 +235,10 @@ export async function smoke(runner: ProcessRunner, capture = false) {
     )
     assert.deepEqual(runtime.pids, pids)
     assert.deepEqual(idleEvents, [])
-    assert.equal(model.requests.length, 7)
+    assert.equal(model.requests.length, 8)
     assert.ok(model.requests.every((request) => request.model === "fake"))
-    assert.equal(pids.length, 5)
-    assert.equal(children.size, 9)
+    assert.equal(pids.length, 6)
+    assert.equal(children.size, 10)
 
     if (capture) {
       const fixtures = new URL("../fixtures/", import.meta.url)
@@ -259,7 +283,7 @@ export async function smoke(runner: ProcessRunner, capture = false) {
     }
   }
   console.log(
-    "Real pi: open, reply, tool, stop, steer, API-key sign-in, refresh and clean shutdown passed"
+    "Real pi: open, reply, tool, stop, steer, take back steers, API-key sign-in, refresh and clean shutdown passed"
   )
 }
 

@@ -1,8 +1,9 @@
-import type {
-  ClientMessage,
-  HostEndpoint,
-  HostMessage,
-  LoggedEvent,
+import {
+  emptyConversation,
+  type ClientMessage,
+  type HostEndpoint,
+  type HostMessage,
+  type LoggedEvent,
 } from "@workbench/host-api"
 import { expect, test } from "vitest"
 
@@ -50,7 +51,7 @@ function tinyHost(epoch = "e1") {
                 : {
                     kind: "fresh",
                     position: { epoch: host.epoch, sequence: events.length },
-                    conversation: { status: "idle", items: [] },
+                    conversation: emptyConversation,
                   }
             send({ type: "reply", id, result })
           },

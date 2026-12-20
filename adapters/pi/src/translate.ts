@@ -10,6 +10,7 @@ import type { AgentEvent } from "@workbench/agent-runtime"
  *   agent_start, or a prompt pi started      → run_started
  *   an assistant message's text deltas        → message_text
  *   tool_execution_start / _end               → tool_call_started / _ended
+ *   a user message that is the oldest steer   → steered
  *   agent_settled                             → run_settled
  *
  * A Run settles on `agent_settled`, never `agent_end`: retries, compaction
@@ -30,6 +31,8 @@ export class Translation {
   /** The Message being written, and the text it has streamed so far. */
   private message: { id: string; streamed: string } | undefined
   private readonly dropped = new Set<string>()
+  /** Steers sent that pi hasn't read yet, oldest first. */
+  private readonly steers: string[] = []
 
   private readonly sessionId: string
   private readonly log: (line: string) => void
@@ -44,6 +47,19 @@ export class Translation {
     return this.running
   }
 
+  /** A steer was sent: pi reads it as a user message at its next turn. */
+  steering(text: string) {
+    this.steers.push(text)
+  }
+
+  /** Steers pi gave back unread: they will never be read. */
+  tookBack(texts: readonly string[]) {
+    for (const text of texts) {
+      const at = this.steers.indexOf(text)
+      if (at !== -1) this.steers.splice(at, 1)
+    }
+  }
+
   /** pi took up a Prompt and started a Run. */
   started(): AgentEvent[] {
     if (this.running) return []
@@ -56,6 +72,7 @@ export class Translation {
     if (!this.running) return []
     this.running = false
     this.message = undefined
+    this.steers.length = 0
     return [{ type: "run_settled" }]
   }
 
@@ -67,6 +84,7 @@ export class Translation {
       case "agent_settled":
         return this.settled()
       case "message_start":
+        if (event.message.role === "user") return this.readUser(event.message)
         if (event.message.role === "assistant")
           this.message = {
             id: `${this.sessionId}/m${++this.messages}`,
@@ -100,6 +118,17 @@ export class Translation {
       default:
         return this.drop(event.type)
     }
+  }
+
+  /** A user message: a steer, if it is the oldest one waiting. */
+  private readUser(message: { content: unknown }): AgentEvent[] {
+    const text =
+      typeof message.content === "string"
+        ? message.content
+        : (textOf({ content: message.content }) ?? "")
+    if (this.steers[0] !== text) return []
+    this.steers.shift()
+    return [{ type: "steered", text }]
   }
 
   private update(

@@ -52,6 +52,68 @@ test("the conversation is the Prompt, then Messages and Tool Calls in order", ()
   })
 })
 
+const working: Event[] = [
+  { type: "prompted", text: "Add a --json flag" },
+  { type: "run_started" },
+  {
+    type: "tool_call_started",
+    toolCallId: "t1",
+    name: "edit",
+    target: "src/serialise.ts",
+  },
+]
+const waits = (promptId: string, text: string, waiting: "steer" | "queue") =>
+  ({ type: "prompt_waiting", promptId, text, waiting }) as const
+
+test("Waiting Prompts are listed in the order they were sent", () => {
+  const conversation = foldEvents([
+    ...working,
+    waits("p1", "Use the row builder", "steer"),
+    waits("p2", "Also update the README", "queue"),
+  ])
+  expect(conversation.waiting).toEqual([
+    { id: "p1", text: "Use the row builder", waiting: "steer" },
+    { id: "p2", text: "Also update the README", waiting: "queue" },
+  ])
+})
+
+test("a steer the Agent reads leaves the waiting list and joins the conversation as steered", () => {
+  const conversation = foldEvents([
+    ...working,
+    waits("p1", "Use the row builder", "steer"),
+    { type: "steered", text: "Use the row builder" },
+  ])
+  expect(conversation.waiting).toEqual([])
+  expect(conversation.items.at(-1)).toEqual({
+    kind: "prompt",
+    text: "Use the row builder",
+    steered: true,
+  })
+})
+
+test("a queued Prompt leaves the waiting list when its Run starts, and a removed one when it is removed", () => {
+  const conversation = foldEvents([
+    ...working,
+    waits("p1", "First", "queue"),
+    waits("p2", "Second", "queue"),
+    { type: "prompt_removed", promptId: "p2" },
+    { type: "run_settled" },
+    { type: "prompted", text: "First", promptId: "p1" },
+  ])
+  expect(conversation.waiting).toEqual([])
+  expect(conversation.items.at(-1)).toEqual({ kind: "prompt", text: "First" })
+})
+
+test("a stopped Run ends the conversation with a Stopped mark, and what was running is stopped", () => {
+  const conversation = foldEvents([
+    ...working,
+    { type: "run_settled", stopped: true },
+  ])
+  expect(conversation.status).toBe("idle")
+  expect(conversation.items.at(-2)).toMatchObject({ state: "stopped" })
+  expect(conversation.items.at(-1)).toEqual({ kind: "stopped" })
+})
+
 test("folding never changes the conversation it starts from", () => {
   const before = JSON.parse(JSON.stringify(emptyConversation))
   foldEvents(reply)

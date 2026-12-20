@@ -25,6 +25,8 @@ const apiKey = "fake-contract-key"
 agentRuntimeContract("the composed pi adapter", async () => {
   const root = mkdtempSync(join(tmpdir(), "workbench-pi-contract-"))
   const queue: Script[] = []
+  /** The last Session child started, which a Scenario's turn finishes. */
+  let current: { finishTurn(reply: string): void } | undefined
   let signedIn: RuntimeModelProvider["signedIn"] = null
   const auth = (input: AuthInput): AuthOutput[] => {
     switch (input.type) {
@@ -78,7 +80,7 @@ agentRuntimeContract("the composed pi adapter", async () => {
       // uses the extension protocol, separate from the recorded Run events.
       let snapshot = signedIn
       const reply = replay(randomUUID(), () => queue.shift())
-      return child((command: Rec) => {
+      const rpc = child((command: Rec) => {
         const response = (data: object) => ({
           type: "response",
           command: command.type,
@@ -111,6 +113,8 @@ agentRuntimeContract("the composed pi adapter", async () => {
         }
         return reply(command)
       })
+      current = { finishTurn: (text) => rpc.emit(reply.finishTurn(text)) }
+      return rpc
     },
   }
   const runtime = createPiRuntime({
@@ -123,6 +127,7 @@ agentRuntimeContract("the composed pi adapter", async () => {
     directory: root,
     willReply: (reply) => void queue.push({ reply }),
     willKeepWorking: () => void queue.push({ keepWorking: true }),
+    finishTurn: (text) => current!.finishTurn(text),
     provider,
     apiKey,
     async dispose() {
@@ -134,8 +139,14 @@ agentRuntimeContract("the composed pi adapter", async () => {
 
 function child<Command>(
   answer: (command: Command) => object[]
-): RunningProcess {
+): RunningProcess & { emit(records: object[]): void } {
   const listeners = new Set<(chunk: Uint8Array) => void>()
+  const emit = (records: object[]) => {
+    const bytes = Buffer.from(records.map(frame).join(""))
+    queueMicrotask(() => {
+      for (const listener of listeners) listener(bytes)
+    })
+  }
   const { promise: exited, resolve } = Promise.withResolvers<ProcessExit>()
   return {
     pid: undefined,
@@ -144,17 +155,9 @@ function child<Command>(
       return () => void listeners.delete(listener)
     },
     onStderr: () => () => {},
-    write(chunk) {
-      // A fast child can deliver a response and an entire Run in one chunk.
-      const bytes = Buffer.from(
-        answer(JSON.parse(chunk) as Command)
-          .map(frame)
-          .join("")
-      )
-      queueMicrotask(() => {
-        for (const listener of listeners) listener(bytes)
-      })
-    },
+    // A fast child can deliver a response and an entire Run in one chunk.
+    write: (chunk) => emit(answer(JSON.parse(chunk) as Command)),
+    emit,
     exited,
     stop() {
       resolve({ code: 0, signal: null })

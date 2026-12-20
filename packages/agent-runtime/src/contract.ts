@@ -18,8 +18,16 @@ export type ContractHarness = {
   directory: string
   /** The Agent answers the next Prompt with `text`, and settles. */
   willReply(text: string): void
-  /** The Agent's next Run doesn't settle until it is stopped. */
+  /**
+   * The Agent's next Run doesn't settle until it is stopped, or until
+   * `finishTurn`.
+   */
   willKeepWorking(): void
+  /**
+   * The working Agent ends its current turn: it reads the steer waiting,
+   * if there is one, answers it with `text`, and settles.
+   */
+  finishTurn(text: string): void
   /**
    * A Model Provider it can sign in to with an API key and through the
    * browser, and a key it takes for it. Nothing is signed in to at first.
@@ -103,6 +111,61 @@ export function agentRuntimeContract(
       await runtime.prompt(id, "Add a --json flag")
       await runtime.stop(id)
       expect((await settled).at(-1)).toEqual({ type: "run_settled" })
+    })
+
+    test("a steer is read within the Run, and said so", async () => {
+      const { runtime, directory, willKeepWorking, finishTurn } = await start()
+      if (!runtime.capabilities.steer) return
+      const { id } = await runtime.open(directory)
+      willKeepWorking()
+      const { events, settled } = untilSettled(runtime, id)
+      await runtime.prompt(id, "Add a --json flag")
+      await expect.poll(() => events.length).toBeGreaterThan(0)
+      await runtime.steer(id, "Call it --format")
+      finishTurn("Steered.")
+      const all = await settled
+      expect(all.filter((e) => e.type === "run_started")).toHaveLength(1)
+      expect(all).toContainEqual({ type: "steered", text: "Call it --format" })
+      expect(
+        textOf(all.slice(all.findIndex((e) => e.type === "steered")))
+      ).toBe("Steered.")
+    })
+
+    test("steers the Agent hasn't read are taken back in order, and never read", async () => {
+      const { runtime, directory, willKeepWorking } = await start()
+      if (!runtime.capabilities.steer) return
+      const { id } = await runtime.open(directory)
+      willKeepWorking()
+      const { events, settled } = untilSettled(runtime, id)
+      await runtime.prompt(id, "Add a --json flag")
+      await expect.poll(() => events.length).toBeGreaterThan(0)
+      await runtime.steer(id, "First")
+      await runtime.steer(id, "Second")
+      expect(await runtime.takeBackSteers(id)).toEqual(["First", "Second"])
+      expect(await runtime.takeBackSteers(id)).toEqual([])
+      await runtime.stop(id)
+      expect((await settled).some((e) => e.type === "steered")).toBe(false)
+    })
+
+    test("stopping a Run reads no steer that was waiting", async () => {
+      const { runtime, directory, willKeepWorking } = await start()
+      if (!runtime.capabilities.steer) return
+      const { id } = await runtime.open(directory)
+      willKeepWorking()
+      const { events, settled } = untilSettled(runtime, id)
+      await runtime.prompt(id, "Add a --json flag")
+      await expect.poll(() => events.length).toBeGreaterThan(0)
+      await runtime.steer(id, "Also update the README")
+      await runtime.stop(id)
+      const all = await settled
+      expect(all.some((e) => e.type === "steered")).toBe(false)
+      expect(all.filter((e) => e.type === "run_started")).toHaveLength(1)
+    })
+
+    test("a steer with no Run going is refused", async () => {
+      const { runtime, directory } = await start()
+      const { id } = await runtime.open(directory)
+      await expect(runtime.steer(id, "Call it --format")).rejects.toThrow()
     })
 
     test("a Session it doesn't keep is refused", async () => {

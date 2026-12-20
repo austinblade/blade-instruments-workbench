@@ -19,8 +19,9 @@ code sign-in. Multi-field provider forms are not offered.
   Accounts child. It also tests the Accounts runner and Process Runner.
 - `pnpm smoke` uses the pinned package with a synthetic temporary HOME,
   a synthetic API key, and a local fake model. It checks reply streaming,
-  tools, stop, steer, API-key sign-in and sign-out, refresh, and shutdown.
+  tools, stop, steering (and taking steers back), API-key sign-in and
+  sign-out, refresh, and shutdown.
   The Node smoke's guard checks
   that its client connects only to the local model; it is not a sandbox.
-- `pnpm smoke --capture` recaptures the five wire fixtures. Dynamic IDs,
+- `pnpm smoke --capture` recaptures the six wire fixtures. Dynamic IDs,
   paths and times are normalized, and system prompts are omitted.

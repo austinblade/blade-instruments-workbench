@@ -17,6 +17,10 @@ import type {
  *   fake.willReply(["I'll add the flag.", "Done."])        replies at once
  *   fake.willReply(["Done."], { pause: "before" })          when I let it
  *   fake.letReply()                                         and now I do
+ *   fake.letReply(["Steered."])                             with this instead
+ *
+ * A steer waits until the Agent's next step: before the next part of its
+ * reply, or before it settles. `received` is everything it read.
  *
  * Its Accounts are fake-accounts.ts's. Each Session's Agent can use what
  * was signed in to when it last took up the Accounts: at once when it is
@@ -43,9 +47,25 @@ export type FakeRuntimeOptions = FakeAccountsOptions & {
 
 type Script = { parts: ReplyPart[]; pause: Pause }
 
+/** What a Session's Agent read: a Prompt that started a Run, or a steer. */
+export type Received = {
+  sessionId: string
+  text: string
+  as: "prompt" | "steer"
+}
+
+type Run = {
+  stopped: boolean
+  release?: () => void
+  /** What is left of its reply. */
+  rest: ReplyPart[]
+  /** Steers it hasn't read yet. */
+  steers: string[]
+}
+
 type Kept = RuntimeSession & {
   listeners: Set<(event: AgentEvent) => void>
-  run?: { stopped: boolean; release?: () => void }
+  run?: Run
   /** The Model Providers its Agent can use, as of when it last took them up. */
   usable: string[]
 }
@@ -53,7 +73,9 @@ type Kept = RuntimeSession & {
 const DEFAULT_REPLY = () => ["Done."]
 
 export class FakeRuntime implements AgentRuntime {
-  readonly capabilities: Capabilities = { steer: false }
+  readonly capabilities: Capabilities = { steer: true }
+  /** Everything every Session's Agent has read, in order. */
+  readonly received: Received[] = []
   private readonly sessions = new Map<string, Kept>()
   private readonly scripts: Script[] = []
   private readonly options: Required<
@@ -85,12 +107,17 @@ export class FakeRuntime implements AgentRuntime {
     this.scripts.push({ parts, pause })
   }
 
-  /** The Agent goes on from where it is waiting, in every Session. */
-  letReply() {
+  /**
+   * The Agent goes on from where it is waiting, in every Session; with
+   * `then` as the rest of its reply, if given.
+   */
+  letReply(then?: ReplyPart[]) {
     for (const session of this.sessions.values()) {
-      const release = session.run?.release
-      if (release) {
-        session.run!.release = undefined
+      const run = session.run
+      if (run?.release) {
+        const release = run.release
+        run.release = undefined
+        if (then) run.rest = [...then]
         release()
       }
     }
@@ -120,15 +147,27 @@ export class FakeRuntime implements AgentRuntime {
       parts: this.options.reply(text),
       pause: "none" as const,
     }
-    session.run = { stopped: false }
+    session.run = { stopped: false, rest: [...script.parts], steers: [] }
+    this.received.push({ sessionId, text, as: "prompt" })
     this.emit(session, { type: "run_started" })
-    void this.work(session, script)
+    void this.work(session, script.pause)
+  }
+
+  async steer(sessionId: string, text: string) {
+    const session = this.find(sessionId)
+    if (!session.run) throw new Error("No Run is going to steer")
+    session.run.steers.push(text)
+  }
+
+  async takeBackSteers(sessionId: string) {
+    return this.find(sessionId).run?.steers.splice(0) ?? []
   }
 
   async stop(sessionId: string) {
     const session = this.find(sessionId)
     if (!session.run) return
     session.run.stopped = true
+    session.run.steers.length = 0
     session.run.release?.()
     this.settle(session)
   }
@@ -173,19 +212,32 @@ export class FakeRuntime implements AgentRuntime {
 
   // ---- The Agent at work -------------------------------------------------
 
-  private async work(session: Kept, { parts, pause }: Script) {
+  private async work(session: Kept, pause: Pause) {
     const run = session.run!
     let messages = 0
-    for (const [i, part] of parts.entries()) {
-      if (pause === "before" ? i === 0 : pause === "between" && i > 0)
+    let tools = 0
+    for (let first = true; ; first = false) {
+      const waits = first ? pause === "before" : pause === "between"
+      if (waits && (first || run.rest.length > 0))
         await new Promise<void>((release) => (run.release = release))
       if (run.stopped) return
+      this.readSteers(session, run)
+      const part = run.rest.shift()
+      if (part === undefined) break
       if (typeof part === "string")
         await this.write(session, `m${++messages}`, part)
-      else await this.useTool(session, `t${i}`, part)
+      else await this.useTool(session, `t${++tools}`, part)
       if (run.stopped) return
     }
-    if (!run.stopped) this.settle(session)
+    this.settle(session)
+  }
+
+  /** The Agent reads every steer waiting, at its next step. */
+  private readSteers(session: Kept, run: Run) {
+    for (const text of run.steers.splice(0)) {
+      this.received.push({ sessionId: session.id, text, as: "steer" })
+      this.emit(session, { type: "steered", text })
+    }
   }
 
   private async write(session: Kept, id: string, text: string) {

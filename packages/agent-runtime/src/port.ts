@@ -6,8 +6,14 @@ import type { Event } from "@workbench/host-api"
  * it. An Adapter implements it; the Contract Suite says what that means.
  */
 
-/** What an Agent does while it works a Prompt: the Events it causes. */
-export type AgentEvent = Exclude<Event, { type: "opened" | "prompted" }>
+/**
+ * What an Agent does while it works a Prompt: the Events it causes. The
+ * rest are a person's, and the Host records them.
+ */
+export type AgentEvent = Exclude<
+  Event,
+  { type: "opened" | "prompted" | "prompt_waiting" | "prompt_removed" }
+>
 
 /** A Session as the Agent Runtime keeps it. */
 export type RuntimeSession = {
@@ -18,7 +24,7 @@ export type RuntimeSession = {
 
 /** Which optional operations this Agent Runtime supports. */
 export type Capabilities = {
-  /** Prompting while a Run is going, read at the Agent's next chance. */
+  /** Steering a Run: `steer` and `takeBackSteers`. */
   readonly steer: boolean
 }
 
@@ -85,7 +91,18 @@ export interface AgentRuntime {
    * up, not when it settles: what it does arrives as Events.
    */
   prompt(sessionId: string, text: string): Promise<void>
-  /** Stop a Session's Run, if one is going. It settles. */
+  /**
+   * Steer a Session's Run: the Agent reads `text` after its current tool
+   * call, says so with a `steered` Event, and goes on within the Run.
+   * Refused if no Run is going, or if `capabilities.steer` is false.
+   */
+  steer(sessionId: string, text: string): Promise<void>
+  /** Take back every steer the Agent hasn't read yet, in the order sent. */
+  takeBackSteers(sessionId: string): Promise<string[]>
+  /**
+   * Stop a Session's Run, if one is going. It settles, and no steer it
+   * hadn't read is read.
+   */
   stop(sessionId: string): Promise<void>
   /** Follow a Session's Events from now on. */
   events(sessionId: string, listener: (event: AgentEvent) => void): Unsubscribe

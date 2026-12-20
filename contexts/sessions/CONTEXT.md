@@ -23,10 +23,22 @@ Run settles, without an Event.
 _Avoid_: pi, bot, assistant
 
 **Prompt**:
-What a person asks the Agent. Sent while a Run is going, it becomes a
-**steer** (read at the next chance) or a **follow-up** (read when the Run
-settles).
-_Avoid_: input, query
+What a person asks the Agent. Sent while a Run is going, it **steers**
+(the Agent reads it after its current tool call, within the Run) or is
+**queued** (sent when the Run settles, and starts the next Run).
+_Avoid_: input, query, follow-up, then
+
+**Waiting Prompt**:
+A steer the Agent hasn't read yet, or a queued Prompt whose Run hasn't
+started. Every Client sees it, and a person can remove it until it is
+delivered.
+_Avoid_: pending message, queue item
+
+**Stop**:
+A person ending a Run before the Agent settles of its own accord. Nothing
+waiting is sent: the waiting Prompts go back to the Composer of the Client
+that stopped. The Run settles **stopped**.
+_Avoid_: abort, cancel, interrupt
 
 **Run**:
 One Prompt worked until the Agent settles: its Messages and Tool Calls.

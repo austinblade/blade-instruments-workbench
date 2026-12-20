@@ -18,6 +18,7 @@ import {
   type LocalModel,
 } from "./launch.ts"
 import { REFRESH_COMMAND, REFRESHED_ENTRY } from "./model-refresh.ts"
+import { requestRefresh } from "./refresh.ts"
 import { RpcConnection, type Direction, type PiRecord } from "./rpc.ts"
 import { Translation } from "./translate.ts"
 
@@ -72,7 +73,7 @@ type Kept = RuntimeSession & {
 const START_TIMEOUT_MS = 30_000
 
 export class PiRuntime implements AgentRuntime {
-  /** pi takes a Prompt mid-Run as a steer, read after the current turn. */
+  /** pi reads a steer after its current turn's tool calls. */
   readonly capabilities: Capabilities = { steer: true }
   private readonly sessions = new Map<string, Kept>()
   private readonly opening = new Set<RpcConnection>()
@@ -156,6 +157,7 @@ export class PiRuntime implements AgentRuntime {
     const session = this.live(sessionId)
     // A prompt in preflight may be about to start even before run_started.
     const steer = session.translation.working || session.prompting > 0
+    if (steer) session.translation.steering(text)
     session.prompting++
     try {
       if (session.refreshing)
@@ -171,9 +173,30 @@ export class PiRuntime implements AgentRuntime {
     }
   }
 
+  async steer(sessionId: string, text: string) {
+    const session = this.live(sessionId)
+    if (!session.translation.working && session.prompting === 0)
+      throw new Error("No Run is going to steer")
+    await this.prompt(sessionId, text)
+  }
+
+  async takeBackSteers(sessionId: string) {
+    const session = this.live(sessionId)
+    const response = await session.connection.send({ type: "clear_queue" })
+    if (response.command !== "clear_queue") throw new Error("pi answered oddly")
+    const { steering, followUp } = response.data
+    // The adapter never queues a follow-up: a queued Prompt waits on the Host.
+    if (followUp.length)
+      this.log(`Session ${sessionId}: dropped ${followUp.length} follow-ups`)
+    session.translation.tookBack(steering)
+    return steering
+  }
+
   async stop(sessionId: string) {
     const session = this.live(sessionId)
     if (!session.translation.working) return
+    // pi's abort goes on to whatever is still queued (rpc-commands.md).
+    await this.takeBackSteers(sessionId)
     await session.connection.send({ type: "abort" })
   }
 
@@ -304,27 +327,11 @@ export class PiRuntime implements AgentRuntime {
     )
   }
 
-  private async refresh(session: Kept) {
-    const commands = await session.connection.send({ type: "get_commands" })
-    // Without the extension, pi would send the slash command to the model.
-    if (
-      commands.command !== "get_commands" ||
-      !commands.data.commands.some(
-        ({ name, source }) => name === REFRESH_COMMAND && source === "extension"
-      )
-    )
-      throw new Error("pi didn't load the model-refresh extension")
-    session.refreshAcknowledged = false
-    const response = await session.connection.send({
-      type: "prompt",
-      message: `/${REFRESH_COMMAND}`,
+  private refresh(session: Kept) {
+    return requestRefresh(session.connection, {
+      reset: () => (session.refreshAcknowledged = false),
+      acknowledged: () => session.refreshAcknowledged,
     })
-    if (
-      response.command !== "prompt" ||
-      response.data.disposition !== "handled" ||
-      !session.refreshAcknowledged
-    )
-      throw new Error("pi didn't acknowledge the model refresh")
   }
 
   /**

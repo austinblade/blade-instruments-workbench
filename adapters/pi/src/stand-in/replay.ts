@@ -49,10 +49,16 @@ function working(command: Rec) {
   const lines = fixture("stop")
   const prompt = indexOf(lines, isCommand("prompt"))
   const abort = indexOf(lines, isCommand("abort"), prompt)
+  // The adapter takes back what was steered before it aborts.
+  const stopping = indexOf(
+    lines,
+    (l) => isCommand("clear_queue")(l) || isCommand("abort")(l),
+    prompt
+  )
   const swaps = new Map([
     [String(lines[prompt]!.record.message), String(command.message)],
   ])
-  const head = piBetween(lines, prompt, abort - 1).map((r) =>
+  const head = piBetween(lines, prompt, stopping - 1).map((r) =>
     r.type === "response" ? { ...r, id: command.id } : swap(r, swaps)
   )
   const end = indexOf(lines, isResponseTo(lines[abort]!.record.id), abort)
@@ -75,14 +81,57 @@ function queued(command: Rec) {
   )
 }
 
+/**
+ * pi's records for `clear_queue`: from the capture that took steers back if
+ * there are any, else from the Stop that found none.
+ */
+function clearing(command: Rec, steering: string[]) {
+  const lines = fixture(steering.length ? "unsteer" : "stop")
+  const clear = indexOf(lines, isCommand("clear_queue"))
+  const end = indexOf(lines, isResponseTo(lines[clear]!.record.id), clear)
+  return piBetween(lines, clear, end).map((r) =>
+    r.type === "response"
+      ? { ...r, id: command.id, data: { steering, followUp: [] } }
+      : r
+  )
+}
+
+/** pi's records as its model ends a turn and it reads the oldest steer. */
+function reading(steer: string, reply: string) {
+  const lines = fixture("steer")
+  const sent = indexOf(
+    lines,
+    (l) => isCommand("prompt")(l) && "streamingBehavior" in l.record
+  )
+  const accepted = indexOf(lines, isResponseTo(lines[sent]!.record.id), sent)
+  const settled = indexOf(lines, isSettled, accepted)
+  const answered = lines
+    .slice(accepted, settled)
+    .findLast(
+      (l) =>
+        l.record.type === "message_end" &&
+        (l.record.message as Rec).role === "assistant"
+    )!
+  const captured = (
+    (answered.record.message as Rec).content as { text: string }[]
+  )[0]!.text
+  const swaps = new Map([
+    [String(lines[sent]!.record.message), steer],
+    [captured, reply],
+  ])
+  return piBetween(lines, accepted, settled).map((r) => swap(r, swaps))
+}
+
 /** A child's replies, independent of whether its transport is stdio or in memory. */
 export function replay(sessionId: string, claim: () => Script | undefined) {
   let abortTail: Rec[] | undefined
+  /** Steers pi holds, unread. */
+  const steering: string[] = []
   const respond = (command: Rec, fields: object) => [
     { id: command.id, type: "response", command: command.type, ...fields },
   ]
 
-  return (command: Rec): Rec[] => {
+  const answer = (command: Rec): Rec[] => {
     switch (command.type) {
       case "get_state": {
         const lines = fixture("start")
@@ -107,6 +156,8 @@ export function replay(sessionId: string, claim: () => Script | undefined) {
         })
       }
       case "prompt": {
+        if (abortTail && command.streamingBehavior)
+          steering.push(String(command.message))
         if (abortTail)
           return command.streamingBehavior
             ? queued(command)
@@ -120,6 +171,8 @@ export function replay(sessionId: string, claim: () => Script | undefined) {
         abortTail = tail
         return head
       }
+      case "clear_queue":
+        return clearing(command, steering.splice(0))
       case "abort": {
         const tail = abortTail
         abortTail = undefined
@@ -136,4 +189,17 @@ export function replay(sessionId: string, claim: () => Script | undefined) {
         })
     }
   }
+  return Object.assign(answer, {
+    /**
+     * The working model ends its turn: pi reads the oldest steer, the
+     * model answers it with `reply`, and the Run settles.
+     */
+    finishTurn(reply: string): Rec[] {
+      const steer = steering.shift()
+      if (!abortTail || steer === undefined)
+        throw new Error("The stand-in has no Run with a steer to finish")
+      abortTail = undefined
+      return reading(steer, reply)
+    },
+  })
 }
