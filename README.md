@@ -19,7 +19,8 @@ Electron, TypeScript, TanStack Start, and Blade Instruments UI
 
 ## Where things stand
 
-**Planned, and the risky seams spiked (`spikes/`). Nothing is built yet.**
+**The skeleton and its checks are built (Phase 1); no capability yet.**
+The risky seams were spiked first (`spikes/`).
 
 | You want to know | Read |
 |---|---|

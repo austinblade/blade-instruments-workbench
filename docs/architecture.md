@@ -3,7 +3,8 @@
 The processes, the packages, which way dependencies point, and where the
 seams are. The reasons are in `docs/adr/` and the words in `CONTEXT-MAP.md`.
 
-Status: **planned**. Nothing is built yet.
+Status: **the skeleton** (docs/plan.md, Phase 1). Every package below that
+exists is a placeholder; no capability is built yet.
 
 ## Processes
 
@@ -81,7 +82,8 @@ adapters/              one port, one outside dependency each
 extensions/            optional capability, each enabled per Project
   <id>/                manifest, host part, web part, agent tools
 features/              the capability catalogue (pi-crust's): Gherkin, one Feature per capability
-scripts/               test.mjs: the catalogue check and the Scenario count
+scripts/               test.mjs: the catalogue check and the Scenario count;
+                       checks.test.ts: every lint and dependency rule, proven on fixtures
 docs/                  plan, architecture, ADRs
 ```
 
