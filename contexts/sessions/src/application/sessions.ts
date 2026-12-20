@@ -16,6 +16,9 @@ import type {
   DefaultModelStore,
   SessionStore,
 } from "./ports/index.ts"
+import { forgetful, memoryDefaults } from "./ports/memory.ts"
+import { CannotResume, NotWaiting, UnknownSession } from "./errors.ts"
+import { createListing } from "./listing.ts"
 import { createQuestions } from "./questions.ts"
 
 export type SessionsOptions = {
@@ -41,27 +44,6 @@ export type Attachment = {
   detach(): void
 }
 
-export class UnknownSession extends Error {
-  constructor(id: string) {
-    super(`There is no Session ${id} on this Host`)
-  }
-}
-
-export class CannotResume extends Error {
-  constructor(cause: unknown) {
-    super(
-      `This Session's Agent can't be resumed: ${(cause as Error).message ?? cause}`,
-      { cause }
-    )
-  }
-}
-
-export class NotWaiting extends Error {
-  constructor() {
-    super("That Prompt isn't waiting any more: the Agent has it.")
-  }
-}
-
 /** What isn't an Event about a Session's Run: whether one is going or starting, and whether a person is stopping it. */
 type Run = { going: boolean; stopping: boolean }
 
@@ -72,6 +54,9 @@ const LISTED = new Set<Event["type"]>([
   "run_settled",
   "question_asked",
   "question_answered",
+  "renamed",
+  "pinned",
+  "archived",
 ])
 
 /**
@@ -108,11 +93,16 @@ export function createSessions({
     if (!session) throw new UnknownSession(id)
     return session
   }
+  const notify = () => {
+    for (const watch of watchers) watch(list())
+  }
   const record = (session: Session, event: Event) => {
+    // A deleted Session is gone: what its Agent still says isn't kept.
+    if (sessions.get(session.id) !== session) return
     store.append(session.id, event)
     const logged = session.record(event)
     for (const follow of followers.get(session.id) ?? []) follow(logged)
-    if (LISTED.has(event.type)) for (const watch of watchers) watch(list())
+    if (LISTED.has(event.type)) notify()
   }
 
   const questions = createQuestions(agents, record, clock)
@@ -164,7 +154,7 @@ export function createSessions({
     await awake(session)
     const run = runs.get(session.id)!
     run.going = true
-    record(session, { type: "prompted", text, promptId })
+    record(session, { type: "prompted", text, promptId, at: clock.now() })
     try {
       await agents.prompt(session.id, text)
     } catch (error) {
@@ -211,6 +201,34 @@ export function createSessions({
     }
   }
 
+  /**
+   * Stop a Session's Run. Nothing waiting is sent: the Waiting Prompts
+   * come back, in order, for the Composer.
+   */
+  const stopRun = async (id: string) => {
+    const session = find(id)
+    const run = runs.get(id)!
+    if (!run.going) return []
+    run.stopping = true
+    const returned = [...session.waiting]
+    for (const { id: promptId } of returned)
+      record(session, { type: "prompt_removed", promptId })
+    await questions.end(session)
+    await agents.stop(id)
+    return returned.map((p) => p.text)
+  }
+
+  /** A Session leaves the Host for good, and its Agent with it. */
+  const drop = async (session: Session) => {
+    const { id } = session
+    await questions.end(session)
+    for (const map of [sessions, followers, runs, waking]) map.delete(id)
+    asleep.delete(id)
+    await agents.forget(id)
+    store.remove(id)
+    notify()
+  }
+
   // The Sessions kept by an earlier Host, asleep. A Run it stopped in is
   // over: it ends Interrupted, with any Question it asked, and what waited
   // for it still waits.
@@ -233,11 +251,11 @@ export function createSessions({
         ? await agents.open(project, model)
         : await openOnDefault(project)
       const session = add(opened.id, project)
-      record(session, { type: "opened", project })
+      record(session, { type: "opened", project, at: clock.now() })
       if (opened.model)
         record(session, { type: "model_chosen", model: opened.model })
       listen(session)
-      for (const watch of watchers) watch(list())
+      notify()
       return session.summary()
     },
 
@@ -304,22 +322,15 @@ export function createSessions({
       if (at === -1) throw new NotWaiting()
     },
 
-    /**
-     * Stop a Session's Run. Nothing waiting is sent: the Waiting Prompts
-     * come back, in order, for the Composer.
-     */
-    async stopRun(id: string) {
-      const session = find(id)
-      const run = runs.get(id)!
-      if (!run.going) return []
-      run.stopping = true
-      const returned = [...session.waiting]
-      for (const { id: promptId } of returned)
-        record(session, { type: "prompt_removed", promptId })
-      await questions.end(session)
-      await agents.stop(id)
-      return returned.map((p) => p.text)
-    },
+    stopRun,
+
+    ...createListing({
+      find,
+      all: () => [...sessions.values()],
+      record,
+      stop: stopRun,
+      drop,
+    }),
 
     /** Answer the Question a Session's Agent waits on. The first answer wins. */
     answerQuestion(id: string, questionId: string, answer: string) {
@@ -367,19 +378,8 @@ export function createSessions({
 
 export type Sessions = ReturnType<typeof createSessions>
 
-/** A Session Store that keeps nothing past this Host. */
-function forgetful(): SessionStore {
-  return { load: () => [], append: () => {} }
-}
-
 const sameChoice = (a: ModelChoice, b: ModelChoice | null) =>
   !!b &&
   a.providerId === b.providerId &&
   a.modelId === b.modelId &&
   a.thinking === b.thinking
-
-/** A Default Model kept for this run of the Host only. */
-function memoryDefaults(): DefaultModelStore {
-  let model: ModelChoice | null = null
-  return { read: () => model, save: (chosen) => void (model = chosen) }
-}

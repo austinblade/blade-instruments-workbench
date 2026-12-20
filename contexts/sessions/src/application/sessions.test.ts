@@ -2,7 +2,8 @@ import { FakeRuntime } from "@workbench/agent-runtime/fake"
 import type { LoggedEvent } from "@workbench/host-api"
 import { expect, test } from "vitest"
 
-import { NotWaiting, createSessions } from "./sessions.ts"
+import { NotWaiting } from "./errors.ts"
+import { createSessions } from "./sessions.ts"
 
 /** A clock where no time passes: no Question's time limit runs out. */
 const clock = { now: () => 0, after: () => () => {} }
@@ -19,6 +20,18 @@ test("a Session is named by its first Prompt, not its later ones", async () => {
   await expect.poll(() => sessions.list()[0]?.status).toBe("idle")
   await sessions.prompt(id, "And a --csv flag")
   expect(sessions.list()[0]?.name).toBe("Add a --json flag")
+})
+
+test("a Session was last active when it was opened or last prompted", async () => {
+  let now = 1000
+  const agents = new FakeRuntime()
+  const ticking = { now: () => now, after: () => () => {} }
+  const sessions = createSessions({ agents, clock: ticking, epoch: "e1" })
+  const { id } = await sessions.open("/home/person/dev/tally")
+  expect(sessions.list()[0]?.activeAt).toBe(1000)
+  now = 5000
+  await sessions.prompt(id, "Add a --json flag")
+  expect(sessions.list()[0]?.activeAt).toBe(5000)
 })
 
 test("a Prompt while the Agent is working steers it, within the Run", async () => {

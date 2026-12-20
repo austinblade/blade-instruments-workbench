@@ -3,10 +3,17 @@ import type { Status } from "@workbench/host-api"
 import { cn } from "@/lib/utils"
 
 /**
- * A Session's Status at a glance: a pulsing ring while working, a
- * vermilion square while blocked on a Question, a dot when idle.
+ * A Session's Status at a glance, always square: a pulsing straw outline
+ * while working, a vermilion square while blocked on a Question, a small
+ * square when idle, outlined when it is the Session open.
  */
-export function StatusMark({ status }: { status: Status }) {
+export function StatusMark({
+  status,
+  open = false,
+}: {
+  status: Status
+  open?: boolean
+}) {
   return (
     <span
       aria-hidden
@@ -14,9 +21,10 @@ export function StatusMark({ status }: { status: Status }) {
     >
       <span
         className={cn(
-          status === "working" && "size-2 animate-pulse border border-ink",
+          status === "working" && "size-2 animate-pulse border border-straw",
           status === "blocked" && "size-2 bg-vermilion",
-          status === "idle" && "size-1 bg-graphite"
+          status === "idle" && !open && "size-1 bg-faint",
+          status === "idle" && open && "size-2 border border-graphite"
         )}
       />
     </span>

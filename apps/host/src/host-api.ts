@@ -109,9 +109,20 @@ const RUN_COMMANDS = new Set<Command["type"]>([
   "dismiss_question",
 ])
 
+/** How a person keeps their Sessions: names, pins, archives and deletes. */
+const LISTING_COMMANDS = new Set<Command["type"]>([
+  "rename_session",
+  "pin_session",
+  "archive_session",
+  "delete_session",
+  "archive_project",
+  "delete_project",
+])
+
 function run(command: Command, context: Context) {
   if (ACCOUNT_COMMANDS.has(command.type)) return runAccounts(command, context)
   if (RUN_COMMANDS.has(command.type)) return runRun(command, context)
+  if (LISTING_COMMANDS.has(command.type)) return runListing(command, context)
   return runSessions(command, context)
 }
 
@@ -158,6 +169,29 @@ async function runRun(command: Command, { sessions }: Context) {
       return {}
     case "dismiss_question":
       await sessions.dismissQuestion(command.sessionId, command.questionId)
+      return {}
+  }
+}
+
+async function runListing(command: Command, { sessions }: Context) {
+  switch (command.type) {
+    case "rename_session":
+      sessions.rename(command.sessionId, command.name)
+      return {}
+    case "pin_session":
+      sessions.pin(command.sessionId, command.pinned)
+      return {}
+    case "archive_session":
+      await sessions.archive(command.sessionId, command.archived)
+      return {}
+    case "delete_session":
+      await sessions.delete(command.sessionId)
+      return {}
+    case "archive_project":
+      await sessions.archiveProject(command.project)
+      return {}
+    case "delete_project":
+      await sessions.deleteProject(command.project)
       return {}
   }
 }

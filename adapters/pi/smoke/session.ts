@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import {
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   realpathSync,
   rmSync,
   writeFileSync,
@@ -14,9 +15,10 @@ import type { AgentEvent, AgentRuntime } from "@workbench/agent-runtime"
 import type { ProcessRunner } from "@workbench/sandbox"
 
 import { createPiRuntime } from "../src/index.ts"
-import { LOCAL_PROVIDER } from "../src/launch.ts"
+import { LOCAL_PROVIDER, piPaths } from "../src/launch.ts"
 import { startFakeModel } from "./fake-model.ts"
 import { assertStayedOffline, guarded } from "./offline.ts"
+import { bounded, until } from "./waiting.ts"
 
 /** Invoked by the smoke command, never by a serving Host. */
 export async function smoke(runner: ProcessRunner, capture = false) {
@@ -329,11 +331,23 @@ export async function smoke(runner: ProcessRunner, capture = false) {
     assert.ok(remembered.includes("Add a --json flag"), remembered)
     assert.ok(remembered.includes("Done, I added the flag."), remembered)
 
+    // A deleted Session: its child exits, and pi's file of it goes.
+    scenario = "forget"
+    const { sessionDir } = piPaths(join(stateDir, "pi"))
+    const filesOf = (id: string) =>
+      readdirSync(sessionDir).filter((name) => name.endsWith(`_${id}.jsonl`))
+    assert.equal(filesOf(reply.id).length, 1)
+    const living = runtime.pids.length
+    await runtime.forget(reply.id)
+    assert.equal(runtime.pids.length, living - 1)
+    assert.ok(!(await runtime.list()).some((s) => s.id === reply.id))
+    assert.deepEqual(filesOf(reply.id), [])
+
     if (capture) {
       const fixtures = new URL("../fixtures/", import.meta.url)
       mkdirSync(fixtures, { recursive: true })
       for (const [name, lines] of transcripts) {
-        if (name !== "refresh" && name !== "resume")
+        if (!["refresh", "resume", "forget"].includes(name))
           writeFileSync(
             new URL(`${name}.jsonl`, fixtures),
             `${lines.join("\n")}\n`
@@ -354,7 +368,7 @@ export async function smoke(runner: ProcessRunner, capture = false) {
     }
   }
   console.log(
-    "Real pi: open, reply, tool, stop, a Question, steer, take back steers, choose a model, usage, API-key sign-in, refresh, resume and clean shutdown passed"
+    "Real pi: open, reply, tool, stop, a Question, steer, take back steers, choose a model, usage, API-key sign-in, refresh, resume, forget and clean shutdown passed"
   )
 }
 
@@ -362,29 +376,4 @@ async function accountMethod(runtime: AgentRuntime, key: string) {
   const providers = await bounded(runtime.providers())
   assert.ok(!JSON.stringify(providers).includes(key))
   return providers.find((provider) => provider.id === "anthropic")?.signedIn
-}
-
-async function bounded<T>(promise: Promise<T>): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined
-  try {
-    return await Promise.race([
-      promise,
-      new Promise<never>((_, reject) => {
-        timer = setTimeout(
-          () => reject(new Error("Timed out waiting for pi")),
-          10_000
-        )
-      }),
-    ])
-  } finally {
-    clearTimeout(timer)
-  }
-}
-
-async function until(check: () => boolean | Promise<boolean>) {
-  const deadline = Date.now() + 5_000
-  while (!(await check())) {
-    assert.ok(Date.now() < deadline, "Timed out waiting for pi")
-    await new Promise((done) => setTimeout(done, 10))
-  }
 }

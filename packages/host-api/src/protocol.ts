@@ -11,14 +11,21 @@ import { Model, ModelChoice } from "./models.ts"
  * each by its id, and pushes Events and the Session list as they change.
  */
 
-/** A Session as the Rail lists it: its Project, its name and its Status. */
+/**
+ * A Session as the Rail lists it: its Project, its name and Status, whether
+ * it is pinned or archived, and when it was last active.
+ */
 export const SessionSummary = z.object({
   id: SessionId,
   /** The Project's folder on the Host, as an absolute path. */
   project: z.string(),
-  /** Its first Prompt, or null before there is one. */
+  /** The name a person gave it, or else its first Prompt; null before either. */
   name: z.string().nullable(),
   status: Status,
+  pinned: z.boolean(),
+  archived: z.boolean(),
+  /** When it was opened or last prompted, in ms since the epoch; 0 if unknown. */
+  activeAt: z.number(),
 })
 export type SessionSummary = z.infer<typeof SessionSummary>
 
@@ -91,6 +98,29 @@ export const Command = z.discriminatedUnion("type", [
     questionId: z.string().min(1),
   }),
   z.object({ type: z.literal("list_sessions") }),
+  /** Name a Session. Its first Prompt no longer names it. */
+  z.object({
+    type: z.literal("rename_session"),
+    sessionId: SessionId,
+    name: z.string().trim().min(1),
+  }),
+  z.object({
+    type: z.literal("pin_session"),
+    sessionId: SessionId,
+    pinned: z.boolean(),
+  }),
+  /** Archive a Session, stopping its Run and unpinning it; or restore it. */
+  z.object({
+    type: z.literal("archive_session"),
+    sessionId: SessionId,
+    archived: z.boolean(),
+  }),
+  /** Delete a Session from the Host for good, stopping its Agent first. */
+  z.object({ type: z.literal("delete_session"), sessionId: SessionId }),
+  /** Archive every Session in a Project. */
+  z.object({ type: z.literal("archive_project"), project: z.string().min(1) }),
+  /** Delete every Session in a Project. Its folder is never touched. */
+  z.object({ type: z.literal("delete_project"), project: z.string().min(1) }),
   /** Follow a Session, from the last Position seen if there is one. */
   z.object({
     type: z.literal("attach"),
@@ -140,6 +170,12 @@ export const Results = {
   answer_question: z.object({}),
   dismiss_question: z.object({}),
   list_sessions: z.object({ sessions: z.array(SessionSummary) }),
+  rename_session: z.object({}),
+  pin_session: z.object({}),
+  archive_session: z.object({}),
+  delete_session: z.object({}),
+  archive_project: z.object({}),
+  delete_project: z.object({}),
   attach: CatchUp,
   detach: z.object({}),
   stop_host: z.object({}),
@@ -165,7 +201,7 @@ export const HostMessage = z.discriminatedUnion("type", [
   z.object({ type: z.literal("reply"), id: z.number(), result: z.unknown() }),
   z.object({ type: z.literal("failed"), id: z.number(), error: z.string() }),
   z.object({ type: z.literal("event"), event: LoggedEvent }),
-  /** Every Session, whenever one opens or changes its name or Status. */
+  /** Every Session, whenever one opens, changes how it is listed, or goes. */
   z.object({ type: z.literal("sessions"), sessions: z.array(SessionSummary) }),
   /** Every Model Provider, on connecting and whenever an Account changes. */
   z.object({

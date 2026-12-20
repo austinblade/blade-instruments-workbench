@@ -158,6 +158,34 @@ export class HostClient {
     return (await this.request({ type: "list_sessions" })).sessions
   }
 
+  /** Name a Session. Its first Prompt no longer names it. */
+  async renameSession(sessionId: string, name: string) {
+    await this.request({ type: "rename_session", sessionId, name })
+  }
+
+  async pinSession(sessionId: string, pinned: boolean) {
+    await this.request({ type: "pin_session", sessionId, pinned })
+  }
+
+  /** Archive a Session, stopping its Run and unpinning it; or restore it. */
+  async archiveSession(sessionId: string, archived: boolean) {
+    await this.request({ type: "archive_session", sessionId, archived })
+  }
+
+  /** Delete a Session from the Host for good. */
+  async deleteSession(sessionId: string) {
+    await this.request({ type: "delete_session", sessionId })
+  }
+
+  async archiveProject(project: string) {
+    await this.request({ type: "archive_project", project })
+  }
+
+  /** Delete every Session in a Project. Its folder is never touched. */
+  async deleteProject(project: string) {
+    await this.request({ type: "delete_project", project })
+  }
+
   async listProviders() {
     return (await this.request({ type: "list_providers" })).providers
   }

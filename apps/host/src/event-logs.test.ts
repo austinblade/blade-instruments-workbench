@@ -45,6 +45,15 @@ test("a last line a crash cut short is dropped, and the rest kept", () => {
   ])
 })
 
+test("a removed Session's log is gone, and the others kept", () => {
+  const dir = stateDir()
+  const store = eventLogFiles(dir)
+  store.append("s-1", { type: "opened", project: "/tally" })
+  store.append("s-2", { type: "opened", project: "/ledger" })
+  store.remove("s-1")
+  expect(store.load().map((log) => log.id)).toEqual(["s-2"])
+})
+
 test("nothing kept yet loads nothing", () => {
   expect(eventLogFiles(stateDir()).load()).toEqual([])
 })

@@ -1,0 +1,85 @@
+import type { Command, Event, SessionSummary } from "@workbench/host-api"
+
+/*
+ * How the FakeHost keeps its Sessions as the Rail lists them, as the real
+ * Host's sessions context does: names, pins, archives and deletions.
+ */
+
+/** What the listing needs of the FakeHost. */
+export type ListingHost = {
+  summaries(): SessionSummary[]
+  summary(sessionId: string): SessionSummary
+  record(sessionId: string, event: Event): void
+  stop(sessionId: string): void
+  remove(sessionId: string): void
+}
+
+/** The listing commands, or undefined for any other. */
+export function runListing(command: Command, host: ListingHost) {
+  switch (command.type) {
+    case "rename_session":
+      host.record(command.sessionId, { type: "renamed", name: command.name })
+      return {}
+    case "pin_session":
+      host.record(command.sessionId, {
+        type: "pinned",
+        pinned: command.pinned,
+      })
+      return {}
+    case "archive_session":
+      archive(host, command.sessionId, command.archived)
+      return {}
+    case "delete_session":
+      host.remove(command.sessionId)
+      return {}
+    case "archive_project":
+    case "delete_project":
+      for (const { id, project } of host.summaries())
+        if (project === command.project)
+          if (command.type === "archive_project") archive(host, id, true)
+          else host.remove(id)
+      return {}
+  }
+  return undefined
+}
+
+/** Archive a Session, stopping its Run and unpinning it; or restore it. */
+export function archive(
+  host: ListingHost,
+  sessionId: string,
+  archived: boolean
+) {
+  if (archived) {
+    host.stop(sessionId)
+    if (host.summary(sessionId).pinned)
+      host.record(sessionId, { type: "pinned", pinned: false })
+  }
+  host.record(sessionId, { type: "archived", archived })
+}
+
+/** A Session just opened, before its `opened` Event is listed. */
+export function unlisted(id: string, project: string): SessionSummary {
+  const at = { pinned: false, archived: false, activeAt: 0 }
+  return { id, project, name: null, status: "idle", ...at }
+}
+
+/** What `event` changes in how a Session is listed; `now` is the Host's clock. */
+export function listed(summary: SessionSummary, event: Event, now: number) {
+  switch (event.type) {
+    case "opened":
+      summary.activeAt = now
+      return
+    case "prompted":
+      summary.name ??= event.text
+      summary.activeAt = now
+      return
+    case "renamed":
+      summary.name = event.name
+      return
+    case "pinned":
+      summary.pinned = event.pinned
+      return
+    case "archived":
+      summary.archived = event.archived
+  }
+}

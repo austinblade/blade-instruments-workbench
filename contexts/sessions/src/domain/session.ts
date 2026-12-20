@@ -13,13 +13,15 @@ import { EventLog } from "./event-log.ts"
 
 /**
  * One conversation with an Agent in a Project. What it is now (its
- * conversation, Status and name) is derived from its Events as they are
- * recorded, never stored apart from them.
+ * conversation, Status, name, and how the Rail lists it) is derived from
+ * its Events as they are recorded, never stored apart from them.
  */
 export class Session {
   private readonly log: EventLog
   private state: Conversation = emptyConversation
   private firstPrompt: string | null = null
+  private given: string | null = null
+  private listing = { pinned: false, archived: false, activeAt: 0 }
   readonly id: string
   /** The Project's folder, as an absolute path. */
   readonly project: string
@@ -36,7 +38,7 @@ export class Session {
   }
 
   record(event: Event): LoggedEvent {
-    if (event.type === "prompted") this.firstPrompt ??= event.text
+    this.list(event)
     this.state = foldEvent(this.state, event)
     return this.log.append(event)
   }
@@ -60,14 +62,44 @@ export class Session {
     return this.state.question
   }
 
-  /** A Session is named by its first Prompt. */
+  /** A Session is named by its first Prompt, until a person renames it. */
   get name() {
-    return this.firstPrompt
+    return this.given ?? this.firstPrompt
+  }
+
+  get pinned() {
+    return this.listing.pinned
+  }
+
+  get archived() {
+    return this.listing.archived
   }
 
   summary(): SessionSummary {
     const { id, project, name, status } = this
-    return { id, project, name, status }
+    return { id, project, name, status, ...this.listing }
+  }
+
+  /** What `event` changes in how the Rail lists it. */
+  private list(event: Event) {
+    const { listing } = this
+    switch (event.type) {
+      case "prompted":
+        this.firstPrompt ??= event.text
+        listing.activeAt = event.at ?? listing.activeAt
+        return
+      case "opened":
+        listing.activeAt = event.at ?? listing.activeAt
+        return
+      case "renamed":
+        this.given = event.name
+        return
+      case "pinned":
+        listing.pinned = event.pinned
+        return
+      case "archived":
+        listing.archived = event.archived
+    }
   }
 
   /**

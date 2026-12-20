@@ -16,6 +16,7 @@ import type { PiRecord, RpcConnection } from "./rpc.ts"
 import { runOn, runsOn, usageOf } from "./session-model.ts"
 import { startChild, type ChildOptions } from "./start-child.ts"
 import { Dialogs } from "./questions.ts"
+import { removeSessionFiles } from "./session-files.ts"
 import { Translation } from "./translate.ts"
 
 /*
@@ -186,6 +187,15 @@ export class PiRuntime implements AgentRuntime {
     // pi's abort goes on to whatever is still queued (rpc-commands.md).
     await this.takeBackSteers(sessionId)
     await session.connection.send({ type: "abort" })
+  }
+
+  /** Its child stops, unheard, and pi's file of it goes. */
+  async forget(sessionId: string) {
+    const session = this.sessions.get(sessionId)
+    this.sessions.delete(sessionId)
+    session?.listeners.clear()
+    await session?.connection.stop(1_000)
+    removeSessionFiles(this.options.stateDir, sessionId)
   }
 
   async answer(sessionId: string, questionId: string, answer?: string) {

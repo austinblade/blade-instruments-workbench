@@ -153,6 +153,12 @@ export interface AgentRuntime {
    * answer to a Question it no longer waits on.
    */
   answer(sessionId: string, questionId: string, answer?: string): Promise<void>
+  /**
+   * End a Session's Agent and forget the Session, with what the Agent
+   * remembers of it: it isn't kept, and can't be resumed with that memory.
+   * Its Run, if one is going, ends without settling.
+   */
+  forget(sessionId: string): Promise<void>
   /** Follow a Session's Events from now on. */
   events(sessionId: string, listener: (event: AgentEvent) => void): Unsubscribe
   /**

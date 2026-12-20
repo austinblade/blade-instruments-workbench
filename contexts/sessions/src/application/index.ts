@@ -1,9 +1,7 @@
 // The use cases. Each takes its ports as arguments, so a test passes fakes
 // and apps/host passes adapters.
+export { CannotResume, NotWaiting, UnknownSession } from "./errors.ts"
 export {
-  CannotResume,
-  NotWaiting,
-  UnknownSession,
   createSessions,
   type Attachment,
   type Follower,

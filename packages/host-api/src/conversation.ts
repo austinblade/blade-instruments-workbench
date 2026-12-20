@@ -89,6 +89,9 @@ export const emptyConversation: Conversation = {
 /** Events about a person's Prompts, rather than the Agent's work. */
 const PROMPT_EVENTS = new Set<Event["type"]>([
   "opened",
+  "renamed",
+  "pinned",
+  "archived",
   "prompted",
   "prompt_waiting",
   "prompt_removed",
@@ -109,6 +112,9 @@ function foldPrompt(conversation: Conversation, event: Event): Conversation {
   const { items, waiting } = conversation
   switch (event.type) {
     case "opened":
+    case "renamed":
+    case "pinned":
+    case "archived":
       return conversation
     case "prompted":
       return {

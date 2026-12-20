@@ -7,13 +7,26 @@ workbench sees them, whatever runtime runs them.
 
 **Session**:
 One conversation with an Agent in a Project. The Agent Runtime stores it,
-and the workbench knows it by an opaque id.
+and the workbench knows it by an opaque id. It is named by its first
+Prompt until a person **renames** it; then that name is kept.
 _Avoid_: chat, thread, conversation (in names)
 
 **Pinned Session**:
 A Session the person has pinned. It stays pinned until they unpin it,
-whatever its Status, and the Rail lists it above all Sessions.
+whatever its Status or it is archived, and the Rail lists it above all
+Sessions as well as under its Project.
 _Avoid_: current session, favourite, starred
+
+**Archived Session**:
+A Session a person put out of the Rail's way, without losing it: its Run
+stopped, unpinned, found only by filtering, and restored when they choose.
+_Avoid_: hidden, closed, trashed
+
+**Delete**:
+Removing a Session from the Host for good: its Agent is stopped, and its
+Event Log and what the Agent Runtime kept of it are gone. A Project's
+folder is never touched.
+_Avoid_: remove, close, trash
 
 **Agent**:
 The model-driven worker in a Session, as a person meets it. It can use the

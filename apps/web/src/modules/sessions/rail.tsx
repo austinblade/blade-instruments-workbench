@@ -1,44 +1,46 @@
-import { Link, useParams } from "@tanstack/react-router"
+import { useParams } from "@tanstack/react-router"
 import type { SessionSummary } from "@workbench/host-api"
 import {
-  FolderIcon,
-  FolderOpenIcon,
+  ChevronRightIcon,
   FolderPlusIcon,
   ListFilterIcon,
+  SearchIcon,
   SquarePenIcon,
+  XIcon,
 } from "lucide-react"
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { Kbd } from "@/components/ui/kbd"
 import { cn } from "@/lib/utils"
 import { useSessions } from "@/modules/connection"
 
 import { useNewSession } from "./new-session"
-import { StatusMark } from "./status-mark"
+import { ProjectRow } from "./project-row"
+import { byProject, listing, nameOf, pinned } from "./rail-list"
+import { useSessionActions, type SessionActions } from "./session-actions"
+import { SessionRow } from "./session-row"
 
-/** A Project's name: its folder's. */
-const nameOf = (path: string) =>
-  path.split(/[\\/]/).filter(Boolean).at(-1) ?? path
+const HEADING = "font-pixel text-pixel-label text-muted-foreground uppercase"
 
-/** Sessions by Project, in the order each Project first appeared. */
-function byProject(sessions: SessionSummary[]) {
-  const projects = new Map<string, SessionSummary[]>()
-  for (const session of sessions)
-    projects.set(session.project, [
-      session,
-      ...(projects.get(session.project) ?? []),
-    ])
-  return [...projects]
-}
-
-/** The Rail's Sessions: New Session, then each Project and its Sessions. */
+/**
+ * The Rail's Sessions: New Session, the Pinned Sessions, then each Project
+ * and its Sessions. Filtering shows only the matches, every Project with
+ * one unfolded, and the archived matches on a shelf of their own.
+ */
 export function SessionsRail() {
   const newSession = useNewSession()
   const sessions = useSessions()
+  const actions = useSessionActions()
   const { id: openId } = useParams({ strict: false })
+  // The filter, while a person filters: null when they don't.
+  const [query, setQuery] = useState<string | null>(null)
+  const filtering = query !== null
+  const { listed, archived } = listing(sessions, query)
   const openProject = sessions.find((s) => s.id === openId)?.project
-  const projects = byProject(sessions)
+  const kept = (path: string) =>
+    sessions.filter((s) => s.project === path).length
 
   return (
     <div className="flex flex-col gap-2 pb-4">
@@ -47,122 +49,182 @@ export function SessionsRail() {
           variant="ghost"
           size="sm"
           className="w-full justify-start px-2"
-          onClick={newSession}
+          onClick={() => newSession()}
         >
           <SquarePenIcon />
           <span className="flex-1 text-left">New Session</span>
           <Kbd>⌘N</Kbd>
         </Button>
       </div>
+      {!filtering && (
+        <PinnedSessions
+          sessions={pinned(sessions)}
+          openId={openId}
+          actions={actions}
+        />
+      )}
       <section aria-labelledby="rail-sessions" className="flex flex-col">
         <header className="flex h-8 items-center gap-1 pr-2 pl-4">
-          <h2
-            id="rail-sessions"
-            className="flex-1 font-pixel text-pixel-label text-muted-foreground uppercase"
-          >
+          <h2 id="rail-sessions" className={cn("flex-1", HEADING)}>
             Sessions
           </h2>
-          <Button variant="ghost" size="icon-sm" aria-label="Sort and filter">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Sort and filter"
+            aria-pressed={filtering}
+            className={cn(filtering && "bg-paper-well")}
+            onClick={() => setQuery(filtering ? null : "")}
+          >
             <ListFilterIcon />
           </Button>
-          <Button variant="ghost" size="icon-sm" aria-label="Add a Project">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Add a Project"
+            onClick={() => newSession()}
+          >
             <FolderPlusIcon />
           </Button>
         </header>
-        {projects.length === 0 ? (
+        {filtering && <Filter query={query} onChange={setQuery} />}
+        {sessions.length === 0 ? (
           <p className="px-4 py-2 text-small text-muted-foreground">
             No Projects yet. A Project appears here when you open its first
             Session.
           </p>
         ) : (
           <ul className="flex flex-col px-2">
-            {projects.map(([path, inProject]) => (
+            {byProject(listed).map(([path, inProject]) => (
               <ProjectRow
-                key={path}
+                key={`${path}${filtering ? "?" : ""}`}
                 path={path}
                 sessions={inProject}
+                kept={kept(path)}
                 openId={openId}
-                holdsOpen={path === openProject}
+                unfolded={filtering || path === openProject}
+                actions={actions}
               />
             ))}
           </ul>
+        )}
+        {filtering && archived.length > 0 && (
+          <Shelf sessions={archived} openId={openId} actions={actions} />
         )}
       </section>
     </div>
   )
 }
 
-function ProjectRow({
-  path,
+function PinnedSessions({
   sessions,
   openId,
-  holdsOpen,
+  actions,
 }: {
-  path: string
   sessions: SessionSummary[]
   openId: string | undefined
-  holdsOpen: boolean
+  actions: SessionActions
 }) {
-  // Open while it holds the open Session, until the person says otherwise.
-  const [chosen, setChosen] = useState<boolean>()
-  const expanded = chosen ?? holdsOpen
-  const name = nameOf(path)
-  const Icon = expanded ? FolderOpenIcon : FolderIcon
+  if (sessions.length === 0) return null
   return (
-    <li data-project={path} data-project-name={name}>
+    <section
+      data-pinned
+      aria-labelledby="rail-pinned"
+      className="flex flex-col"
+    >
+      <h2
+        id="rail-pinned"
+        className={cn("flex h-8 items-center gap-2 px-4", HEADING)}
+      >
+        Pinned <span className="text-faint">{sessions.length}</span>
+      </h2>
+      <ul className="flex flex-col px-2">
+        {sessions.map((session) => (
+          <SessionRow
+            key={session.id}
+            session={session}
+            selected={session.id === openId}
+            actions={actions}
+          />
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+/** The filter's field: Escape or the clear button stops filtering. */
+function Filter({
+  query,
+  onChange,
+}: {
+  query: string
+  onChange: (query: string | null) => void
+}) {
+  const field = useRef<HTMLInputElement>(null)
+  // A person opened the filter to type in it.
+  useEffect(() => field.current?.focus(), [])
+  return (
+    <div className="mx-2 mb-2 flex h-8 items-center gap-2 border border-ink pl-2">
+      <SearchIcon className="size-4 shrink-0 text-graphite" aria-hidden />
+      <Input
+        aria-label="Filter Sessions"
+        placeholder="Filter Sessions"
+        ref={field}
+        value={query}
+        onChange={(event) => onChange(event.target.value)}
+        onKeyDown={(event) => event.key === "Escape" && onChange(null)}
+        className="h-full border-0 px-0 text-small hover:border-0 focus-visible:outline-none"
+      />
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label="Clear the filter"
+        className="size-6 shrink-0"
+        onClick={() => onChange(null)}
+      >
+        <XIcon />
+      </Button>
+    </div>
+  )
+}
+
+/** The archived Sessions a filter found, folded until a person opens them. */
+function Shelf({
+  sessions,
+  openId,
+  actions,
+}: {
+  sessions: SessionSummary[]
+  openId: string | undefined
+  actions: SessionActions
+}) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="mx-2 mt-2 border-t pt-2">
       <Button
         variant="ghost"
         size="sm"
-        className="w-full justify-start px-2"
-        aria-expanded={expanded}
-        title={path}
-        onClick={() => setChosen(!expanded)}
+        data-shelf
+        aria-expanded={open}
+        className="w-full justify-start px-2 text-muted-foreground"
+        onClick={() => setOpen(!open)}
       >
-        <Icon />
-        <span className="truncate">{name}</span>
+        <ChevronRightIcon className={cn(open && "rotate-90")} />
+        {sessions.length} archived
       </Button>
-      {expanded && (
-        <ul aria-label={`Sessions in ${name}`} className="ml-4 border-l pl-1">
+      {open && (
+        <ul data-shelf-sessions className="flex flex-col">
           {sessions.map((session) => (
             <SessionRow
               key={session.id}
               session={session}
               selected={session.id === openId}
+              actions={actions}
+              where={nameOf(session.project)}
             />
           ))}
         </ul>
       )}
-    </li>
-  )
-}
-
-function SessionRow({
-  session,
-  selected,
-}: {
-  session: SessionSummary
-  selected: boolean
-}) {
-  const name = session.name ?? "New Session"
-  return (
-    <li>
-      <Link
-        to="/sessions/$id"
-        params={{ id: session.id }}
-        data-session={session.id}
-        data-session-name={session.name ?? ""}
-        data-status={session.status}
-        aria-current={selected ? "page" : undefined}
-        title={name}
-        className={cn(
-          "flex h-8 items-center gap-2 px-2 text-small hover:bg-paper-well",
-          selected && "bg-paper-well",
-          !session.name && "text-muted-foreground"
-        )}
-      >
-        <StatusMark status={session.status} />
-        <span className="min-w-0 flex-1 truncate">{name}</span>
-      </Link>
-    </li>
+    </div>
   )
 }

@@ -2,6 +2,7 @@ import { test } from "vitest"
 
 import { runFeature } from "./features"
 import { accountSteps } from "./steps/accounts"
+import { listingSteps } from "./steps/listing"
 import { modelSteps } from "./steps/models"
 import { questionSteps } from "./steps/questions"
 import { sessionSteps } from "./steps/sessions"
@@ -23,6 +24,7 @@ for (const path of features)
       accountSteps,
       modelSteps,
       questionSteps,
+      listingSteps,
     ])
   )
     any = true

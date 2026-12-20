@@ -1,0 +1,134 @@
+import type { SessionSummary } from "@workbench/host-api"
+import { EllipsisIcon, FolderIcon, FolderOpenIcon } from "lucide-react"
+import { useState } from "react"
+
+import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { cn } from "@/lib/utils"
+
+import { DeleteDialog, type Deleting } from "./delete-dialog"
+import { useNewSession } from "./new-session"
+import { nameOf } from "./rail-list"
+import type { SessionActions } from "./session-actions"
+import { ROW_BUTTON, SessionRow } from "./session-row"
+
+/**
+ * A Project in the Rail: its folder's name, which folds and unfolds it,
+ * and its Sessions. Folded, it says how many it holds. Its menu, also on
+ * right-click, opens a Session in it, or archives or deletes them all.
+ */
+export function ProjectRow({
+  path,
+  sessions,
+  kept,
+  openId,
+  unfolded,
+  actions,
+}: {
+  path: string
+  /** The Sessions it lists. */
+  sessions: readonly SessionSummary[]
+  /** How many Sessions it holds on the Host, archived ones too. */
+  kept: number
+  openId: string | undefined
+  /** Whether it starts unfolded: it holds the open Session, or a match. */
+  unfolded: boolean
+  actions: SessionActions
+}) {
+  const newSession = useNewSession()
+  // Unfolded as it starts, until the person says otherwise.
+  const [chosen, setChosen] = useState<boolean>()
+  const [menu, setMenu] = useState(false)
+  const [deleting, setDeleting] = useState<Deleting | null>(null)
+  const expanded = chosen ?? unfolded
+  const name = nameOf(path)
+  const Icon = expanded ? FolderOpenIcon : FolderIcon
+
+  return (
+    <li data-project={path} data-project-name={name}>
+      <div
+        className={cn(
+          "group flex h-8 items-center pr-1 hover:bg-paper-well",
+          menu && "bg-paper-well"
+        )}
+        onContextMenu={(event) => {
+          event.preventDefault()
+          setMenu(true)
+        }}
+      >
+        <Button
+          variant="ghost"
+          size="sm"
+          data-fold
+          data-testid={`fold ${path}`}
+          className="min-w-0 flex-1 justify-start px-2 hover:bg-transparent"
+          aria-expanded={expanded}
+          title={path}
+          onClick={() => setChosen(!expanded)}
+        >
+          <Icon />
+          <span className="min-w-0 flex-1 truncate text-left">{name}</span>
+          {!expanded && (
+            <span data-count className="font-mono text-small text-faint">
+              {sessions.length}
+            </span>
+          )}
+        </Button>
+        <DropdownMenu open={menu} onOpenChange={setMenu}>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={`More for ${name}`}
+              className={ROW_BUTTON}
+            >
+              <EllipsisIcon />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => newSession(path)}>
+              New Session in {name}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onSelect={() => void actions.archiveProject(path)}
+            >
+              Archive its Sessions
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              variant="destructive"
+              onSelect={() =>
+                setDeleting({ kind: "project", name, count: kept })
+              }
+            >
+              Delete its Sessions…
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+      {expanded && (
+        <ul aria-label={`Sessions in ${name}`} className="ml-4 border-l pl-1">
+          {sessions.map((session) => (
+            <SessionRow
+              key={session.id}
+              session={session}
+              selected={session.id === openId}
+              actions={actions}
+            />
+          ))}
+        </ul>
+      )}
+      <DeleteDialog
+        deleting={deleting}
+        onDelete={() => actions.deleteProject(path)}
+        onClose={() => setDeleting(null)}
+      />
+    </li>
+  )
+}

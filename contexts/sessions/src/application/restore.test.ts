@@ -20,6 +20,7 @@ function memoryStore(): SessionStore {
     append(id, event) {
       logs.set(id, [...(logs.get(id) ?? []), event])
     },
+    remove: (id) => void logs.delete(id),
   }
 }
 
@@ -55,7 +56,15 @@ test("a new Host has every Session as it was, and starts no Agent", async () => 
   const id = await replied(store)
   const { agents, sessions } = host(store, "e2")
   expect(sessions.list()).toEqual([
-    { id, project: TALLY, name: "Add a --json flag", status: "idle" },
+    {
+      id,
+      project: TALLY,
+      name: "Add a --json flag",
+      status: "idle",
+      pinned: false,
+      archived: false,
+      activeAt: 0,
+    },
   ])
   expect(conversationOf(sessions, id).items).toMatchObject([
     { kind: "prompt", text: "Add a --json flag" },

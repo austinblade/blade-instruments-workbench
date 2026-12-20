@@ -71,8 +71,10 @@ green.
    wins; time limits kept by the Host. The smoke has the pinned pi ask one
    through a test extension. Nothing the workbench loads into pi asks yet:
    Questions come with its Extensions.
-2. **The Rail:** Sessions by Project, newest first; Status (working, needs
-   you, finished and unread); search; stop, rename, archive and delete.
+2. **Built:** Keep my Sessions in the Rail: by Project, most recently
+   active first; square Status marks; Pinned; a menu to stop, rename,
+   archive and delete; a filter that also finds archived Sessions. Unread
+   comes with Attention.
 3. **Attention:** notifications and the dock badge when a Session needs
    you or finishes; read tracking.
 4. **A readable Transcript:** markdown and highlighted code, thinking, a

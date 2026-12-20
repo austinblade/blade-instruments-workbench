@@ -236,6 +236,17 @@ export class FakeRuntime implements AgentRuntime {
     this.settle(session)
   }
 
+  async forget(sessionId: string) {
+    const session = this.sessions.get(sessionId)
+    this.sessions.delete(sessionId)
+    session?.listeners.clear()
+    const run = session?.run
+    if (!run) return
+    run.stopped = true
+    run.release?.()
+    run.asking?.answer(undefined)
+  }
+
   async answer(sessionId: string, questionId: string, answer?: string) {
     const asking = this.find(sessionId).run?.asking
     if (asking?.id === questionId) asking.answer(answer)

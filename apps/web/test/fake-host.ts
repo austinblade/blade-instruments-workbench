@@ -16,6 +16,7 @@ import {
 } from "@workbench/host-api"
 
 import { FakeAccounts } from "./fake-accounts"
+import { archive, listed, runListing, unlisted } from "./fake-listing"
 import { FakeModels } from "./fake-models"
 
 /*
@@ -48,6 +49,8 @@ export class FakeHost implements HostEndpoint {
   private readonly followers = new Map<string, Set<(m: HostMessage) => void>>()
   private readonly scripts: Script[] = []
   private ids = 0
+  /** The Host's clock: it ticks once for each Event, so order is plain. */
+  private now = 0
   /** Its Model Providers, and which it is signed in to. */
   readonly accounts = new FakeAccounts(() => this.broadcastProviders())
   /** The Models its signed-in providers offer, and its Default Model. */
@@ -63,7 +66,7 @@ export class FakeHost implements HostEndpoint {
     const id = `session-${++this.ids}`
     const project = path.replace(/^~(?=\/|$)/, this.home)
     this.sessions.set(id, {
-      summary: { id, project, name: null, status: "idle" },
+      summary: unlisted(id, project),
       log: [],
       conversation: emptyConversation,
     })
@@ -72,6 +75,22 @@ export class FakeHost implements HostEndpoint {
     if (runsOn) this.record(id, { type: "model_chosen", model: runsOn })
     this.broadcast()
     return id
+  }
+
+  /** A Session in `path`, named by its first Prompt, `name`. */
+  namedSession(path: string, name: string) {
+    const id = this.openSession(path)
+    this.prompt(id, name)
+    return id
+  }
+
+  /** What the Rail calls a Session. */
+  nameOf(sessionId: string) {
+    return this.find(sessionId).summary.name ?? ""
+  }
+
+  archive(sessionId: string) {
+    archive(this.listing, sessionId, true)
   }
 
   /** The Session runs on `model`, at the level it supports nearest. */
@@ -213,8 +232,23 @@ export class FakeHost implements HostEndpoint {
         following.delete(command.sessionId)
         return {}
       default:
-        return this.runQuestions(command, send)
+        return (
+          runListing(command, this.listing) ?? this.runQuestions(command, send)
+        )
     }
+  }
+
+  /** The FakeHost, as its listing commands reach it (fake-listing.ts). */
+  private readonly listing = {
+    summaries: () => this.list(),
+    summary: (sessionId: string) => this.find(sessionId).summary,
+    record: (sessionId: string, event: Event) => this.record(sessionId, event),
+    stop: (sessionId: string) => void this.stop(sessionId),
+    remove: (sessionId: string) => {
+      this.sessions.delete(sessionId)
+      this.followers.delete(sessionId)
+      this.broadcast()
+    },
   }
 
   private runQuestions(command: Command, send: (m: HostMessage) => void) {
@@ -332,7 +366,7 @@ export class FakeHost implements HostEndpoint {
     }
     kept.log.push(logged)
     kept.conversation = foldEvent(kept.conversation, event)
-    if (event.type === "prompted") kept.summary.name ??= event.text
+    listed(kept.summary, event, ++this.now)
     kept.summary.status = kept.conversation.status
     for (const send of this.followers.get(sessionId) ?? [])
       send({ type: "event", event: logged })

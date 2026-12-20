@@ -31,4 +31,6 @@ export type SessionStore = {
   /** Every Session kept, each with its Events in the order recorded. */
   load(): { id: string; events: Event[] }[]
   append(sessionId: string, event: Event): void
+  /** Forget a Session's Events, when it is deleted. */
+  remove(sessionId: string): void
 }

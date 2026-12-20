@@ -23,7 +23,7 @@ export function EmptyDocument() {
         </EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
-        <Button onClick={newSession}>
+        <Button onClick={() => newSession()}>
           New Session <Kbd>⌘N</Kbd>
         </Button>
       </EmptyContent>

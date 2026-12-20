@@ -12,16 +12,24 @@ import { ModelChoice, Usage } from "./models.ts"
 export const SessionId = z.string().min(1)
 export type SessionId = z.infer<typeof SessionId>
 
-/** The Session opened, in its Project's folder: the first Event of every one. */
-const Opened = z.object({ type: z.literal("opened"), project: z.string() })
+/**
+ * The Session opened, in its Project's folder: the first Event of every
+ * one. `at` is when, in ms since the epoch, by the Host's clock.
+ */
+const Opened = z.object({
+  type: z.literal("opened"),
+  project: z.string(),
+  at: z.number().optional(),
+})
 /**
  * A person asked the Agent something, and a Run starts on it. `promptId` is
- * the Waiting Prompt it was, if it was queued.
+ * the Waiting Prompt it was, if it was queued; `at` is when, as `opened`'s.
  */
 const Prompted = z.object({
   type: z.literal("prompted"),
   text: z.string(),
   promptId: z.string().optional(),
+  at: z.number().optional(),
 })
 /** How a Prompt sent while a Run is going waits (contexts/sessions). */
 export const Waiting = z.enum(["steer", "queue"])
@@ -123,6 +131,16 @@ const ModelChosen = z.object({
 /** The Agent said what the Session has used so far. */
 const UsageReported = z.object({ type: z.literal("usage"), usage: Usage })
 
+/** A person named the Session: its name from now on, not its first Prompt. */
+const Renamed = z.object({ type: z.literal("renamed"), name: z.string() })
+/** A person pinned the Session, or unpinned it. */
+const Pinned = z.object({ type: z.literal("pinned"), pinned: z.boolean() })
+/** A person archived the Session, or restored it. */
+const Archived = z.object({
+  type: z.literal("archived"),
+  archived: z.boolean(),
+})
+
 export const Event = z.discriminatedUnion("type", [
   Opened,
   Prompted,
@@ -138,6 +156,9 @@ export const Event = z.discriminatedUnion("type", [
   QuestionAnswered,
   ModelChosen,
   UsageReported,
+  Renamed,
+  Pinned,
+  Archived,
 ])
 export type Event = z.infer<typeof Event>
 

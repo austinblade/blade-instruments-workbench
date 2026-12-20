@@ -3,6 +3,7 @@ import {
   mkdirSync,
   readFileSync,
   readdirSync,
+  rmSync,
   statSync,
 } from "node:fs"
 import { join } from "node:path"
@@ -42,6 +43,9 @@ export function eventLogFiles(stateDir: string): SessionStore {
       if (!made) mkdirSync(dir, { recursive: true, mode: 0o700 })
       made = true
       appendFileSync(file(id), `${JSON.stringify(event)}\n`, { mode: 0o600 })
+    },
+    remove(id) {
+      rmSync(file(id), { force: true })
     },
   }
 }

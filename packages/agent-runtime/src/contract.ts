@@ -182,6 +182,16 @@ export function agentRuntimeContract(
       await expect(runtime.prompt("no-such-session", "Hello")).rejects.toThrow()
     })
 
+    test("a forgotten Session isn't kept, and can't be prompted", async () => {
+      const { runtime, directory } = await start()
+      const { id } = await runtime.open(directory)
+      await runtime.forget(id)
+      expect((await runtime.list()).map((session) => session.id)).not.toContain(
+        id
+      )
+      await expect(runtime.prompt(id, "Hello")).rejects.toThrow()
+    })
+
     test("it says which optional operations it supports", async () => {
       const { runtime } = await start()
       expect(typeof runtime.capabilities.steer).toBe("boolean")

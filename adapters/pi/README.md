@@ -17,7 +17,8 @@ code sign-in. Multi-field provider forms are not offered.
 pi's dialogs (select, confirm, input, editor) arrive as Questions
 (`questions.ts`), each with the dialog's id; an answer goes back as pi's
 response. pi gives up on a dialog itself when its timeout passes and drops
-a late response, so the Host keeps the time limit. `extensions` loads more
+a late response, so the Host keeps the time limit. Forgetting a Session
+stops its child and removes pi's file of it (`session-files.ts`). `extensions` loads more
 pi extensions into every child: the workbench's own, never a Project's.
 
 ## Verification
@@ -30,7 +31,7 @@ pi extensions into every child: the workbench's own, never a Project's.
   tools, stop, steering (and taking steers back), choosing a model
   mid-Run, usage, a Question asked by a test extension (`smoke/asking.ts`)
   and answered, resuming a Session on a new runtime with its memory,
-  API-key sign-in and
+  forgetting a Session (its child and file gone), API-key sign-in and
   sign-out, refresh, and shutdown.
   The Node smoke's guard checks
   that its client connects only to the local model; it is not a sandbox.

@@ -21,18 +21,28 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useHost, useSessions } from "@/modules/connection"
 
-const NewSessionContext = createContext<() => void>(() => {})
+const NewSessionContext = createContext<(project?: string) => void>(() => {})
 
-/** Opens the New Session dialog, from anywhere in the Workbench. */
+/**
+ * Opens the New Session dialog, from anywhere in the Workbench: with
+ * `project` filled in, if it is given.
+ */
 export const useNewSession = () => useContext(NewSessionContext)
 
 /** The New Session dialog, and ⌘N to open it. */
 export function NewSessionProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false)
+  // Each opening starts afresh, with the Project it was opened for.
+  const [opening, setOpening] = useState({ count: 0, project: "" })
+  const start = (project = "") => {
+    setOpening(({ count }) => ({ count: count + 1, project }))
+    setOpen(true)
+  }
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "n") {
         event.preventDefault()
+        setOpening(({ count }) => ({ count: count + 1, project: "" }))
         setOpen(true)
       }
     }
@@ -40,24 +50,31 @@ export function NewSessionProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("keydown", onKey)
   }, [])
   return (
-    <NewSessionContext.Provider value={() => setOpen(true)}>
+    <NewSessionContext.Provider value={start}>
       {children}
-      <NewSessionDialog open={open} onOpenChange={setOpen} />
+      <NewSessionDialog
+        key={opening.count}
+        prefill={opening.project}
+        open={open}
+        onOpenChange={setOpen}
+      />
     </NewSessionContext.Provider>
   )
 }
 
 function NewSessionDialog({
+  prefill,
   open,
   onOpenChange,
 }: {
+  prefill: string
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
   const host = useHost()
   const navigate = useNavigate()
   const recent = [...new Set(useSessions().map((s) => s.project))].reverse()
-  const [project, setProject] = useState("")
+  const [project, setProject] = useState(prefill)
   const [error, setError] = useState<string>()
   const [pending, setPending] = useState(false)
 
