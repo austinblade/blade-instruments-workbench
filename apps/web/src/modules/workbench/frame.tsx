@@ -36,7 +36,9 @@ export function WorkbenchFrame({
         icon: <MessagesSquareIcon />,
         content: (
           <SidePanelContent>
-            <nav aria-label="Rail" data-rail>
+            {/* The scroll area grows to its content's width; zero, then the
+                full width, keeps the Rail to its column so long names truncate. */}
+            <nav aria-label="Rail" data-rail className="w-0 min-w-full">
               {rail}
             </nav>
           </SidePanelContent>
