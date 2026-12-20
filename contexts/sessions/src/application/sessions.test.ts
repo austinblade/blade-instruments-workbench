@@ -4,9 +4,12 @@ import { expect, test } from "vitest"
 
 import { NotWaiting, createSessions } from "./sessions.ts"
 
+/** A clock where no time passes: no Question's time limit runs out. */
+const clock = { now: () => 0, after: () => () => {} }
+
 const setup = () => {
   const agents = new FakeRuntime()
-  return { agents, sessions: createSessions({ agents, epoch: "e1" }) }
+  return { agents, sessions: createSessions({ agents, clock, epoch: "e1" }) }
 }
 
 test("a Session is named by its first Prompt, not its later ones", async () => {
@@ -86,6 +89,7 @@ test("a Default Model nobody offers any more opens on the Agent Runtime's own", 
   const agents = new FakeRuntime({ signedIn: ["openai"] })
   const sessions = createSessions({
     agents,
+    clock,
     epoch: "e1",
     defaults: {
       read: () => ({

@@ -9,6 +9,13 @@ import type { Event, ModelChoice } from "@workbench/host-api"
  */
 export type Agents = AgentRuntime
 
+/** The Host's clock: the time now, in ms since the epoch, and a timer. */
+export type Clock = {
+  now(): number
+  /** Call `call` in `ms` milliseconds; the function returned cancels it. */
+  after(ms: number, call: () => void): () => void
+}
+
 /** Where the Default Model is kept between runs of the Host. */
 export type DefaultModelStore = {
   read(): ModelChoice | null

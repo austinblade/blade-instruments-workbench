@@ -12,10 +12,10 @@ import type { ProcessExit } from "@workbench/sandbox"
 
 import { REFRESH_COMMAND, REFRESHED_ENTRY } from "./model-refresh.ts"
 import { requestRefresh } from "./refresh.ts"
-import { cancelDialog } from "./child.ts"
 import type { PiRecord, RpcConnection } from "./rpc.ts"
 import { runOn, runsOn, usageOf } from "./session-model.ts"
 import { startChild, type ChildOptions } from "./start-child.ts"
+import { Dialogs } from "./questions.ts"
 import { Translation } from "./translate.ts"
 
 /*
@@ -38,6 +38,7 @@ export type PiRuntimeOptions = ChildOptions & {
 type Kept = RuntimeSession & {
   connection: RpcConnection
   translation: Translation
+  dialogs: Dialogs
   listeners: Set<(event: AgentEvent) => void>
   ended: boolean
   prompting: number
@@ -111,6 +112,7 @@ export class PiRuntime implements AgentRuntime {
       directory,
       connection,
       translation: new Translation(id, this.log),
+      dialogs: new Dialogs(),
       listeners: this.sessions.get(id)?.listeners ?? new Set(),
       ended: false,
       prompting: 0,
@@ -184,6 +186,12 @@ export class PiRuntime implements AgentRuntime {
     // pi's abort goes on to whatever is still queued (rpc-commands.md).
     await this.takeBackSteers(sessionId)
     await session.connection.send({ type: "abort" })
+  }
+
+  async answer(sessionId: string, questionId: string, answer?: string) {
+    const session = this.live(sessionId)
+    const response = session.dialogs.answer(questionId, answer)
+    if (response) session.connection.answer(response)
   }
 
   events(
@@ -261,8 +269,11 @@ export class PiRuntime implements AgentRuntime {
   }
 
   private hear(session: Kept, record: PiRecord) {
-    if (record.type === "extension_ui_request")
-      return cancelDialog(session.id, session.connection, record, this.log)
+    if (record.type === "extension_ui_request") {
+      const question = session.dialogs.asked(record)
+      if (question) this.emit(session, [{ type: "question_asked", question }])
+      return
+    }
     if (record.type === "extension_error")
       return this.log(`pi extension failed: ${record.error}`)
     if (

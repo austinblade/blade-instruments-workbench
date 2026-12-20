@@ -12,6 +12,9 @@ import { render, type RenderResult } from "vitest-browser-react/pure"
 import { page, userEvent } from "vitest/browser"
 
 import { HostProvider } from "@/modules/connection"
+
+import { QuestionCard } from "./question-card"
+import { RailView } from "./rail-view"
 import { Route as AppRoute } from "@/routes/_app"
 import { Route as IndexRoute } from "@/routes/_app/index"
 import { Route as SessionRoute } from "@/routes/_app/sessions.$id"
@@ -76,6 +79,11 @@ export class WorkbenchDriver {
   // ---- The Document ---------------------------------------------------------
 
   /** The open Session's Document, once it has caught up. */
+  /** The Question the open Session's Agent waits on. */
+  readonly question = new QuestionCard(() => this.session())
+  /** The Rail: its Projects and their Sessions. */
+  readonly rail = new RailView()
+
   private session() {
     return document.querySelector<HTMLElement>(
       "[data-document=session][data-status]"
@@ -359,34 +367,6 @@ export class WorkbenchDriver {
         code: shown.textContent?.trim(),
         site: shown.getAttribute("data-site"),
       }
-    )
-  }
-
-  // ---- The Rail -------------------------------------------------------------
-
-  /** Open a Session from the Rail, as a person does. */
-  async openFromRail(sessionId: string) {
-    const row = document.querySelector<HTMLElement>(
-      `[data-rail] [data-session="${CSS.escape(sessionId)}"]`
-    )
-    if (!row) throw new Error(`The Rail doesn't list the Session ${sessionId}`)
-    await userEvent.click(row)
-  }
-
-  /** The names of the Projects the Rail lists. */
-  get projectsListed() {
-    return [
-      ...document.querySelectorAll("[data-rail] [data-project-name]"),
-    ].map((project) => project.getAttribute("data-project-name"))
-  }
-
-  /** The names of the Sessions the Rail lists under the Project `name`. */
-  sessionsUnder(name: string) {
-    const project = document.querySelector(
-      `[data-rail] [data-project-name="${CSS.escape(name)}"]`
-    )
-    return [...(project?.querySelectorAll("[data-session-name]") ?? [])].map(
-      (row) => row.getAttribute("data-session-name")
     )
   }
 }

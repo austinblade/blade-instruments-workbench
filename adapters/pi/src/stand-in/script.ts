@@ -15,7 +15,11 @@ import { join } from "node:path"
  * reply: once per Prompt.
  */
 
-export type Script = { reply: string } | { keepWorking: true }
+export type Script =
+  | { reply: string }
+  | { keepWorking: true }
+  /** A tool asks the person to choose; the model then says the answer. */
+  | { ask: { title: string; options: string[] } }
 
 /** How a stand-in was started, as it saw it. */
 export type Launch = {

@@ -10,10 +10,18 @@ import type {
 } from "@workbench/host-api"
 
 import { Session } from "../domain/index.ts"
-import type { Agents, DefaultModelStore, SessionStore } from "./ports/index.ts"
+import type {
+  Agents,
+  Clock,
+  DefaultModelStore,
+  SessionStore,
+} from "./ports/index.ts"
+import { createQuestions } from "./questions.ts"
 
 export type SessionsOptions = {
   agents: Agents
+  /** For a Question's time limit. */
+  clock: Clock
   /** The Default Model; none is kept if absent. */
   defaults?: DefaultModelStore
   /** Where Sessions are kept between Hosts; for this Host only if absent. */
@@ -62,6 +70,8 @@ const LISTED = new Set<Event["type"]>([
   "prompted",
   "run_started",
   "run_settled",
+  "question_asked",
+  "question_answered",
 ])
 
 /**
@@ -75,6 +85,7 @@ const LISTED = new Set<Event["type"]>([
  */
 export function createSessions({
   agents,
+  clock,
   defaults = memoryDefaults(),
   store = forgetful(),
   epoch,
@@ -103,6 +114,8 @@ export function createSessions({
     for (const follow of followers.get(session.id) ?? []) follow(logged)
     if (LISTED.has(event.type)) for (const watch of watchers) watch(list())
   }
+
+  const questions = createQuestions(agents, record, clock)
 
   /** A Session joins this Host, empty or folded from its kept Events. */
   const add = (id: string, project: string, events: Event[] = []) => {
@@ -163,7 +176,10 @@ export function createSessions({
   /** What the Agent did. Once a Run settles, the next waiting starts. */
   const hear = (session: Session, event: Event) => {
     if (closed) return
+    if (event.type === "question_asked")
+      return questions.asked(session, event.question)
     if (event.type !== "run_settled") return record(session, event)
+    void questions.end(session)
     const run = runs.get(session.id)!
     record(
       session,
@@ -196,13 +212,14 @@ export function createSessions({
   }
 
   // The Sessions kept by an earlier Host, asleep. A Run it stopped in is
-  // over: it ends Interrupted, and what waited for it still waits.
+  // over: it ends Interrupted, with any Question it asked, and what waited
+  // for it still waits.
   for (const { id, events } of store.load()) {
     const opened = events[0]
     if (opened?.type !== "opened") continue
     const session = add(id, opened.project, events)
     asleep.add(id)
-    if (session.status === "working")
+    if (session.status !== "idle")
       record(session, { type: "run_settled", interrupted: true })
   }
 
@@ -299,8 +316,19 @@ export function createSessions({
       const returned = [...session.waiting]
       for (const { id: promptId } of returned)
         record(session, { type: "prompt_removed", promptId })
+      await questions.end(session)
       await agents.stop(id)
       return returned.map((p) => p.text)
+    },
+
+    /** Answer the Question a Session's Agent waits on. The first answer wins. */
+    answerQuestion(id: string, questionId: string, answer: string) {
+      return questions.close(find(id), questionId, { answer })
+    },
+
+    /** Close the Question a Session's Agent waits on, giving it no answer. */
+    dismissQuestion(id: string, questionId: string) {
+      return questions.close(find(id), questionId, { unanswered: "dismissed" })
     },
 
     /** Follow a Session from `from`, catching up on what was missed. */
@@ -326,6 +354,7 @@ export function createSessions({
      */
     close() {
       closed = true
+      questions.dispose()
     },
 
     /** Hear the list again whenever a Session opens or its listing changes. */

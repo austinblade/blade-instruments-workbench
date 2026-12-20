@@ -119,8 +119,14 @@ export const steeringSteps: Steps = (step) => {
     })
   })
 
+  // A Prompt it read, or an answer to its Question (questions.ts).
   step("the Agent receives {string}", async (text: string) => {
-    await poll(() => received()).toContain(text)
+    const w = world()
+    const answers = () =>
+      w.runtime.answers
+        .filter((a) => a.sessionId === w.sessionId)
+        .map((a) => a.answer)
+    await poll(() => [...received(), ...answers()]).toContain(text)
   })
 
   step(

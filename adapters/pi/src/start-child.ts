@@ -34,6 +34,11 @@ export type ChildOptions = {
   startTimeoutMs?: number
   /** Where what's dropped, refused or wrong is said. */
   log?: (line: string) => void
+  /**
+   * More pi extensions each child loads, as absolute paths: the workbench's
+   * own, never a Project's (adr/0004).
+   */
+  extensions?: readonly string[]
   /** Sees every line each child's stream carries, both ways. */
   tap?: (direction: Direction, line: string) => void
 }
@@ -60,7 +65,12 @@ export async function startChild(
     project: directory,
     purpose: "agent",
     command: options.node ?? process.execPath,
-    args: piArgs(options.entry ?? rpcEntry(), options.localModel, sessionId),
+    args: piArgs(
+      options.entry ?? rpcEntry(),
+      options.localModel,
+      sessionId,
+      options.extensions
+    ),
     cwd: directory,
     env: environment(options.environment ?? process.env, paths),
   })

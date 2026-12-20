@@ -53,6 +53,13 @@ export async function startHost(options: StartOptions): Promise<StartedHost> {
   const epoch = randomUUID().slice(0, 8)
   const sessions = createSessions({
     agents: options.runtime,
+    clock: {
+      now: Date.now,
+      after: (ms, call) => {
+        const timer = setTimeout(call, ms)
+        return () => clearTimeout(timer)
+      },
+    },
     defaults: defaultModelFile(options.stateDir),
     store: eventLogFiles(options.stateDir),
     epoch,

@@ -89,9 +89,13 @@ The Agent using a tool: its name, arguments, progress and result.
 _Avoid_: function call, tool use
 
 **Question**:
-The Agent asking the person something and waiting for the answer. Any
-attached Client may answer, and the first answer wins.
-_Avoid_: dialog, extension UI request
+The Agent asking the person something and waiting for the answer: to
+choose one of its choices, to say yes or no, or to write text. Any
+attached Client may answer, and the first answer wins. It closes
+**unanswered** if a person dismisses it, its time limit runs out (by the
+Host's clock), or its Run ends first; the Agent then goes on without an
+answer. The Conversation keeps it, with its answer.
+_Avoid_: dialog, extension UI request, prompt
 
 **Event**:
 One thing that happened in a Session, from a closed set the workbench

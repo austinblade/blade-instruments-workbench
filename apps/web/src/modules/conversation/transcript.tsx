@@ -9,10 +9,12 @@ import { cn } from "@/lib/utils"
  * the Agent's Messages as plain text; its Tool Calls as they run. A caret
  * while the Agent is working, and a quiet mark once the Run settles, or
  * where a person stopped it, or where a restart of the Host cut it off.
+ * A Question the Agent asked stays, with its answer.
  */
 export function Transcript({ conversation }: { conversation: Conversation }) {
   const end = useFollowing(conversation)
   const working = conversation.status === "working"
+  const going = conversation.status !== "idle"
   const last = conversation.items.at(-1)?.kind
   const stopped = last === "stopped" || last === "interrupted"
   return (
@@ -33,7 +35,7 @@ export function Transcript({ conversation }: { conversation: Conversation }) {
             />
           </li>
         )}
-        {!working && !stopped && conversation.items.length > 0 && (
+        {!going && !stopped && conversation.items.length > 0 && (
           <li>
             <Marker variant="separator" data-settled className="text-faint">
               <MarkerContent>Run settled</MarkerContent>
@@ -45,6 +47,13 @@ export function Transcript({ conversation }: { conversation: Conversation }) {
     </div>
   )
 }
+
+/** What a Question closed with no answer says, by why. */
+const UNANSWERED = {
+  dismissed: "Dismissed",
+  timed_out: "No answer in time",
+  ended: "No answer",
+} as const
 
 function Item({ item }: { item: ConversationItem }) {
   switch (item.kind) {
@@ -79,6 +88,20 @@ function Item({ item }: { item: ConversationItem }) {
           <Marker variant="separator" className="text-faint">
             <MarkerContent>Interrupted</MarkerContent>
           </Marker>
+        </li>
+      )
+    case "question":
+      return (
+        <li
+          data-item="question"
+          className="flex flex-wrap items-baseline gap-2 border-l pl-3 text-small text-muted-foreground"
+        >
+          <span className="font-pixel text-pixel-label uppercase">Asked</span>
+          <span>{item.title}</span>
+          <span aria-hidden>→</span>
+          <span className="font-medium text-ink">
+            {item.answer ?? UNANSWERED[item.unanswered ?? "dismissed"]}
+          </span>
         </li>
       )
     case "message":

@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-import { Waiting, type Event } from "./events.ts"
+import { Question, Unanswered, Waiting, type Event } from "./events.ts"
 import { ModelChoice, Usage } from "./models.ts"
 
 /*
@@ -11,7 +11,7 @@ import { ModelChoice, Usage } from "./models.ts"
  */
 
 /** What a Session needs from a person (contexts/sessions/CONTEXT.md). */
-export const Status = z.enum(["working", "idle"])
+export const Status = z.enum(["working", "blocked", "idle"])
 export type Status = z.infer<typeof Status>
 
 /** A Prompt the Agent read: one that started a Run, or `steered` one. */
@@ -34,6 +34,13 @@ const ToolCallItem = z.object({
   /** `stopped`: it was still running when the Run was stopped or cut off. */
   state: z.enum(["running", "done", "failed", "stopped"]),
 })
+/** A Question that closed, and its answer or why it has none. */
+const QuestionItem = z.object({
+  kind: z.literal("question"),
+  title: z.string(),
+  answer: z.string().optional(),
+  unanswered: Unanswered.optional(),
+})
 /** Where a person stopped a Run. */
 const StoppedItem = z.object({ kind: z.literal("stopped") })
 /** Where the Host stopped while a Run was going (adr/0010). */
@@ -43,6 +50,7 @@ export const ConversationItem = z.discriminatedUnion("kind", [
   PromptItem,
   MessageItem,
   ToolCallItem,
+  QuestionItem,
   StoppedItem,
   InterruptedItem,
 ])
@@ -61,6 +69,8 @@ export const Conversation = z.object({
   items: z.array(ConversationItem),
   /** Its Waiting Prompts, in the order they were sent. */
   waiting: z.array(WaitingPrompt),
+  /** The Question its Agent waits on, if any: its Status is blocked. */
+  question: Question.nullable(),
   /** What it runs on, once that is known. */
   model: ModelChoice.nullable(),
   usage: Usage,
@@ -71,15 +81,31 @@ export const emptyConversation: Conversation = {
   status: "idle",
   items: [],
   waiting: [],
+  question: null,
   model: null,
   usage: {},
 }
+
+/** Events about a person's Prompts, rather than the Agent's work. */
+const PROMPT_EVENTS = new Set<Event["type"]>([
+  "opened",
+  "prompted",
+  "prompt_waiting",
+  "prompt_removed",
+  "steered",
+])
 
 /** The conversation after one more Event. Never changes `conversation`. */
 export function foldEvent(
   conversation: Conversation,
   event: Event
 ): Conversation {
+  return PROMPT_EVENTS.has(event.type)
+    ? foldPrompt(conversation, event)
+    : foldWork(conversation, event)
+}
+
+function foldPrompt(conversation: Conversation, event: Event): Conversation {
   const { items, waiting } = conversation
   switch (event.type) {
     case "opened":
@@ -112,6 +138,14 @@ export function foldEvent(
           (w) => w.waiting === "steer" && w.text === event.text
         ),
       }
+    default:
+      return conversation
+  }
+}
+
+function foldWork(conversation: Conversation, event: Event): Conversation {
+  const { items } = conversation
+  switch (event.type) {
     case "run_started":
       return { ...conversation, status: "working" }
     case "model_chosen":
@@ -119,7 +153,13 @@ export function foldEvent(
     case "usage":
       return { ...conversation, usage: event.usage }
     case "run_settled":
-      return settled(conversation, event)
+      return settled(closed(conversation, { unanswered: "ended" }), event)
+    case "question_asked":
+      return { ...conversation, question: event.question, status: "blocked" }
+    case "question_answered":
+      return conversation.question?.id === event.questionId
+        ? closed(conversation, event)
+        : conversation
     case "message_text":
       return { ...conversation, items: withText(items, event) }
     case "tool_call_started":
@@ -149,6 +189,8 @@ export function foldEvent(
             : item
         ),
       }
+    default:
+      return conversation
   }
 }
 
@@ -157,6 +199,29 @@ export const foldEvents = (
   events: readonly Event[],
   from: Conversation = emptyConversation
 ) => events.reduce(foldEvent, from)
+
+/** The conversation once its Question, if any, closes as `how` says. */
+function closed(
+  conversation: Conversation,
+  how: { answer?: string; unanswered?: Unanswered }
+): Conversation {
+  const { question, status, items } = conversation
+  if (!question) return conversation
+  const item: ConversationItem =
+    how.answer !== undefined
+      ? { kind: "question", title: question.title, answer: how.answer }
+      : {
+          kind: "question",
+          title: question.title,
+          unanswered: how.unanswered ?? "dismissed",
+        }
+  return {
+    ...conversation,
+    question: null,
+    status: status === "blocked" ? "working" : status,
+    items: [...items, item],
+  }
+}
 
 /** `list` without the first item that `match`es. */
 function withoutFirst<T>(list: T[], match: (item: T) => boolean) {

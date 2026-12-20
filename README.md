@@ -23,7 +23,8 @@ Prompt a Session, Steer a Run, Choose a model, Sign in, Open the Workbench,
 and Sessions that outlive the Host are built. The Host runs the pinned pi adapter: run `pnpm desktop` (or
 `pnpm build` then `pnpm host` and open the paired URL it prints), and sign
 in under Settings → Accounts. pi is not sandboxed yet.
-`WORKBENCH_RUNTIME=fake` gives the Fake Runtime's canned replies instead.
+`WORKBENCH_RUNTIME=fake` gives the Fake Runtime's canned replies instead; a
+Prompt that starts "ask" has it ask a Question first.
 
 `pnpm verify` runs the contract against wire stand-ins. `pnpm smoke` runs
 the pinned adapter against a local model with no real credentials, and

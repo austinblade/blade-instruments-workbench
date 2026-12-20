@@ -14,6 +14,12 @@ pi's sessions itself: the Host knows its Sessions from their Event Logs.
 The Accounts port supports a single API key, browser sign-in, and device
 code sign-in. Multi-field provider forms are not offered.
 
+pi's dialogs (select, confirm, input, editor) arrive as Questions
+(`questions.ts`), each with the dialog's id; an answer goes back as pi's
+response. pi gives up on a dialog itself when its timeout passes and drops
+a late response, so the Host keeps the time limit. `extensions` loads more
+pi extensions into every child: the workbench's own, never a Project's.
+
 ## Verification
 
 - `pnpm verify` runs the full Agent Runtime Contract Suite through the
@@ -22,10 +28,11 @@ code sign-in. Multi-field provider forms are not offered.
 - `pnpm smoke` uses the pinned package with a synthetic temporary HOME,
   a synthetic API key, and a local fake model. It checks reply streaming,
   tools, stop, steering (and taking steers back), choosing a model
-  mid-Run, usage, resuming a Session on a new runtime with its memory,
+  mid-Run, usage, a Question asked by a test extension (`smoke/asking.ts`)
+  and answered, resuming a Session on a new runtime with its memory,
   API-key sign-in and
   sign-out, refresh, and shutdown.
   The Node smoke's guard checks
   that its client connects only to the local model; it is not a sandbox.
-- `pnpm smoke --capture` recaptures the seven wire fixtures. Dynamic IDs,
+- `pnpm smoke --capture` recaptures the eight wire fixtures. Dynamic IDs,
   paths and times are normalized, and system prompts are omitted.

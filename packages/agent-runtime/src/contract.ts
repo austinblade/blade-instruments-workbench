@@ -2,12 +2,21 @@ import { afterEach, describe, expect, test } from "vitest"
 
 import { clampThinking, type ThinkingLevel } from "@workbench/host-api"
 
+import {
+  messageIds,
+  textOf,
+  untilSettled,
+  type ContractHarness,
+} from "./contract-harness.ts"
+import { questionsContract } from "./contract-questions.ts"
 import type {
   AgentEvent,
   AgentRuntime,
   ModelChoice,
   SignInStep,
 } from "./port.ts"
+
+export type { ContractHarness }
 
 /*
  * The Contract Suite (adr/0003): the Agent Runtime port's behaviour as tests
@@ -19,63 +28,12 @@ import type {
  * Agent give a reply, since only the Adapter knows how to script its Agent.
  */
 
-export type ContractHarness = {
-  runtime: AgentRuntime
-  /** A folder the Agent may work in. */
-  directory: string
-  /** The Agent answers the next Prompt with `text`, and settles. */
-  willReply(text: string): void
-  /**
-   * The Agent's next Run doesn't settle until it is stopped, or until
-   * `finishTurn`.
-   */
-  willKeepWorking(): void
-  /**
-   * The working Agent ends its current turn: it reads the steer waiting,
-   * if there is one, answers it with `text`, and settles.
-   */
-  finishTurn(text: string): void
-  /**
-   * A Model Provider it can sign in to with an API key and through the
-   * browser, and a key it takes for it. Nothing is signed in to at first.
-   */
-  provider: string
-  apiKey: string
-  /**
-   * The runtime closes, and a new one starts over the same state, as when
-   * the Host restarts. `runtime` is the new one from then on.
-   */
-  restarted(): Promise<AgentRuntime>
-  dispose?(): Promise<void>
-}
-
-/** Every Event a Session streams until its Run settles. */
-function untilSettled(runtime: AgentRuntime, sessionId: string) {
-  const events: AgentEvent[] = []
-  const settled = new Promise<AgentEvent[]>((done) => {
-    const stop = runtime.events(sessionId, (event) => {
-      events.push(event)
-      if (event.type === "run_settled") {
-        stop()
-        done(events)
-      }
-    })
-  })
-  return { events, settled }
-}
-
 /** Sign in to `provider` with `key`, to the end. */
 const signInWithKey = (runtime: AgentRuntime, provider: string, key: string) =>
   runtime.signIn(provider, { method: "api_key", key }, () => {}).finished
 
 const signedIn = async (runtime: AgentRuntime, provider: string) =>
   (await runtime.providers()).find((p) => p.id === provider)?.signedIn
-
-const messageIds = (events: AgentEvent[]) =>
-  events.flatMap((e) => (e.type === "message_text" ? [e.messageId] : []))
-
-const textOf = (events: AgentEvent[]) =>
-  events.flatMap((e) => (e.type === "message_text" ? [e.text] : [])).join("")
 
 export function agentRuntimeContract(
   name: string,
@@ -229,6 +187,8 @@ export function agentRuntimeContract(
       expect(typeof runtime.capabilities.steer).toBe("boolean")
     })
   })
+
+  questionsContract(name, setup)
 
   describe(`${name} keeps Accounts as the Contract Suite says`, () => {
     let harness: ContractHarness

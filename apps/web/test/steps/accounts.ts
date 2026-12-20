@@ -54,7 +54,7 @@ export const accountSteps: Steps = (step) => {
 
   step("I open that Session", async () => {
     const w = world()
-    await w.workbench.openFromRail(w.sessionId!)
+    await w.workbench.rail.open(w.sessionId!)
   })
 
   step("I look for {string}", async (name: string) => {
@@ -87,7 +87,7 @@ export const accountSteps: Steps = (step) => {
     // One of mine, opened from another window: the Rail lists it as it
     // would with a provider signed in, and the Document still asks.
     w.host.openSession("~/dev/tally")
-    await poll(() => w.workbench.projectsListed).toContain("tally")
+    await poll(() => w.workbench.rail.projects).toContain("tally")
     expect(w.workbench.setUpShown).toBe(true)
   })
 

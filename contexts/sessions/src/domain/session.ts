@@ -55,6 +55,11 @@ export class Session {
     return this.state.waiting
   }
 
+  /** The Question its Agent waits on, if any. */
+  get question() {
+    return this.state.question
+  }
+
   /** A Session is named by its first Prompt. */
   get name() {
     return this.firstPrompt

@@ -11,7 +11,8 @@ import { ModelControls } from "./model-controls"
 /**
  * Where I write a Prompt, and choose what it runs on. While the Agent
  * works, ↵ steers it and ⌥↵ queues the Prompt for when the Run settles;
- * esc stops the Run, and what was waiting comes back here.
+ * esc stops the Run, and what was waiting comes back here. A Run blocked
+ * on a Question is still going: it can be steered and stopped.
  */
 export function Composer({
   sessionId,
@@ -26,7 +27,7 @@ export function Composer({
   const [text, setText] = useState("")
   const [error, setError] = useState<string>()
   const [busy, setBusy] = useState(false)
-  const working = status === "working"
+  const working = status !== "idle"
   const canSend = !busy && text.trim() !== ""
 
   const act = async (action: () => Promise<void>) => {

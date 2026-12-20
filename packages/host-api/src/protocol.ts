@@ -77,6 +77,19 @@ export const Command = z.discriminatedUnion("type", [
   }),
   /** Stop a Session's Run. Its Waiting Prompts come back, in order. */
   z.object({ type: z.literal("stop_run"), sessionId: SessionId }),
+  /** Answer the Question a Session's Agent waits on. The first answer wins. */
+  z.object({
+    type: z.literal("answer_question"),
+    sessionId: SessionId,
+    questionId: z.string().min(1),
+    answer: z.string(),
+  }),
+  /** Close the Question a Session's Agent waits on, giving it no answer. */
+  z.object({
+    type: z.literal("dismiss_question"),
+    sessionId: SessionId,
+    questionId: z.string().min(1),
+  }),
   z.object({ type: z.literal("list_sessions") }),
   /** Follow a Session, from the last Position seen if there is one. */
   z.object({
@@ -124,6 +137,8 @@ export const Results = {
   prompt: z.object({}),
   remove_prompt: z.object({}),
   stop_run: z.object({ returned: z.array(z.string()) }),
+  answer_question: z.object({}),
+  dismiss_question: z.object({}),
   list_sessions: z.object({ sessions: z.array(SessionSummary) }),
   attach: CatchUp,
   detach: z.object({}),

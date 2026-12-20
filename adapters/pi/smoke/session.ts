@@ -8,6 +8,7 @@ import {
 } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { fileURLToPath } from "node:url"
 
 import type { AgentEvent, AgentRuntime } from "@workbench/agent-runtime"
 import type { ProcessRunner } from "@workbench/sandbox"
@@ -44,6 +45,7 @@ export async function smoke(runner: ProcessRunner, capture = false) {
       TMPDIR: root,
       PATH: process.env.PATH,
     },
+    extensions: [fileURLToPath(new URL("./asking.ts", import.meta.url))],
     localModel: {
       baseUrl: model.baseUrl,
       model: "fake",
@@ -155,6 +157,28 @@ export async function smoke(runner: ProcessRunner, capture = false) {
     )
     await runtime.stop(busy.id)
     assert.equal((await stopped.settled).at(-1)?.type, "run_settled")
+
+    scenario = "ask"
+    const asking = await runtime.open(directory)
+    model.next({
+      tool: "ask",
+      args: { title: "Run rm -rf dist?", options: ["Allow once", "Block"] },
+    })
+    model.next({ text: "Cleared it." })
+    const answered = untilSettled(asking.id)
+    await runtime.prompt(asking.id, "Clean the build output")
+    await until(() =>
+      answered.events.some((event) => event.type === "question_asked")
+    )
+    const question = answered.events.find(
+      (event) => event.type === "question_asked"
+    )!.question
+    assert.equal(question.kind, "choose")
+    assert.deepEqual(question.choices, ["Allow once", "Block"])
+    await runtime.answer(asking.id, question.id, "Allow once")
+    assert.equal(textOf(await answered.settled), "Cleared it.")
+    const told = JSON.stringify(model.requests.at(-1)!.messages)
+    assert.ok(told.includes("Allow once"), told)
 
     scenario = "steer"
     const steer = await runtime.open(directory)
@@ -280,9 +304,9 @@ export async function smoke(runner: ProcessRunner, capture = false) {
     )
     assert.deepEqual(runtime.pids, pids)
     assert.deepEqual(idleEvents, [])
-    assert.equal(model.requests.length, 10)
-    assert.equal(pids.length, 7)
-    assert.equal(children.size, 12)
+    assert.equal(model.requests.length, 12)
+    assert.equal(pids.length, 8)
+    assert.equal(children.size, 13)
 
     // The Host restarts: a new runtime resumes a Session pi wrote, and its
     // Agent remembers it (adr/0010).
@@ -330,7 +354,7 @@ export async function smoke(runner: ProcessRunner, capture = false) {
     }
   }
   console.log(
-    "Real pi: open, reply, tool, stop, steer, take back steers, choose a model, usage, API-key sign-in, refresh, resume and clean shutdown passed"
+    "Real pi: open, reply, tool, stop, a Question, steer, take back steers, choose a model, usage, API-key sign-in, refresh, resume and clean shutdown passed"
   )
 }
 

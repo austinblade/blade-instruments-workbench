@@ -10,4 +10,10 @@ export {
   type Sessions,
   type SessionsOptions,
 } from "./sessions.ts"
-export type { Agents, DefaultModelStore, SessionStore } from "./ports/index.ts"
+export { AlreadyAnswered } from "./questions.ts"
+export type {
+  Agents,
+  Clock,
+  DefaultModelStore,
+  SessionStore,
+} from "./ports/index.ts"

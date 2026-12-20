@@ -1,6 +1,15 @@
 import { FakeAccounts, type FakeAccountsOptions } from "./fake-accounts.ts"
 import { FakeModels, type FakeModel } from "./fake-models.ts"
 import type {
+  Answered,
+  Ask,
+  ModelRequest,
+  Pause,
+  Received,
+  ReplyPart,
+  Script,
+} from "./fake-script.ts"
+import type {
   AgentEvent,
   AgentRuntime,
   Capabilities,
@@ -24,6 +33,12 @@ import type {
  * A steer waits until the Agent's next step: before the next part of its
  * reply, or before it settles. `received` is everything it read.
  *
+ *   fake.willReply([{ ask: { title: "Run it?", kind: "yes_no" } }, "Ran."])
+ *
+ * asks a Question and waits for its answer, or for its time limit, before
+ * the rest; `then` makes the rest from the answer. `answers` is what every
+ * Question was answered with.
+ *
  * Each step of a Run is a model request, on whatever the Session runs on
  * at that moment: `requests` lists them. `offers` scripts a provider's
  * Models (fake-models.ts), and `reportUsage` what a Session has used.
@@ -38,32 +53,6 @@ import type {
  * has to restart to see a new Credential does.
  */
 
-/** One piece of a reply: a Message's text, or a Tool Call. */
-export type ReplyPart =
-  string | { tool: string; target: string; output?: string; failed?: boolean }
-
-/**
- * Where the Agent waits for `letReply()`: before it writes anything, between
- * each part of its reply, or nowhere.
- */
-export type Pause = "none" | "before" | "between"
-
-export type FakeRuntimeOptions = FakeAccountsOptions & {
-  /** The reply to a Prompt nothing was scripted for. */
-  reply?: (prompt: string) => ReplyPart[]
-  /** Milliseconds between the words of a Message, so it visibly streams. */
-  wordDelay?: number
-}
-
-type Script = { parts: ReplyPart[]; pause: Pause }
-
-/** What a Session's Agent read: a Prompt that started a Run, or a steer. */
-export type Received = {
-  sessionId: string
-  text: string
-  as: "prompt" | "steer"
-}
-
 type Run = {
   stopped: boolean
   release?: () => void
@@ -71,10 +60,9 @@ type Run = {
   rest: ReplyPart[]
   /** Steers it hasn't read yet. */
   steers: string[]
+  /** The Question it waits on, and how to give it its answer. */
+  asking?: { id: string; answer(answer: string | undefined): void }
 }
-
-/** A model request a Session's Agent made, and what it ran on. */
-export type ModelRequest = { sessionId: string; model: ModelChoice | null }
 
 type Kept = RuntimeSession & {
   model: ModelChoice | null
@@ -82,6 +70,22 @@ type Kept = RuntimeSession & {
   run?: Run
   /** The Model Providers its Agent can use, as of when it last took them up. */
   usable: string[]
+}
+
+export type {
+  Answered,
+  Ask,
+  ModelRequest,
+  Pause,
+  Received,
+  ReplyPart,
+} from "./fake-script.ts"
+
+export type FakeRuntimeOptions = FakeAccountsOptions & {
+  /** The reply to a Prompt nothing was scripted for. */
+  reply?: (prompt: string) => ReplyPart[]
+  /** Milliseconds between the words of a Message, so it visibly streams. */
+  wordDelay?: number
 }
 
 const DEFAULT_REPLY = () => ["Done."]
@@ -92,6 +96,8 @@ export class FakeRuntime implements AgentRuntime {
   readonly received: Received[] = []
   /** Every model request every Session's Agent made, in order. */
   readonly requests: ModelRequest[] = []
+  /** Every Question's answer, in the order they were given. */
+  readonly answers: Answered[] = []
   /** Every Session it resumed, as `resume` was asked. */
   readonly resumed: { sessionId: string; directory: string }[] = []
   /** Whether it can resume a Session it doesn't have open. */
@@ -226,7 +232,13 @@ export class FakeRuntime implements AgentRuntime {
     session.run.stopped = true
     session.run.steers.length = 0
     session.run.release?.()
+    session.run.asking?.answer(undefined)
     this.settle(session)
+  }
+
+  async answer(sessionId: string, questionId: string, answer?: string) {
+    const asking = this.find(sessionId).run?.asking
+    if (asking?.id === questionId) asking.answer(answer)
   }
 
   events(
@@ -284,6 +296,7 @@ export class FakeRuntime implements AgentRuntime {
       if (part === undefined) break
       if (typeof part === "string")
         await this.write(session, `m${++messages}`, part)
+      else if ("ask" in part) await this.ask(session, run, part)
       else await this.useTool(session, `t${++tools}`, part)
       if (run.stopped) return
     }
@@ -310,7 +323,7 @@ export class FakeRuntime implements AgentRuntime {
   private async useTool(
     session: Kept,
     toolCallId: string,
-    part: Exclude<ReplyPart, string>
+    part: Extract<ReplyPart, { tool: string }>
   ) {
     const id = `${session.id}-${this.instance}-${toolCallId}-${++this.ids}`
     this.emit(session, {
@@ -326,6 +339,30 @@ export class FakeRuntime implements AgentRuntime {
       output: part.output,
       failed: part.failed ?? false,
     })
+  }
+
+  /** Ask, and wait for an answer or the time limit; then go on. */
+  private async ask(
+    session: Kept,
+    run: Run,
+    { ask, then }: Extract<ReplyPart, { ask: Ask }>
+  ) {
+    const id = `${session.id}-${this.instance}-q${++this.ids}`
+    const answer = await new Promise<string | undefined>((answered) => {
+      const timer =
+        ask.timeLimit && setTimeout(() => answered(undefined), ask.timeLimit)
+      run.asking = {
+        id,
+        answer: (answer) => {
+          if (timer) clearTimeout(timer)
+          answered(answer)
+        },
+      }
+      this.emit(session, { type: "question_asked", question: { ...ask, id } })
+    })
+    run.asking = undefined
+    this.answers.push({ sessionId: session.id, title: ask.title, answer })
+    if (then && !run.stopped) run.rest.unshift(...then(answer))
   }
 
   private settle(session: Kept) {

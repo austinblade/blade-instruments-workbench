@@ -66,8 +66,11 @@ What driver does every day, as core Features, in this order; then the
 Extension API with one Extension. Each is a Feature: design, Rules, red,
 green.
 
-1. **Answer a Question:** the Agent's select, confirm, input and editor
-   dialogs (Feature agreed).
+1. **Built:** Answer a Question: the Agent's select, confirm, input and
+   editor dialogs, above the Composer; any Client answers and the first
+   wins; time limits kept by the Host. The smoke has the pinned pi ask one
+   through a test extension. Nothing the workbench loads into pi asks yet:
+   Questions come with its Extensions.
 2. **The Rail:** Sessions by Project, newest first; Status (working, needs
    you, finished and unread); search; stop, rename, archive and delete.
 3. **Attention:** notifications and the dock badge when a Session needs

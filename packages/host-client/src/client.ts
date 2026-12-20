@@ -139,6 +139,21 @@ export class HostClient {
     return (await this.request({ type: "stop_run", sessionId })).returned
   }
 
+  /** Answer the Question a Session's Agent waits on. The first answer wins. */
+  async answerQuestion(sessionId: string, questionId: string, answer: string) {
+    await this.request({
+      type: "answer_question",
+      sessionId,
+      questionId,
+      answer,
+    })
+  }
+
+  /** Close the Question a Session's Agent waits on, giving it no answer. */
+  async dismissQuestion(sessionId: string, questionId: string) {
+    await this.request({ type: "dismiss_question", sessionId, questionId })
+  }
+
   async listSessions() {
     return (await this.request({ type: "list_sessions" })).sessions
   }

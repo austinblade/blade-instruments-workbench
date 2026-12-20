@@ -100,10 +100,19 @@ const ACCOUNT_COMMANDS = new Set<Command["type"]>([
   "sign_out",
 ])
 
+/** What a person does within a Session's Run. */
+const RUN_COMMANDS = new Set<Command["type"]>([
+  "prompt",
+  "remove_prompt",
+  "stop_run",
+  "answer_question",
+  "dismiss_question",
+])
+
 function run(command: Command, context: Context) {
-  return ACCOUNT_COMMANDS.has(command.type)
-    ? runAccounts(command, context)
-    : runSessions(command, context)
+  if (ACCOUNT_COMMANDS.has(command.type)) return runAccounts(command, context)
+  if (RUN_COMMANDS.has(command.type)) return runRun(command, context)
+  return runSessions(command, context)
 }
 
 async function runAccounts(command: Command, context: Context) {
@@ -130,6 +139,29 @@ async function runAccounts(command: Command, context: Context) {
   }
 }
 
+async function runRun(command: Command, { sessions }: Context) {
+  switch (command.type) {
+    case "prompt":
+      await sessions.prompt(command.sessionId, command.text, command.waiting)
+      return {}
+    case "remove_prompt":
+      await sessions.removePrompt(command.sessionId, command.promptId)
+      return {}
+    case "stop_run":
+      return { returned: await sessions.stopRun(command.sessionId) }
+    case "answer_question":
+      await sessions.answerQuestion(
+        command.sessionId,
+        command.questionId,
+        command.answer
+      )
+      return {}
+    case "dismiss_question":
+      await sessions.dismissQuestion(command.sessionId, command.questionId)
+      return {}
+  }
+}
+
 async function runSessions(command: Command, context: Context) {
   const { sessions, send, attached } = context
   switch (command.type) {
@@ -146,14 +178,6 @@ async function runSessions(command: Command, context: Context) {
     case "save_default_model":
       sessions.saveDefaultModel(command.model)
       return {}
-    case "prompt":
-      await sessions.prompt(command.sessionId, command.text, command.waiting)
-      return {}
-    case "remove_prompt":
-      await sessions.removePrompt(command.sessionId, command.promptId)
-      return {}
-    case "stop_run":
-      return { returned: await sessions.stopRun(command.sessionId) }
     case "list_sessions":
       return { sessions: sessions.list() }
     case "attach": {

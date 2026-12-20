@@ -1,5 +1,5 @@
 import type { AgentRuntime } from "@workbench/agent-runtime"
-import { FakeRuntime } from "@workbench/agent-runtime/fake"
+import { FakeRuntime, type ReplyPart } from "@workbench/agent-runtime/fake"
 
 export type HostRuntime = AgentRuntime & { close?(): Promise<unknown> }
 
@@ -21,18 +21,31 @@ export async function runtimeFrom(
       return createPiRuntime({ stateDir, runner: createProcessRunner() })
     }
     case "fake":
-      return new FakeRuntime({
-        wordDelay: 40,
-        reply: () => [
-          "This Host runs on the Fake Runtime, so this is a canned reply: no Agent read your Prompt.",
-          {
-            tool: "read",
-            target: "README.md",
-            output: "# The project's README",
-          },
-        ],
-      })
+      return new FakeRuntime({ wordDelay: 40, reply: cannedReply })
     default:
       throw new Error("WORKBENCH_RUNTIME must be 'fake' or 'pi'")
   }
+}
+
+/**
+ * The Fake Runtime's reply to any Prompt; one that starts "ask" asks a
+ * Question first, so a person can try answering one.
+ */
+function cannedReply(prompt: string): ReplyPart[] {
+  const canned: ReplyPart[] = [
+    "This Host runs on the Fake Runtime, so this is a canned reply: no Agent read your Prompt.",
+    { tool: "read", target: "README.md", output: "# The project's README" },
+  ]
+  if (!/^ask\b/i.test(prompt)) return canned
+  return [
+    {
+      ask: {
+        title: "Run rm -rf dist?",
+        kind: "choose",
+        choices: ["Allow once", "Always allow in this Project", "Block"],
+        timeLimit: 60_000,
+      },
+      then: (answer) => [`You answered: ${answer ?? "nothing"}.`],
+    },
+  ]
 }

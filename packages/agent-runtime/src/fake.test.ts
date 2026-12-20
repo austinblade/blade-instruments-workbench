@@ -14,6 +14,13 @@ agentRuntimeContract("the Fake Runtime", async () => {
     willReply: (text) => runtime.willReply([text]),
     willKeepWorking: () => runtime.willReply(["Done."], { pause: "before" }),
     finishTurn: (text) => runtime.letReply([text]),
+    willAsk: (title, choices) =>
+      runtime.willReply([
+        {
+          ask: { title, kind: "choose", choices },
+          then: (answer) => [answer ?? "No answer"],
+        },
+      ]),
     provider: "anthropic",
     apiKey: "sk-ant-contract",
     async restarted() {

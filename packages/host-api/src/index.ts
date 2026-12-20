@@ -16,7 +16,17 @@ export {
   clampThinking,
   sameModel,
 } from "./models.ts"
-export { Event, LoggedEvent, Position, SessionId, Waiting } from "./events.ts"
+export {
+  Event,
+  LoggedEvent,
+  NO,
+  Position,
+  Question,
+  SessionId,
+  Unanswered,
+  Waiting,
+  YES,
+} from "./events.ts"
 export {
   Conversation,
   ConversationItem,

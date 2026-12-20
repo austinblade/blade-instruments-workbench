@@ -101,6 +101,37 @@ export class FakeHost implements HostEndpoint {
     return id
   }
 
+  /**
+   * A Session whose Agent, working on a Prompt, asks `title`: to choose
+   * one of `choices`.
+   */
+  askingSession(path: string, title: string, choices: string[]) {
+    const id = this.openSession(path)
+    this.willReply(["Done."], "before")
+    this.prompt(id, "Clean the build output")
+    this.record(id, {
+      type: "question_asked",
+      question: {
+        id: `question-${++this.ids}`,
+        title,
+        kind: "choose",
+        choices,
+      },
+    })
+    return id
+  }
+
+  /** Answer the Question a Session's Agent waits on, as any Client may. */
+  answer(sessionId: string, answer?: string) {
+    const question = this.find(sessionId).conversation.question
+    if (!question) throw new Error("That Question was already answered.")
+    this.record(sessionId, {
+      type: "question_answered",
+      questionId: question.id,
+      ...(answer === undefined ? { unanswered: "dismissed" } : { answer }),
+    })
+  }
+
   /** The Agent's reply to the next Prompt, part by part. */
   willReply(parts: string[], pause: Script["pause"] = "none") {
     this.scripts.push({ parts, pause })
@@ -182,6 +213,21 @@ export class FakeHost implements HostEndpoint {
         following.delete(command.sessionId)
         return {}
       default:
+        return this.runQuestions(command, send)
+    }
+  }
+
+  private runQuestions(command: Command, send: (m: HostMessage) => void) {
+    switch (command.type) {
+      case "answer_question":
+      case "dismiss_question":
+        this.answerOnly(command.sessionId, command.questionId)
+        this.answer(
+          command.sessionId,
+          "answer" in command ? command.answer : undefined
+        )
+        return {}
+      default:
         return this.runAccounts(command, send)
     }
   }
@@ -204,6 +250,13 @@ export class FakeHost implements HostEndpoint {
         this.accounts.signOut(command.provider)
         return {}
     }
+  }
+
+  /** Refuse an answer to any Question but the one waiting. */
+  private answerOnly(sessionId: string, questionId: string) {
+    const question = this.find(sessionId).conversation.question
+    if (question?.id !== questionId)
+      throw new Error("That Question was already answered.")
   }
 
   private catchUp(sessionId: string): CatchUp {

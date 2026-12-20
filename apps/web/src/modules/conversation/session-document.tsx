@@ -1,6 +1,7 @@
 import { useConversation } from "@/modules/connection"
 
 import { Composer } from "./composer"
+import { QuestionCard } from "./question"
 import { Transcript } from "./transcript"
 import { UsageReadout } from "./usage-readout"
 import { WaitingPrompts } from "./waiting-prompts"
@@ -23,6 +24,10 @@ export function SessionDocument({ sessionId }: { sessionId: string }) {
         <div className="flex-1" />
       )}
       <div className="mx-auto w-full max-w-column shrink-0 px-6 pb-6">
+        <QuestionCard
+          sessionId={sessionId}
+          question={conversation?.question ?? null}
+        />
         <WaitingPrompts
           sessionId={sessionId}
           waiting={conversation?.waiting ?? []}

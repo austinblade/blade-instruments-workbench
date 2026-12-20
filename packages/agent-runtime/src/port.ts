@@ -20,6 +20,7 @@ export type AgentEvent = Exclude<
       | "prompted"
       | "prompt_waiting"
       | "prompt_removed"
+      | "question_answered"
       | "model_chosen"
   }
 >
@@ -145,6 +146,13 @@ export interface AgentRuntime {
    * hadn't read is read.
    */
   stop(sessionId: string): Promise<void>
+  /**
+   * Answer the Question a Session's Agent asked with a `question_asked`
+   * Event; with no `answer`, the Agent goes on without one. An Agent gives
+   * up on its own once a Question's time limit runs out, and ignores an
+   * answer to a Question it no longer waits on.
+   */
+  answer(sessionId: string, questionId: string, answer?: string): Promise<void>
   /** Follow a Session's Events from now on. */
   events(sessionId: string, listener: (event: AgentEvent) => void): Unsubscribe
   /**

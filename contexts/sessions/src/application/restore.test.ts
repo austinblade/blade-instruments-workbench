@@ -26,7 +26,9 @@ function memoryStore(): SessionStore {
 /** A Host: the sessions context on a new Fake Runtime, over `store`. */
 function host(store: SessionStore, epoch: string) {
   const agents = new FakeRuntime({ signedIn: ["anthropic"] })
-  return { agents, sessions: createSessions({ agents, store, epoch }) }
+  // A clock where no time passes.
+  const clock = { now: () => 0, after: () => () => {} }
+  return { agents, sessions: createSessions({ agents, clock, store, epoch }) }
 }
 
 const conversationOf = (

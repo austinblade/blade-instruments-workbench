@@ -33,7 +33,9 @@ export const sessionSteps: Steps = (step) => {
   step(
     "the Rail lists {string} under {string}",
     async (name: string, project: string) => {
-      await poll(() => world().workbench.sessionsUnder(project)).toContain(name)
+      await poll(() => world().workbench.rail.sessionsUnder(project)).toContain(
+        name
+      )
     }
   )
 

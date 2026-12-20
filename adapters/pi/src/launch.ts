@@ -134,12 +134,14 @@ export function environment(
 
 /**
  * The arguments after Node's own: the entry, then pi's flags; with
- * `sessionId`, the Session pi resumes in its working folder (adr/0010).
+ * `sessionId`, the Session pi resumes in its working folder (adr/0010);
+ * the adapter's own pi extension, and `extensions` after it.
  */
 export function piArgs(
   entry: string,
   localModel?: LocalModel,
-  sessionId?: string
+  sessionId?: string,
+  extensions: readonly string[] = []
 ) {
   return [
     entry,
@@ -147,6 +149,7 @@ export function piArgs(
     ...(sessionId ? ["--session-id", sessionId] : []),
     "-e",
     fileURLToPath(new URL("./model-refresh.ts", import.meta.url)),
+    ...extensions.flatMap((path) => ["-e", path]),
     ...(localModel ? ["--model", `${LOCAL_PROVIDER}/${localModel.model}`] : []),
   ]
 }

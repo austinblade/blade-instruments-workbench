@@ -1,0 +1,81 @@
+import { expect } from "vitest"
+
+import type { Steps } from "../features"
+import { world } from "../world"
+
+/*
+ * Steps for answering a Question, at the `@web` Seam: the Question card
+ * above the Composer as a person reads and answers it, over a Host whose
+ * Agent asks and waits.
+ */
+
+const poll = <T>(read: () => T) => expect.poll(read, { timeout: 3000 })
+
+/** What the Composer's send button says it does. */
+const composerSends = () =>
+  document
+    .querySelector("[data-document=session] button[type=submit]")
+    ?.textContent?.trim()
+
+export const questionSteps: Steps = (step) => {
+  // ---- Given ---------------------------------------------------------------
+
+  step(
+    "a Session in {string} whose Agent asks {string} with the choices {string} and {string}",
+    async (path: string, title: string, a: string, b: string) => {
+      const w = world()
+      w.sessionId = w.host.askingSession(path, title, [a, b])
+      await w.workbench.start(w.client)
+      // The Rail lists its Project, folded, as a Workbench just opened does.
+      await poll(() => w.workbench.rail.projects.length).toBe(1)
+    }
+  )
+
+  step("I have that Session open", async () => {
+    const w = world()
+    await w.workbench.rail.open(w.sessionId!)
+    await poll(() => w.workbench.status).toBe("blocked")
+    await poll(() => w.workbench.question.title).toBeDefined()
+  })
+
+  // ---- When ----------------------------------------------------------------
+
+  step("another Client answers {string}", (answer: string) => {
+    const w = world()
+    w.host.answer(w.sessionId!, answer)
+  })
+
+  step("I choose {string}", async (choice: string) => {
+    await world().workbench.question.choose(choice)
+  })
+
+  // ---- Then ----------------------------------------------------------------
+
+  step(
+    "the Document shows the Question {string} above the Composer",
+    async (title: string) => {
+      const { question } = world().workbench
+      await poll(() => question.title).toBe(title)
+      expect(question.aboveComposer).toBe(true)
+    }
+  )
+
+  step("the Composer can steer the Agent", async () => {
+    await poll(composerSends).toMatch(/^Steer/)
+  })
+
+  step("the Document no longer shows the Question", async () => {
+    await poll(() => world().workbench.question.title).toBeUndefined()
+  })
+
+  step(
+    "the Transcript shows {string} answered {string}",
+    async (title: string, answer: string) => {
+      const asked = () =>
+        [...document.querySelectorAll("[data-item=question]")].map((item) =>
+          item.textContent?.trim()
+        )
+      await poll(asked).toContainEqual(`Asked${title}→${answer}`)
+    }
+  )
+}

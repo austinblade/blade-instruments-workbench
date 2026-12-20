@@ -72,6 +72,49 @@ const RunSettled = z.object({
   interrupted: z.boolean().optional(),
 })
 
+/**
+ * A Question (contexts/sessions): the Agent asks the person something and
+ * waits. It asks them to choose one of `choices`, to say yes or no to
+ * `title` (with `detail`), or to write text, on one line or `long`er.
+ */
+export const Question = z.object({
+  id: z.string().min(1),
+  title: z.string(),
+  kind: z.enum(["choose", "yes_no", "text"]),
+  choices: z.array(z.string()).optional(),
+  detail: z.string().optional(),
+  placeholder: z.string().optional(),
+  prefill: z.string().optional(),
+  long: z.boolean().optional(),
+  /** Milliseconds it waits, if it has a time limit. */
+  timeLimit: z.number().int().positive().optional(),
+  /** When the time limit runs out, in ms since the epoch: the Host's clock. */
+  answersBy: z.number().optional(),
+})
+export type Question = z.infer<typeof Question>
+/** A yes or no Question's answers. */
+export const YES = "Yes"
+export const NO = "No"
+
+/** The Agent asked a Question, and waits for its answer. */
+const QuestionAsked = z.object({
+  type: z.literal("question_asked"),
+  question: Question,
+})
+/**
+ * Why a Question closed with no answer: a person dismissed it, its time
+ * limit ran out, or its Run ended first.
+ */
+export const Unanswered = z.enum(["dismissed", "timed_out", "ended"])
+export type Unanswered = z.infer<typeof Unanswered>
+/** A Question closed: with the first `answer` given, or `unanswered`. */
+const QuestionAnswered = z.object({
+  type: z.literal("question_answered"),
+  questionId: z.string(),
+  answer: z.string().optional(),
+  unanswered: Unanswered.optional(),
+})
+
 /** The Session runs on `model` from its Agent's next model request. */
 const ModelChosen = z.object({
   type: z.literal("model_chosen"),
@@ -91,6 +134,8 @@ export const Event = z.discriminatedUnion("type", [
   ToolCallStarted,
   ToolCallEnded,
   RunSettled,
+  QuestionAsked,
+  QuestionAnswered,
   ModelChosen,
   UsageReported,
 ])
