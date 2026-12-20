@@ -10,12 +10,14 @@ import type {
 } from "@workbench/host-api"
 
 import { Session } from "../domain/index.ts"
-import type { Agents, DefaultModelStore } from "./ports/index.ts"
+import type { Agents, DefaultModelStore, SessionStore } from "./ports/index.ts"
 
 export type SessionsOptions = {
   agents: Agents
   /** The Default Model; none is kept if absent. */
   defaults?: DefaultModelStore
+  /** Where Sessions are kept between Hosts; for this Host only if absent. */
+  store?: SessionStore
   /** This run of the Host: every Sequence it numbers is within it. */
   epoch: string
   /** How many of each Session's latest Events are kept for replay. */
@@ -34,6 +36,15 @@ export type Attachment = {
 export class UnknownSession extends Error {
   constructor(id: string) {
     super(`There is no Session ${id} on this Host`)
+  }
+}
+
+export class CannotResume extends Error {
+  constructor(cause: unknown) {
+    super(
+      `This Session's Agent can't be resumed: ${(cause as Error).message ?? cause}`,
+      { cause }
+    )
   }
 }
 
@@ -57,15 +68,25 @@ const LISTED = new Set<Event["type"]>([
  * The sessions context's use cases: open a Session, prompt it, attach to it
  * from a Position and detach, and list them all. A Session runs whether or
  * not anyone follows it: its Agent's Events are recorded either way.
+ *
+ * Every Event is kept in the Session Store, and a new Host starts with the
+ * Sessions kept there, each asleep: its Agent resumes when it is next used
+ * (adr/0010).
  */
 export function createSessions({
   agents,
   defaults = memoryDefaults(),
+  store = forgetful(),
   epoch,
   replayWindow = 1000,
 }: SessionsOptions) {
   const sessions = new Map<string, Session>()
   const runs = new Map<string, Run>()
+  /** Sessions whose Agent hasn't resumed yet, and those resuming now. */
+  const asleep = new Set<string>()
+  const waking = new Map<string, Promise<void>>()
+  /** Whether the Host has closed: what its Agents say then isn't kept. */
+  let closed = false
   let prompts = 0
   const followers = new Map<string, Set<Follower>>()
   const watchers = new Set<(sessions: SessionSummary[]) => void>()
@@ -77,13 +98,57 @@ export function createSessions({
     return session
   }
   const record = (session: Session, event: Event) => {
+    store.append(session.id, event)
     const logged = session.record(event)
     for (const follow of followers.get(session.id) ?? []) follow(logged)
     if (LISTED.has(event.type)) for (const watch of watchers) watch(list())
   }
 
+  /** A Session joins this Host, empty or folded from its kept Events. */
+  const add = (id: string, project: string, events: Event[] = []) => {
+    const session = new Session(id, project, epoch, replayWindow)
+    for (const event of events) session.record(event)
+    sessions.set(id, session)
+    followers.set(id, new Set())
+    runs.set(id, { going: false, stopping: false })
+    return session
+  }
+
+  /** Hear a Session's Agent from now on. */
+  const listen = (session: Session) =>
+    agents.events(session.id, (event) => hear(session, event))
+
+  /** Its Agent, resumed if it is asleep, on what the Session runs on. */
+  const awake = (session: Session) => {
+    if (!asleep.has(session.id)) return
+    let resuming = waking.get(session.id)
+    if (!resuming) {
+      resuming = (async () => {
+        try {
+          const model = session.model ?? undefined
+          const resumed = await agents.resume(
+            session.id,
+            session.project,
+            model
+          )
+          listen(session)
+          asleep.delete(session.id)
+          if (resumed.model && !sameChoice(resumed.model, session.model))
+            record(session, { type: "model_chosen", model: resumed.model })
+        } catch (error) {
+          throw new CannotResume(error)
+        } finally {
+          waking.delete(session.id)
+        }
+      })()
+      waking.set(session.id, resuming)
+    }
+    return resuming
+  }
+
   /** A Run starts on `text`: the Waiting Prompt `promptId`, if it was one. */
   const start = async (session: Session, text: string, promptId?: string) => {
+    await awake(session)
     const run = runs.get(session.id)!
     run.going = true
     record(session, { type: "prompted", text, promptId })
@@ -97,6 +162,7 @@ export function createSessions({
 
   /** What the Agent did. Once a Run settles, the next waiting starts. */
   const hear = (session: Session, event: Event) => {
+    if (closed) return
     if (event.type !== "run_settled") return record(session, event)
     const run = runs.get(session.id)!
     record(
@@ -129,6 +195,17 @@ export function createSessions({
     }
   }
 
+  // The Sessions kept by an earlier Host, asleep. A Run it stopped in is
+  // over: it ends Interrupted, and what waited for it still waits.
+  for (const { id, events } of store.load()) {
+    const opened = events[0]
+    if (opened?.type !== "opened") continue
+    const session = add(id, opened.project, events)
+    asleep.add(id)
+    if (session.status === "working")
+      record(session, { type: "run_settled", interrupted: true })
+  }
+
   return {
     /**
      * Open a Session whose Agent works in `project`, an absolute path, on
@@ -138,14 +215,11 @@ export function createSessions({
       const opened = model
         ? await agents.open(project, model)
         : await openOnDefault(project)
-      const session = new Session(opened.id, project, epoch, replayWindow)
-      sessions.set(session.id, session)
-      followers.set(session.id, new Set())
-      runs.set(session.id, { going: false, stopping: false })
-      session.record({ type: "opened", project })
+      const session = add(opened.id, project)
+      record(session, { type: "opened", project })
       if (opened.model)
-        session.record({ type: "model_chosen", model: opened.model })
-      agents.events(session.id, (event) => hear(session, event))
+        record(session, { type: "model_chosen", model: opened.model })
+      listen(session)
       for (const watch of watchers) watch(list())
       return session.summary()
     },
@@ -175,6 +249,7 @@ export function createSessions({
      */
     async chooseModel(id: string, model: ModelChoice) {
       const session = find(id)
+      await awake(session)
       const chosen = await agents.choose(id, model)
       record(session, { type: "model_chosen", model: chosen })
       return chosen
@@ -244,6 +319,15 @@ export function createSessions({
 
     list,
 
+    /**
+     * The Host is closing. Nothing its Agents say from now on is kept, so
+     * closing the Agent Runtime doesn't settle a Run that a new Host will
+     * find cut off, nor start what waited for it.
+     */
+    close() {
+      closed = true
+    },
+
     /** Hear the list again whenever a Session opens or its listing changes. */
     watch(listener: (sessions: SessionSummary[]) => void) {
       watchers.add(listener)
@@ -253,6 +337,17 @@ export function createSessions({
 }
 
 export type Sessions = ReturnType<typeof createSessions>
+
+/** A Session Store that keeps nothing past this Host. */
+function forgetful(): SessionStore {
+  return { load: () => [], append: () => {} }
+}
+
+const sameChoice = (a: ModelChoice, b: ModelChoice | null) =>
+  !!b &&
+  a.providerId === b.providerId &&
+  a.modelId === b.modelId &&
+  a.thinking === b.thinking
 
 /** A Default Model kept for this run of the Host only. */
 function memoryDefaults(): DefaultModelStore {

@@ -20,6 +20,16 @@ export const steeringSteps: Steps = (step) => {
     await poll(() => w.workbench.status).toBe("working")
   })
 
+  step("a Session whose Run the Host's restart interrupted", () => {
+    const w = world()
+    w.sessionId = w.host.interruptedSession("~/dev/tally")
+  })
+
+  step("I open the Session", async () => {
+    const w = world()
+    await w.workbench.start(w.client, `/sessions/${w.sessionId}`)
+  })
+
   step("I write {string} in the Composer", async (text: string) => {
     await world().workbench.write(text)
   })

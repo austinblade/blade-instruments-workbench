@@ -92,6 +92,15 @@ export class FakeHost implements HostEndpoint {
     this.prompt(sessionId, "Add a --json flag")
   }
 
+  /** A Session whose Run a restart of the Host cut off (adr/0010). */
+  interruptedSession(path: string) {
+    const id = this.openSession(path)
+    this.record(id, { type: "prompted", text: "Add a --json flag" })
+    this.record(id, { type: "run_started" })
+    this.record(id, { type: "run_settled", interrupted: true })
+    return id
+  }
+
   /** The Agent's reply to the next Prompt, part by part. */
   willReply(parts: string[], pause: Script["pause"] = "none") {
     this.scripts.push({ parts, pause })

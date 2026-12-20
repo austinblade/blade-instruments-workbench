@@ -16,7 +16,8 @@ import { startHost } from "./src/start.ts"
  * The end-to-end check: the built Workbench, served by a real Host whose
  * Agents are the pinned pi on a local fake model, used through Chromium as
  * a person does. It signs in, opens a Session, prompts, steers, queues and
- * stops. Like the smoke, it stays on this machine: a synthetic HOME, a
+ * stops; then restarts the Host, and checks the window gets the Session
+ * back and its Agent remembers it (adr/0010). Like the smoke, it stays on this machine: a synthetic HOME, a
  * synthetic API key, and every pi child guarded off the network.
  *
  *   pnpm e2e                          build the Workbench, then check
@@ -38,29 +39,35 @@ mkdirSync(project, { recursive: true })
 
 const model = await startFakeModel()
 const { runner, children } = guarded(createProcessRunner(), guardLog)
-const runtime = createPiRuntime({
-  stateDir,
-  runner,
-  localModel: {
-    baseUrl: model.baseUrl,
-    model: "fake",
-    thinkingModel: "fake-thinking",
-  },
-  environment: {
-    HOME: home,
-    USERPROFILE: home,
-    TMPDIR: root,
-    PATH: process.env.PATH,
-  },
-})
-const host = await startHost({
-  stateDir,
-  home,
-  runtime,
-  closeRuntime: () => runtime.close(),
-  webDir: WEB,
-  version: "e2e",
-})
+/** A Host on the State Dir, its Agents the pinned pi; on `port` if given. */
+async function startPiHost(port?: number) {
+  const runtime = createPiRuntime({
+    stateDir,
+    runner,
+    localModel: {
+      baseUrl: model.baseUrl,
+      model: "fake",
+      thinkingModel: "fake-thinking",
+    },
+    environment: {
+      HOME: home,
+      USERPROFILE: home,
+      TMPDIR: root,
+      PATH: process.env.PATH,
+    },
+  })
+  return startHost({
+    stateDir,
+    home,
+    runtime,
+    closeRuntime: () => runtime.close(),
+    webDir: WEB,
+    port,
+    version: "e2e",
+  })
+}
+
+let host = await startPiHost()
 const browser = await chromium.launch()
 
 try {
@@ -160,6 +167,41 @@ try {
   assert.ok(
     JSON.stringify(model.requests[1]?.messages).includes("Call it --format")
   )
+
+  // The Host restarts on the same port while the Agent works, as a code
+  // change makes it. The window gets the Session back, its Run cut off,
+  // and pi resumes it remembering it all.
+  model.next({ stall: true })
+  await prompt(page, "Keep going")
+  await working(page, "Working")
+  await host.close()
+  host = await startPiHost(Number(new URL(host.origin).port))
+  await settled(page)
+  await page
+    .locator("[aria-label=Conversation] > li")
+    .last()
+    .getByText("Interrupted")
+    .waitFor()
+  await page.getByRole("link", { name: /Add a --json flag/ }).waitFor()
+  await page
+    .locator("[data-model-picker='workbench-local/fake-thinking']")
+    .waitFor()
+  model.next({ text: "You asked for a --json flag." })
+  await prompt(page, "What did I ask for?")
+  await page.getByText("You asked for a --json flag.").waitFor()
+  await settled(page)
+  await shot(page, "5-resumed")
+  // The reply is a Message of its own, not more of an earlier one.
+  assert.equal(
+    await page.locator("[data-item=message]").first().textContent(),
+    "Working"
+  )
+  const resumed = model.requests.at(-1)!
+  assert.equal(model.requests.length, 5)
+  assert.equal(resumed.model, "fake-thinking")
+  assert.ok(JSON.stringify(resumed.messages).includes("Add a --json flag"))
+  assert.ok(JSON.stringify(resumed.messages).includes("Call it --format"))
+  assert.ok(JSON.stringify(resumed.messages).includes("Keep going"))
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()
@@ -172,7 +214,7 @@ try {
   }
 }
 console.log(
-  "End to end on real pi: sign in, open, choose a model, prompt, steer, queue and stop passed"
+  "End to end on real pi: sign in, open, choose a model, prompt, steer, queue, stop, restart the Host and resume passed"
 )
 
 async function prompt(page: Page, text: string) {

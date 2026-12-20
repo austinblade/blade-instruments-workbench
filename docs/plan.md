@@ -51,6 +51,10 @@ The spikes are throwaway: port what they learned, not their code.
   Composer, Save as default, and the usage readout, on the Fake Runtime and
   on pi (the smoke checks a Model chosen mid-Run is used from the next
   request; `pnpm e2e` chooses one through the Workbench).
+- **Built:** Keep Sessions across Host restarts (adr/0010): Event Logs in
+  the State Dir, Sessions restored asleep, pi resumed with its memory,
+  and a Run cut off by a restart ends Interrupted (the smoke and
+  `pnpm e2e` restart on the pinned pi).
 - The Rail (Sessions by Project, Status), Questions.
 - Continuous sessions: close the window and reopen it, and the Session
   catches up. (The Host already survives Desktop quitting: Phase 1.)
@@ -96,7 +100,6 @@ Approvals as a blocked Status, and Audit Trails beside the conversation.
 - **Surviving logout and reboot.** A detached Host already outlives
   Desktop (adr/0001). A launchd agent would only add surviving logout and
   reboot, or starting without Desktop. Do we want that, and when?
-- **Persisting the Event Log.** In memory with an Epoch works
-  (adr/0001). Persisting it only decides whether a Host restart is a
-  resume or a reset to a fresh state.
+- ~~**Persisting the Event Log.**~~ Kept in the State Dir, and a restart
+  resumes (adr/0010).
 - ~~**Schemas for the Host API.**~~ Zod 4, in `packages/host-api`.

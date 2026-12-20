@@ -1,7 +1,7 @@
 // What the use cases need from outside, named for the need, not for what
 // satisfies it.
 import type { AgentRuntime } from "@workbench/agent-runtime"
-import type { ModelChoice } from "@workbench/host-api"
+import type { Event, ModelChoice } from "@workbench/host-api"
 
 /**
  * What runs the Agents: the Agent Runtime port, whose shape this context
@@ -13,4 +13,15 @@ export type Agents = AgentRuntime
 export type DefaultModelStore = {
   read(): ModelChoice | null
   save(model: ModelChoice): void
+}
+
+/**
+ * Where each Session's Events are kept, so Sessions outlive the Host
+ * (adr/0010). Every Event is appended as it is recorded; a new Host loads
+ * them all and folds them back into its Sessions.
+ */
+export type SessionStore = {
+  /** Every Session kept, each with its Events in the order recorded. */
+  load(): { id: string; events: Event[] }[]
+  append(sessionId: string, event: Event): void
 }

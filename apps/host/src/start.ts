@@ -6,6 +6,7 @@ import type { AgentRuntime } from "@workbench/agent-runtime"
 import { createSessions } from "@workbench/sessions"
 
 import { defaultModelFile } from "./default-model.ts"
+import { eventLogFiles } from "./event-logs.ts"
 import { hostApi } from "./host-api.ts"
 import { projectResolver } from "./projects.ts"
 import { createHostServer } from "./server.ts"
@@ -45,13 +46,15 @@ export type StartedHost = {
 /**
  * The composition root: the sessions and accounts contexts on the chosen
  * Agent Runtime, the Host API over them, and the server that carries it and
- * the Workbench. A new Epoch each time, as the Event Logs are in memory.
+ * the Workbench. A new Epoch each time: the Sessions kept in the State Dir
+ * come back, but their Sequences start again (adr/0001, adr/0010).
  */
 export async function startHost(options: StartOptions): Promise<StartedHost> {
   const epoch = randomUUID().slice(0, 8)
   const sessions = createSessions({
     agents: options.runtime,
     defaults: defaultModelFile(options.stateDir),
+    store: eventLogFiles(options.stateDir),
     epoch,
   })
   const accounts = createAccounts({ providers: options.runtime })
@@ -84,6 +87,7 @@ export async function startHost(options: StartOptions): Promise<StartedHost> {
         server.closeAllConnections()
         server.close(() => closed())
       })
+      sessions.close()
       await options.closeRuntime?.()
     })())
   const stopped = new Promise<void>((done, failed) => {

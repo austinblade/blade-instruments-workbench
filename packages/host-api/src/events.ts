@@ -62,10 +62,14 @@ const ToolCallEnded = z.object({
   output: z.string().optional(),
   failed: z.boolean(),
 })
-/** The Agent settled: the Run is over. `stopped` if a person stopped it. */
+/**
+ * The Agent settled: the Run is over. `stopped` if a person stopped it;
+ * `interrupted` if the Host stopped while it was going (adr/0010).
+ */
 const RunSettled = z.object({
   type: z.literal("run_settled"),
   stopped: z.boolean().optional(),
+  interrupted: z.boolean().optional(),
 })
 
 /** The Session runs on `model` from its Agent's next model request. */

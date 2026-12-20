@@ -40,6 +40,19 @@ waiting is sent: the waiting Prompts go back to the Composer of the Client
 that stopped. The Run settles **stopped**.
 _Avoid_: abort, cancel, interrupt
 
+**Interrupted**:
+How a Run ends when the Host stopped while it was going (adr/0010). A new
+Host finds it cut off and settles it **interrupted**. Nothing waiting was
+sent: the waiting Prompts still wait, as queued Prompts, for the next Run
+a person starts.
+_Avoid_: crashed, aborted
+
+**Asleep**:
+A Session a new Host restored whose Agent hasn't resumed yet. It reads as
+it was; its Agent resumes when the Session is next prompted or its Model
+changed. A restart wakes no Agent.
+_Avoid_: suspended, closed, dormant
+
 **Run**:
 One Prompt worked until the Agent settles: its Messages and Tool Calls.
 _Avoid_: turn, job, task
@@ -87,9 +100,10 @@ _Avoid_: record, pi event
 
 **Event Log**:
 A Session's Events in order, kept by the Host so that a Client that was
-away can catch up. Its first Event is the Session opening. It keeps a
-window of the latest Events for replay; a Client away for longer takes a
-fresh state instead.
+away can catch up, and kept in the State Dir so the Session outlives the
+Host (adr/0010). Its first Event is the Session opening. It keeps a window
+of the latest Events for replay; a Client away for longer, or from an
+earlier Host, takes a fresh state instead.
 _Avoid_: history, stream
 
 **Conversation**:

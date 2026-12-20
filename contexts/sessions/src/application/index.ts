@@ -1,6 +1,7 @@
 // The use cases. Each takes its ports as arguments, so a test passes fakes
 // and apps/host passes adapters.
 export {
+  CannotResume,
   NotWaiting,
   UnknownSession,
   createSessions,
@@ -9,4 +10,4 @@ export {
   type Sessions,
   type SessionsOptions,
 } from "./sessions.ts"
-export type { Agents, DefaultModelStore } from "./ports/index.ts"
+export type { Agents, DefaultModelStore, SessionStore } from "./ports/index.ts"

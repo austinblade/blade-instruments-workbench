@@ -8,12 +8,13 @@ import { cn } from "@/lib/utils"
  * A Session's Conversation as it reads: my Prompts on the right, in a box;
  * the Agent's Messages as plain text; its Tool Calls as they run. A caret
  * while the Agent is working, and a quiet mark once the Run settles, or
- * where a person stopped it.
+ * where a person stopped it, or where a restart of the Host cut it off.
  */
 export function Transcript({ conversation }: { conversation: Conversation }) {
   const end = useFollowing(conversation)
   const working = conversation.status === "working"
-  const stopped = conversation.items.at(-1)?.kind === "stopped"
+  const last = conversation.items.at(-1)?.kind
+  const stopped = last === "stopped" || last === "interrupted"
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
       <ol
@@ -69,6 +70,14 @@ function Item({ item }: { item: ConversationItem }) {
         <li data-item="stopped">
           <Marker variant="separator" className="text-faint">
             <MarkerContent>Stopped</MarkerContent>
+          </Marker>
+        </li>
+      )
+    case "interrupted":
+      return (
+        <li data-item="interrupted">
+          <Marker variant="separator" className="text-faint">
+            <MarkerContent>Interrupted</MarkerContent>
           </Marker>
         </li>
       )

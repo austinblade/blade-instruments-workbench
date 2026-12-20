@@ -72,7 +72,8 @@ or (later) its idle policy; never because a window closed or Desktop quit.
 _Avoid_: shutdown, kill
 
 **State Dir**:
-Where a Host keeps everything that is the workbench's: Project Settings,
-Extension documents, the private agent directory, the Host record. It is
+Where a Host keeps everything that is the workbench's: the Sessions' Event
+Logs, the Default Model, Project Settings, Extension documents, the
+private agent directory, the Host record. It is
 never in this repo and never in `~/.pi`.
 _Avoid_: config root, `.state`, cache

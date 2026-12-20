@@ -12,8 +12,9 @@ Domain code lives in `contexts/`, shared contracts in `packages/`, the
 outside world in `adapters/`, and optional capability in `extensions/`.
 `docs/architecture.md` is the map.
 
-**Where things stand:** Prompt a Session and Sign in (`features/sessions/`)
-and Open the Workbench (`features/desktop/`) are built. The Host runs the
+**Where things stand:** the Features in `features/` are built: Prompt a
+Session, Steer a Run, Choose a model, Sign in, Keep Sessions across Host
+restarts, and Open the Workbench. The Host runs the
 pinned pi adapter, unsandboxed until nono lands; `WORKBENCH_RUNTIME=fake
 pnpm host` gives canned replies. Tests use the Fake Runtime.
 Build capabilities one Feature at a time with the owner, in the order below.

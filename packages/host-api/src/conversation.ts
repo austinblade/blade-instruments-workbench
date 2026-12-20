@@ -31,17 +31,20 @@ const ToolCallItem = z.object({
   name: z.string(),
   target: z.string(),
   output: z.string().optional(),
-  /** `stopped`: it was still running when a person stopped the Run. */
+  /** `stopped`: it was still running when the Run was stopped or cut off. */
   state: z.enum(["running", "done", "failed", "stopped"]),
 })
 /** Where a person stopped a Run. */
 const StoppedItem = z.object({ kind: z.literal("stopped") })
+/** Where the Host stopped while a Run was going (adr/0010). */
+const InterruptedItem = z.object({ kind: z.literal("interrupted") })
 
 export const ConversationItem = z.discriminatedUnion("kind", [
   PromptItem,
   MessageItem,
   ToolCallItem,
   StoppedItem,
+  InterruptedItem,
 ])
 export type ConversationItem = z.infer<typeof ConversationItem>
 
@@ -116,9 +119,7 @@ export function foldEvent(
     case "usage":
       return { ...conversation, usage: event.usage }
     case "run_settled":
-      return event.stopped
-        ? { ...conversation, status: "idle", items: stopped(items) }
-        : { ...conversation, status: "idle" }
+      return settled(conversation, event)
     case "message_text":
       return { ...conversation, items: withText(items, event) }
     case "tool_call_started":
@@ -163,16 +164,28 @@ function withoutFirst<T>(list: T[], match: (item: T) => boolean) {
   return at === -1 ? list : list.filter((_, i) => i !== at)
 }
 
-/** The Run's items once a person stopped it: what was running, stopped. */
-function stopped(items: ConversationItem[]): ConversationItem[] {
-  return [
-    ...items.map((item) =>
+/**
+ * The conversation once its Run settles. Stopped or cut off, what was
+ * running is stopped and a mark ends it; cut off, the steers still waiting
+ * have no Run to steer, so they wait as queued Prompts.
+ */
+function settled(
+  conversation: Conversation,
+  { stopped, interrupted }: Extract<Event, { type: "run_settled" }>
+): Conversation {
+  if (!stopped && !interrupted) return { ...conversation, status: "idle" }
+  const items: ConversationItem[] = [
+    ...conversation.items.map((item) =>
       item.kind === "tool_call" && item.state === "running"
         ? { ...item, state: "stopped" as const }
         : item
     ),
-    { kind: "stopped" },
+    { kind: interrupted ? "interrupted" : "stopped" },
   ]
+  const waiting = interrupted
+    ? conversation.waiting.map((w) => ({ ...w, waiting: "queue" as const }))
+    : conversation.waiting
+  return { ...conversation, status: "idle", items, waiting }
 }
 
 function withText(

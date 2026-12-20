@@ -114,6 +114,22 @@ test("a stopped Run ends the conversation with a Stopped mark, and what was runn
   expect(conversation.items.at(-1)).toEqual({ kind: "stopped" })
 })
 
+test("a Run the Host stopped in ends Interrupted, and its waiting steers are queued", () => {
+  const conversation = foldEvents([
+    ...working,
+    { type: "prompt_waiting", promptId: "p1", text: "Steer", waiting: "steer" },
+    { type: "prompt_waiting", promptId: "p2", text: "Queue", waiting: "queue" },
+    { type: "run_settled", interrupted: true },
+  ])
+  expect(conversation.status).toBe("idle")
+  expect(conversation.items.at(-2)).toMatchObject({ state: "stopped" })
+  expect(conversation.items.at(-1)).toEqual({ kind: "interrupted" })
+  expect(conversation.waiting).toEqual([
+    { id: "p1", text: "Steer", waiting: "queue" },
+    { id: "p2", text: "Queue", waiting: "queue" },
+  ])
+})
+
 test("folding never changes the conversation it starts from", () => {
   const before = JSON.parse(JSON.stringify(emptyConversation))
   foldEvents(reply)

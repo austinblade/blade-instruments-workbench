@@ -45,6 +45,11 @@ export class Session {
     return this.state.status
   }
 
+  /** What it runs on, if anything yet. */
+  get model() {
+    return this.state.model
+  }
+
   /** Its Waiting Prompts, in the order they were sent. */
   get waiting() {
     return this.state.waiting

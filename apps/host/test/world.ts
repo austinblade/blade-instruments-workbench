@@ -22,7 +22,8 @@ export class World {
   readonly root = mkdtempSync(join(tmpdir(), "workbench-host-"))
   readonly home = join(this.root, "home")
   readonly stateDir = join(this.root, "state")
-  readonly runtime = new FakeRuntime()
+  /** The Agent Runtime: a new one each time the Host restarts. */
+  runtime = new FakeRuntime()
   private host: StartedHost | undefined
   private readonly clients: HostClient[] = []
   private me: HostClient | undefined
@@ -44,6 +45,8 @@ export class World {
   returned: string[] | undefined
   /** What a Client received over the wire, message by message. */
   received: string[] = []
+  /** Why the Host refused what I last asked, if it did. */
+  refused: string | undefined
 
   /** The Host, started the first time a step needs it. */
   async started() {
@@ -55,6 +58,20 @@ export class World {
       version: "test",
     })
     return this.host
+  }
+
+  /**
+   * The Host stops, as on a code change, and a new one starts on the same
+   * State Dir, with a new Agent Runtime that remembers nothing; one that
+   * can't resume a Session if `resumes` is false.
+   */
+  async restart({ resumes = true } = {}) {
+    await this.disconnectAll()
+    await this.host?.close()
+    this.host = undefined
+    this.runtime = new FakeRuntime()
+    this.runtime.resumes = resumes
+    await this.started()
   }
 
   /** A new Client of the Host, attached to nothing yet. */

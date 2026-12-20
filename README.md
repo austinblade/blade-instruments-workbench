@@ -19,8 +19,8 @@ Electron, TypeScript, TanStack Start, and Blade Instruments UI
 
 ## Where things stand
 
-Prompt a Session, Steer a Run, Choose a model, Open the Workbench, and Sign
-in are built. The Host runs the pinned pi adapter: run `pnpm desktop` (or
+Prompt a Session, Steer a Run, Choose a model, Sign in, Open the Workbench,
+and Sessions that outlive the Host are built. The Host runs the pinned pi adapter: run `pnpm desktop` (or
 `pnpm build` then `pnpm host` and open the paired URL it prints), and sign
 in under Settings → Accounts. pi is not sandboxed yet.
 `WORKBENCH_RUNTIME=fake` gives the Fake Runtime's canned replies instead.

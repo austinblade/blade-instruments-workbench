@@ -5,6 +5,7 @@ import { test } from "vitest"
 
 import { runFeature } from "./features.ts"
 import { accountSteps } from "./steps/accounts.ts"
+import { keepingSteps } from "./steps/keeping.ts"
 import { modelSteps } from "./steps/models.ts"
 import { sessionSteps } from "./steps/sessions.ts"
 import { steeringSteps } from "./steps/steering.ts"
@@ -25,6 +26,7 @@ for (const path of features)
       steeringSteps,
       accountSteps,
       modelSteps,
+      keepingSteps,
     ])
   )
     any = true
