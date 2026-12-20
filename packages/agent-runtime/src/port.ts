@@ -1,4 +1,6 @@
-import type { Event } from "@workbench/host-api"
+import type { Event, ModelChoice } from "@workbench/host-api"
+
+export type { ModelChoice }
 
 /*
  * The Agent Runtime port (adr/0003), shaped by what the sessions context
@@ -12,7 +14,14 @@ import type { Event } from "@workbench/host-api"
  */
 export type AgentEvent = Exclude<
   Event,
-  { type: "opened" | "prompted" | "prompt_waiting" | "prompt_removed" }
+  {
+    type:
+      | "opened"
+      | "prompted"
+      | "prompt_waiting"
+      | "prompt_removed"
+      | "model_chosen"
+  }
 >
 
 /** A Session as the Agent Runtime keeps it. */
@@ -29,6 +38,21 @@ export type Capabilities = {
 }
 
 export type Unsubscribe = () => void
+
+// ---- Models (contexts/sessions/CONTEXT.md) ----------------------------------
+
+/** How hard a Model thinks before it answers, least first. */
+export type ThinkingLevel = ModelChoice["thinking"]
+
+/** A Model an Agent can run on now: its provider has an Account. */
+export type RuntimeModel = {
+  readonly providerId: string
+  /** Its id within its provider. */
+  readonly id: string
+  readonly name: string
+  /** The Thinking Levels it supports, least first; just "off" if none. */
+  readonly thinking: readonly ThinkingLevel[]
+}
 
 // ---- Accounts (contexts/accounts/CONTEXT.md) --------------------------------
 
@@ -84,8 +108,15 @@ export type SignInAttempt = {
 
 export interface AgentRuntime {
   readonly capabilities: Capabilities
-  /** Open a Session whose Agent works in `directory`. */
-  open(directory: string): Promise<RuntimeSession>
+  /**
+   * Open a Session whose Agent works in `directory`, on `model` if given or
+   * else the Agent Runtime's own choice. `model` says what it runs on, if
+   * anything can be: its Thinking Level is one the Model supports.
+   */
+  open(
+    directory: string,
+    model?: ModelChoice
+  ): Promise<RuntimeSession & { model: ModelChoice | null }>
   /**
    * Ask a Session's Agent something. Resolves once the Agent has taken it
    * up, not when it settles: what it does arrives as Events.
@@ -106,6 +137,14 @@ export interface AgentRuntime {
   stop(sessionId: string): Promise<void>
   /** Follow a Session's Events from now on. */
   events(sessionId: string, listener: (event: AgentEvent) => void): Unsubscribe
+  /**
+   * Run a Session on `model` from its Agent's next model request, without
+   * restarting a Run. Resolves with what it runs on: the Thinking Level
+   * the Model supports nearest the one asked for.
+   */
+  choose(sessionId: string, model: ModelChoice): Promise<ModelChoice>
+  /** Every Model a signed-in Account offers, each provider's in its order. */
+  models(): Promise<RuntimeModel[]>
   /** Every Session this Agent Runtime keeps. */
   list(): Promise<RuntimeSession[]>
 

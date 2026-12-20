@@ -4,6 +4,7 @@ import {
   type Command,
   type CommandType,
   type HostMessage,
+  type ModelChoice,
   type ModelProvider,
   type ResultOf,
   type SessionSummary,
@@ -91,10 +92,33 @@ export class HostClient {
     })
   }
 
-  /** Open a Session in the Project at `project`, a folder on the Host. */
-  async open(project: string) {
-    const { sessionId } = await this.request({ type: "open_session", project })
+  /**
+   * Open a Session in the Project at `project`, a folder on the Host, on
+   * `model` or else the Default Model.
+   */
+  async open(project: string, model?: ModelChoice) {
+    const { sessionId } = await this.request({
+      type: "open_session",
+      project,
+      model,
+    })
     return sessionId
+  }
+
+  /** Run a Session on `model` from its next model request. */
+  async chooseModel(sessionId: string, model: ModelChoice) {
+    return (await this.request({ type: "choose_model", sessionId, model }))
+      .model
+  }
+
+  /** The Models there are to choose from, and the Default Model. */
+  listModels() {
+    return this.request({ type: "list_models" })
+  }
+
+  /** New Sessions run on `model`; open ones don't change. */
+  async saveDefaultModel(model: ModelChoice) {
+    await this.request({ type: "save_default_model", model })
   }
 
   /**

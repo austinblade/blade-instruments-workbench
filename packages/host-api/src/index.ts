@@ -8,6 +8,14 @@ export {
   SignInUsing,
   signInEnded,
 } from "./accounts.ts"
+export {
+  Model,
+  ModelChoice,
+  ThinkingLevel,
+  Usage,
+  clampThinking,
+  sameModel,
+} from "./models.ts"
 export { Event, LoggedEvent, Position, SessionId, Waiting } from "./events.ts"
 export {
   Conversation,

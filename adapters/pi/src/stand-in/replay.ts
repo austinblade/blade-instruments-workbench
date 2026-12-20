@@ -7,6 +7,7 @@ import {
   type Rec,
 } from "./fixtures.ts"
 import type { Script } from "./script.ts"
+import { clampThinking, type ThinkingLevel } from "@workbench/agent-runtime"
 
 const isCommand = (type: string) => (l: Line) =>
   l.from === "adapter" && l.record.type === type
@@ -122,16 +123,77 @@ function reading(steer: string, reply: string) {
   return piBetween(lines, accepted, settled).map((r) => swap(r, swaps))
 }
 
+/** pi's recorded answer to a model or usage command, as `command`'s. */
+function recorded(command: Rec, data?: (captured: Rec) => unknown): Rec[] {
+  const lines = fixture("model")
+  const response = lines.find(
+    (l) =>
+      l.from === "pi" &&
+      l.record.type === "response" &&
+      l.record.command === command.type
+  )!.record
+  return [
+    {
+      ...response,
+      id: command.id,
+      ...(data ? { data: data(response.data as Rec) } : {}),
+    },
+  ]
+}
+
+/** The Models a stand-in's pi knows, by provider and id: their levels. */
+export type Catalog = (
+  provider: string,
+  id: string
+) => ThinkingLevel[] | undefined
+
 /** A child's replies, independent of whether its transport is stdio or in memory. */
-export function replay(sessionId: string, claim: () => Script | undefined) {
+export function replay(
+  sessionId: string,
+  claim: () => Script | undefined,
+  catalog: Catalog = () => undefined
+) {
   let abortTail: Rec[] | undefined
+  /** What it runs on: none until one is chosen, as with no Account. */
+  let model: { provider: string; id: string; levels: ThinkingLevel[] } | null =
+    null
+  let thinking: ThinkingLevel = "off"
   /** Steers pi holds, unread. */
   const steering: string[] = []
   const respond = (command: Rec, fields: object) => [
     { id: command.id, type: "response", command: command.type, ...fields },
   ]
 
+  /** What it runs on, and what it has used. */
+  const answerModel = (command: Rec): Rec[] | undefined => {
+    switch (command.type) {
+      case "set_model": {
+        const provider = String(command.provider)
+        const id = String(command.modelId)
+        const levels = catalog(provider, id)
+        if (!levels)
+          return respond(command, {
+            success: false,
+            error: `Model not found: ${provider}/${id}`,
+          })
+        model = { provider, id, levels }
+        thinking = clampThinking(levels, thinking)
+        return recorded(command, (data) => ({ ...data, provider, id }))
+      }
+      case "set_thinking_level":
+        thinking = clampThinking(
+          model?.levels ?? ["off"],
+          command.level as ThinkingLevel
+        )
+        return recorded(command)
+      case "get_session_stats":
+        return recorded(command, (data) => ({ ...data, sessionId }))
+    }
+  }
+
   const answer = (command: Rec): Rec[] => {
+    const aboutModel = answerModel(command)
+    if (aboutModel) return aboutModel
     switch (command.type) {
       case "get_state": {
         const lines = fixture("start")
@@ -147,6 +209,14 @@ export function replay(sessionId: string, claim: () => Script | undefined) {
           success: true,
           data: {
             ...data,
+            model: model
+              ? {
+                  ...(data.model as Rec),
+                  provider: model.provider,
+                  id: model.id,
+                }
+              : undefined,
+            thinkingLevel: thinking,
             sessionId,
             sessionFile: String(data.sessionFile).replace(
               String(data.sessionId),

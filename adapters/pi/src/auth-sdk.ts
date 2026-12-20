@@ -9,6 +9,7 @@ import type {
   SignInRequest,
 } from "@workbench/agent-runtime"
 
+import { runtimeModel, type PiModel } from "./catalog.ts"
 import {
   authLines,
   type AuthInput,
@@ -31,6 +32,8 @@ export type AuthSdk = Pick<
   ModelRuntime,
   "logout" | "settleCredentialWrites" | "listCredentials"
 > & {
+  /** The models a signed-in provider offers. */
+  getAvailable(): Promise<readonly PiModel[]>
   getProviders(): readonly Provider[]
   login(...input: Parameters<ModelRuntime["login"]>): Promise<unknown>
 }
@@ -304,6 +307,11 @@ async function execute(
 ): Promise<AuthOutput> {
   if (command.type === "providers")
     return { type: "success", providers: await list(sdk, dir) }
+  if (command.type === "models")
+    return {
+      type: "success",
+      models: (await sdk.getAvailable()).map(runtimeModel),
+    }
   try {
     const { provider } = command
     if (command.type === "logout") await sdk.logout(provider, { signal })

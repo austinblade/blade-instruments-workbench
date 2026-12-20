@@ -1,8 +1,10 @@
 import { FakeAccounts, type FakeAccountsOptions } from "./fake-accounts.ts"
+import { FakeModels, type FakeModel } from "./fake-models.ts"
 import type {
   AgentEvent,
   AgentRuntime,
   Capabilities,
+  ModelChoice,
   RuntimeSession,
   SignInRequest,
   SignInStep,
@@ -21,6 +23,10 @@ import type {
  *
  * A steer waits until the Agent's next step: before the next part of its
  * reply, or before it settles. `received` is everything it read.
+ *
+ * Each step of a Run is a model request, on whatever the Session runs on
+ * at that moment: `requests` lists them. `offers` scripts a provider's
+ * Models (fake-models.ts), and `reportUsage` what a Session has used.
  *
  * Its Accounts are fake-accounts.ts's. Each Session's Agent can use what
  * was signed in to when it last took up the Accounts: at once when it is
@@ -63,7 +69,11 @@ type Run = {
   steers: string[]
 }
 
+/** A model request a Session's Agent made, and what it ran on. */
+export type ModelRequest = { sessionId: string; model: ModelChoice | null }
+
 type Kept = RuntimeSession & {
+  model: ModelChoice | null
   listeners: Set<(event: AgentEvent) => void>
   run?: Run
   /** The Model Providers its Agent can use, as of when it last took them up. */
@@ -76,6 +86,9 @@ export class FakeRuntime implements AgentRuntime {
   readonly capabilities: Capabilities = { steer: true }
   /** Everything every Session's Agent has read, in order. */
   readonly received: Received[] = []
+  /** Every model request every Session's Agent made, in order. */
+  readonly requests: ModelRequest[] = []
+  private readonly catalog = new FakeModels()
   private readonly sessions = new Map<string, Kept>()
   private readonly scripts: Script[] = []
   private readonly options: Required<
@@ -100,6 +113,16 @@ export class FakeRuntime implements AgentRuntime {
   /** Every browser or device code Sign-in waiting on the person finishes. */
   finishOnProvidersSite() {
     this.accounts.finishOnProvidersSite()
+  }
+
+  /** `providerId` offers `models` once it is signed in to. */
+  offers(providerId: string, models: FakeModel[]) {
+    this.catalog.offers(providerId, models)
+  }
+
+  /** The Agent says what a Session has used. */
+  reportUsage(sessionId: string, usage: { context?: number; cost?: number }) {
+    this.emit(this.find(sessionId), { type: "usage", usage })
   }
 
   /** The Agent's reply to the next Prompt. Scripts queue, in order. */
@@ -128,15 +151,27 @@ export class FakeRuntime implements AgentRuntime {
     return [...this.sessions.values()].some((s) => s.run?.release)
   }
 
-  async open(directory: string): Promise<RuntimeSession> {
+  async open(directory: string, wanted?: ModelChoice) {
+    const model = this.catalog.resolve(this.accounts.signedIn, wanted)
     const id = `fake-${++this.ids}`
     this.sessions.set(id, {
       id,
       directory,
+      model,
       listeners: new Set(),
       usable: this.accounts.signedIn,
     })
-    return { id, directory }
+    return { id, directory, model }
+  }
+
+  async choose(sessionId: string, wanted: ModelChoice) {
+    const session = this.find(sessionId)
+    session.model = this.catalog.resolve(this.accounts.signedIn, wanted)!
+    return session.model
+  }
+
+  async models() {
+    return this.catalog.available(this.accounts.signedIn)
   }
 
   async prompt(sessionId: string, text: string) {
@@ -222,6 +257,7 @@ export class FakeRuntime implements AgentRuntime {
         await new Promise<void>((release) => (run.release = release))
       if (run.stopped) return
       this.readSteers(session, run)
+      this.requests.push({ sessionId: session.id, model: session.model })
       const part = run.rest.shift()
       if (part === undefined) break
       if (typeof part === "string")

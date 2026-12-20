@@ -46,6 +46,16 @@ async function setup(use: (sdk: AuthSdk, path: string) => Promise<void>) {
       },
     ],
     listCredentials: async () => [],
+    getAvailable: async () => [
+      {
+        provider: "anthropic",
+        id: "claude-opus-5-5",
+        name: "Claude Opus 5.5",
+        reasoning: true,
+        thinkingLevelMap: { xhigh: "xhigh", minimal: null },
+      },
+      { provider: "anthropic", id: "claude-haiku-3", reasoning: false },
+    ],
     login: vi.fn(),
     logout: vi.fn(),
     settleCredentialWrites: vi.fn(async () => {}),
@@ -56,6 +66,31 @@ async function setup(use: (sdk: AuthSdk, path: string) => Promise<void>) {
     rmSync(path, { recursive: true, force: true })
   }
 }
+
+test("lists the models signed-in providers offer, with the Thinking Levels each supports", () =>
+  setup(async (sdk, path) => {
+    const { out, run } = await connect(sdk, path, { type: "models" })
+    await run
+    expect(out).toEqual([
+      {
+        type: "success",
+        models: [
+          {
+            providerId: "anthropic",
+            id: "claude-opus-5-5",
+            name: "Claude Opus 5.5",
+            thinking: ["off", "low", "medium", "high", "xhigh"],
+          },
+          {
+            providerId: "anthropic",
+            id: "claude-haiku-3",
+            name: "claude-haiku-3",
+            thinking: ["off"],
+          },
+        ],
+      },
+    ])
+  }))
 
 test("only gives an API key to the SDK secret prompt and discards errors and progress from the provider", () =>
   setup(async (sdk, path) => {

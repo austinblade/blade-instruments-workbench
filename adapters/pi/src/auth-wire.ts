@@ -1,4 +1,5 @@
 import type {
+  RuntimeModel,
   RuntimeModelProvider,
   SignInRequest,
   SignInStep,
@@ -8,6 +9,7 @@ import type {
 // go to stdin. EOF is cancellation, as for every Process Runner child.
 export type AuthRequest =
   | { type: "providers" }
+  | { type: "models" }
   | { type: "logout"; provider: string }
   | { type: "login"; provider: string; request: SignInRequest }
 
@@ -16,6 +18,7 @@ export type AuthInput =
 export type AuthSuccess = {
   type: "success"
   providers?: RuntimeModelProvider[]
+  models?: RuntimeModel[]
 }
 export type AuthOutput =
   | AuthSuccess

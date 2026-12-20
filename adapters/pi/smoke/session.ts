@@ -13,6 +13,7 @@ import type { AgentEvent, AgentRuntime } from "@workbench/agent-runtime"
 import type { ProcessRunner } from "@workbench/sandbox"
 
 import { createPiRuntime } from "../src/index.ts"
+import { LOCAL_PROVIDER } from "../src/launch.ts"
 import { startFakeModel } from "./fake-model.ts"
 import { assertStayedOffline, guarded } from "./offline.ts"
 
@@ -43,7 +44,11 @@ export async function smoke(runner: ProcessRunner, capture = false) {
       TMPDIR: root,
       PATH: process.env.PATH,
     },
-    localModel: { baseUrl: model.baseUrl, model: "fake" },
+    localModel: {
+      baseUrl: model.baseUrl,
+      model: "fake",
+      thinkingModel: "fake-thinking",
+    },
     tap(direction, line) {
       if (!capture) return
       const lines = transcripts.get(scenario) ?? []
@@ -104,7 +109,12 @@ export async function smoke(runner: ProcessRunner, capture = false) {
 
   try {
     const idle = await runtime.open(directory)
-    assert.deepEqual(await runtime.list(), [idle])
+    assert.deepEqual(await runtime.list(), [{ id: idle.id, directory }])
+    assert.deepEqual(idle.model, {
+      providerId: LOCAL_PROVIDER,
+      modelId: "fake",
+      thinking: "off",
+    })
 
     scenario = "reply"
     const reply = await runtime.open(directory)
@@ -186,6 +196,52 @@ export async function smoke(runner: ProcessRunner, capture = false) {
     const unsteerEvents = await unsteered.settled
     assert.ok(!unsteerEvents.some((event) => event.type === "steered"))
 
+    scenario = "model"
+    const offered = await bounded(runtime.models())
+    assert.deepEqual(
+      offered.map((m) => [m.id, m.thinking.includes("high")]),
+      [
+        ["fake", false],
+        ["fake-thinking", true],
+      ]
+    )
+    const thinking = {
+      providerId: LOCAL_PROVIDER,
+      modelId: "fake-thinking",
+      thinking: "high",
+    } as const
+    const switching = await runtime.open(directory, thinking)
+    assert.deepEqual(switching.model, thinking)
+    const reported: AgentEvent[] = []
+    runtime.events(switching.id, (event) => reported.push(event))
+    model.next({ stall: true })
+    model.next({ text: "On the other model." })
+    const switched = untilSettled(switching.id)
+    const before = model.requests.length
+    await runtime.prompt(switching.id, "Add a --json flag")
+    await until(() =>
+      switched.events.some((event) => event.type === "message_text")
+    )
+    assert.deepEqual(
+      await runtime.choose(switching.id, { ...thinking, modelId: "fake" }),
+      { ...thinking, modelId: "fake", thinking: "off" }
+    )
+    await runtime.steer(switching.id, "Use the other model")
+    model.release()
+    const switchEvents = await switched.settled
+    assert.ok(textOf(switchEvents).endsWith("On the other model."))
+    assert.equal(
+      switchEvents.filter((event) => event.type === "run_started").length,
+      1
+    )
+    assert.deepEqual(
+      model.requests.slice(before).map((request) => request.model),
+      ["fake-thinking", "fake"]
+    )
+    await until(() =>
+      reported.some((event) => event.type === "usage" && event.usage.cost === 0)
+    )
+
     scenario = "refresh"
     assert.ok(
       !(await runtime.availableProviders(idle.id)).includes("anthropic")
@@ -223,10 +279,9 @@ export async function smoke(runner: ProcessRunner, capture = false) {
     )
     assert.deepEqual(runtime.pids, pids)
     assert.deepEqual(idleEvents, [])
-    assert.equal(model.requests.length, 8)
-    assert.ok(model.requests.every((request) => request.model === "fake"))
-    assert.equal(pids.length, 6)
-    assert.equal(children.size, 10)
+    assert.equal(model.requests.length, 10)
+    assert.equal(pids.length, 7)
+    assert.equal(children.size, 12)
 
     if (capture) {
       const fixtures = new URL("../fixtures/", import.meta.url)
@@ -253,7 +308,7 @@ export async function smoke(runner: ProcessRunner, capture = false) {
     }
   }
   console.log(
-    "Real pi: open, reply, tool, stop, steer, take back steers, API-key sign-in, refresh and clean shutdown passed"
+    "Real pi: open, reply, tool, stop, steer, take back steers, choose a model, usage, API-key sign-in, refresh and clean shutdown passed"
   )
 }
 

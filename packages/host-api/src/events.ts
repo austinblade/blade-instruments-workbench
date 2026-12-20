@@ -1,5 +1,7 @@
 import { z } from "zod"
 
+import { ModelChoice, Usage } from "./models.ts"
+
 /*
  * A Session's Events: the closed set of things that can happen in one, in
  * the workbench's words (contexts/sessions/CONTEXT.md). The Host numbers
@@ -66,6 +68,14 @@ const RunSettled = z.object({
   stopped: z.boolean().optional(),
 })
 
+/** The Session runs on `model` from its Agent's next model request. */
+const ModelChosen = z.object({
+  type: z.literal("model_chosen"),
+  model: ModelChoice,
+})
+/** The Agent said what the Session has used so far. */
+const UsageReported = z.object({ type: z.literal("usage"), usage: Usage })
+
 export const Event = z.discriminatedUnion("type", [
   Opened,
   Prompted,
@@ -77,6 +87,8 @@ export const Event = z.discriminatedUnion("type", [
   ToolCallStarted,
   ToolCallEnded,
   RunSettled,
+  ModelChosen,
+  UsageReported,
 ])
 export type Event = z.infer<typeof Event>
 

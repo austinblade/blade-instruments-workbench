@@ -2,16 +2,20 @@ import type {
   CatchUp,
   Event,
   LoggedEvent,
+  Model,
+  ModelChoice,
   Position,
   SessionSummary,
   Waiting,
 } from "@workbench/host-api"
 
 import { Session } from "../domain/index.ts"
-import type { Agents } from "./ports/index.ts"
+import type { Agents, DefaultModelStore } from "./ports/index.ts"
 
 export type SessionsOptions = {
   agents: Agents
+  /** The Default Model; none is kept if absent. */
+  defaults?: DefaultModelStore
   /** This run of the Host: every Sequence it numbers is within it. */
   epoch: string
   /** How many of each Session's latest Events are kept for replay. */
@@ -56,6 +60,7 @@ const LISTED = new Set<Event["type"]>([
  */
 export function createSessions({
   agents,
+  defaults = memoryDefaults(),
   epoch,
   replayWindow = 1000,
 }: SessionsOptions) {
@@ -103,6 +108,18 @@ export function createSessions({
     if (next) void start(session, next.text, next.id).catch(() => {})
   }
 
+  /** Open on the Default Model, or the Agent Runtime's own if it's gone. */
+  const openOnDefault = async (project: string) => {
+    const model = defaults.read()
+    if (model)
+      try {
+        return await agents.open(project, model)
+      } catch {
+        // Its provider was signed out, or no longer offers it.
+      }
+    return agents.open(project)
+  }
+
   /** Steer again with `texts`, which the Agent gave back. */
   const resteer = async (session: Session, texts: string[]) => {
     try {
@@ -113,14 +130,21 @@ export function createSessions({
   }
 
   return {
-    /** Open a Session whose Agent works in `project`, an absolute path. */
-    async open(project: string): Promise<SessionSummary> {
-      const opened = await agents.open(project)
+    /**
+     * Open a Session whose Agent works in `project`, an absolute path, on
+     * `model`; or else on the Default Model, if it is still offered.
+     */
+    async open(project: string, model?: ModelChoice): Promise<SessionSummary> {
+      const opened = model
+        ? await agents.open(project, model)
+        : await openOnDefault(project)
       const session = new Session(opened.id, project, epoch, replayWindow)
       sessions.set(session.id, session)
       followers.set(session.id, new Set())
       runs.set(session.id, { going: false, stopping: false })
       session.record({ type: "opened", project })
+      if (opened.model)
+        session.record({ type: "model_chosen", model: opened.model })
       agents.events(session.id, (event) => hear(session, event))
       for (const watch of watchers) watch(list())
       return session.summary()
@@ -143,6 +167,31 @@ export function createSessions({
         waiting: steers ? "steer" : "queue",
       })
       if (steers) await resteer(session, [text])
+    },
+
+    /**
+     * Run a Session on `model` from its Agent's next model request. Says
+     * what it runs on: the Thinking Level the Model supports.
+     */
+    async chooseModel(id: string, model: ModelChoice) {
+      const session = find(id)
+      const chosen = await agents.choose(id, model)
+      record(session, { type: "model_chosen", model: chosen })
+      return chosen
+    },
+
+    /** The Models there are to choose from, and the Default Model. */
+    async models(): Promise<{ models: Model[]; default: ModelChoice | null }> {
+      const models = (await agents.models()).map((m) => ({
+        ...m,
+        thinking: [...m.thinking],
+      }))
+      return { models, default: defaults.read() }
+    },
+
+    /** New Sessions open on `model`. Open Sessions don't change. */
+    saveDefaultModel(model: ModelChoice) {
+      defaults.save(model)
     },
 
     /** Remove a Waiting Prompt, before the Agent has it. */
@@ -204,3 +253,9 @@ export function createSessions({
 }
 
 export type Sessions = ReturnType<typeof createSessions>
+
+/** A Default Model kept for this run of the Host only. */
+function memoryDefaults(): DefaultModelStore {
+  let model: ModelChoice | null = null
+  return { read: () => model, save: (chosen) => void (model = chosen) }
+}

@@ -17,6 +17,7 @@ export const SCENARIOS = [
   "stop",
   "steer",
   "unsteer",
+  "model",
 ] as const
 export type Scenario = (typeof SCENARIOS)[number]
 

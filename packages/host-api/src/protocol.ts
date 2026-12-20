@@ -3,6 +3,7 @@ import { z } from "zod"
 import { ModelProvider, SignIn, SignInUsing } from "./accounts.ts"
 import { Conversation, Status } from "./conversation.ts"
 import { LoggedEvent, Position, SessionId, Waiting } from "./events.ts"
+import { Model, ModelChoice } from "./models.ts"
 
 /*
  * What a Client and a Host say to each other over one connection
@@ -39,8 +40,25 @@ export type CatchUp = z.infer<typeof CatchUp>
 // ---- Commands, and what each answers ---------------------------------------
 
 export const Command = z.discriminatedUnion("type", [
-  /** Open a Session in a Project: `project` is a folder on the Host. */
-  z.object({ type: z.literal("open_session"), project: z.string().min(1) }),
+  /**
+   * Open a Session in a Project: `project` is a folder on the Host. It runs
+   * on `model` if given, or else on the Default Model.
+   */
+  z.object({
+    type: z.literal("open_session"),
+    project: z.string().min(1),
+    model: ModelChoice.optional(),
+  }),
+  /** Run a Session on `model` from its Agent's next model request. */
+  z.object({
+    type: z.literal("choose_model"),
+    sessionId: SessionId,
+    model: ModelChoice,
+  }),
+  /** The Models there are to choose from, and the Default Model. */
+  z.object({ type: z.literal("list_models") }),
+  /** New Sessions run on `model` from now on. Open ones don't change. */
+  z.object({ type: z.literal("save_default_model"), model: ModelChoice }),
   /**
    * Ask a Session's Agent something. While it works, the Prompt waits as
    * `waiting` says: it steers by default.
@@ -97,6 +115,12 @@ export type CommandType = Command["type"]
 
 export const Results = {
   open_session: z.object({ sessionId: SessionId }),
+  choose_model: z.object({ model: ModelChoice }),
+  list_models: z.object({
+    models: z.array(Model),
+    default: ModelChoice.nullable(),
+  }),
+  save_default_model: z.object({}),
   prompt: z.object({}),
   remove_prompt: z.object({}),
   stop_run: z.object({ returned: z.array(z.string()) }),

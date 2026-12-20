@@ -10,8 +10,9 @@ in code. The workbench owns its words. pi's words stay inside
 ### The core
 
 - [Sessions](contexts/sessions/CONTEXT.md): Session, Pinned Session,
-  Agent, Prompt, Run,
-  Message, Tool Call, Question, Event, Event Log, Conversation, Status.
+  Agent, Prompt, Waiting Prompt, Stop, Run, Model, Thinking Level, Default
+  Model, Usage, Message, Tool Call, Question, Event, Event Log,
+  Conversation, Status.
 
 ### Supporting
 

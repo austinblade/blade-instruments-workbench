@@ -5,6 +5,7 @@ import { createAccounts } from "@workbench/accounts"
 import type { AgentRuntime } from "@workbench/agent-runtime"
 import { createSessions } from "@workbench/sessions"
 
+import { defaultModelFile } from "./default-model.ts"
 import { hostApi } from "./host-api.ts"
 import { projectResolver } from "./projects.ts"
 import { createHostServer } from "./server.ts"
@@ -48,7 +49,11 @@ export type StartedHost = {
  */
 export async function startHost(options: StartOptions): Promise<StartedHost> {
   const epoch = randomUUID().slice(0, 8)
-  const sessions = createSessions({ agents: options.runtime, epoch })
+  const sessions = createSessions({
+    agents: options.runtime,
+    defaults: defaultModelFile(options.stateDir),
+    epoch,
+  })
   const accounts = createAccounts({ providers: options.runtime })
   let stop = () => {}
   const endpoint = hostApi({

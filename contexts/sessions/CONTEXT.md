@@ -44,6 +44,28 @@ _Avoid_: abort, cancel, interrupt
 One Prompt worked until the Agent settles: its Messages and Tool Calls.
 _Avoid_: turn, job, task
 
+**Model**:
+What a Session's Agent runs on: a model a signed-in Model Provider offers,
+named by that provider and its id there. Chosen per Session, it applies
+from the Agent's next model request, without restarting a Run.
+_Avoid_: engine, LLM
+
+**Thinking Level**:
+How hard the Model thinks before it answers: off, minimal, low, medium,
+high, xhigh or max. A Model supports some of them; asked for one it
+doesn't, it runs at the nearest it does.
+_Avoid_: effort, reasoning, budget
+
+**Default Model**:
+The Model and Thinking Level a new Session opens on unless the person
+chooses another. Saving one changes no open Session.
+_Avoid_: global model, preferred model
+
+**Usage**:
+What a Session has used, as its Agent reports it: how full the Model's
+context is, and what the Session has cost. Unknown is absent, never zero.
+_Avoid_: stats, tokens, spend
+
 **Message**:
 A person's or the Agent's contribution to a Session, made of parts (text,
 reasoning, images).

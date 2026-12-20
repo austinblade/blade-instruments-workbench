@@ -38,6 +38,8 @@ export class World {
     | undefined
   /** The Session's Event Log just before I signed in. */
   logBeforeSignIn: LoggedEvent[] | undefined
+  /** Another Session a Scenario names: "the other open Session". */
+  otherSessionId: string | undefined
   /** What came back to me when I stopped a Run. */
   returned: string[] | undefined
   /** What a Client received over the wire, message by message. */
@@ -86,13 +88,13 @@ export class World {
     return this.sessionId
   }
 
-  /** The Session's Event Log, as the Host replays it from the start. */
-  async eventLog() {
+  /** A Session's Event Log, as the Host replays it from the start. */
+  async eventLog(sessionId = this.session()) {
     const client = await this.connect()
     await client.listSessions()
     const catchUp = await client.request({
       type: "attach",
-      sessionId: this.session(),
+      sessionId,
       from: { epoch: client.epoch!, sequence: 0 },
     })
     await client.close()

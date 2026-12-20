@@ -69,6 +69,22 @@ agentRuntimeContract("the composed pi adapter", async () => {
       case "logout":
         signedIn = null
         return [{ type: "success" }]
+      case "models":
+        return [
+          {
+            type: "success",
+            models: signedIn
+              ? [
+                  {
+                    providerId: provider,
+                    id: "claude-opus-5-5",
+                    name: "Claude Opus 5.5",
+                    thinking: ["off", "minimal", "low", "medium", "high"],
+                  },
+                ]
+              : [],
+          },
+        ]
       case "answer":
         return [{ type: "failure" }]
     }
@@ -79,7 +95,14 @@ agentRuntimeContract("the composed pi adapter", async () => {
       // Each child holds a snapshot, as the pinned package does. A refresh
       // uses the extension protocol, separate from the recorded Run events.
       let snapshot = signedIn
-      const reply = replay(randomUUID(), () => queue.shift())
+      const reply = replay(
+        randomUUID(),
+        () => queue.shift(),
+        (p, id) =>
+          snapshot && p === provider && id === "claude-opus-5-5"
+            ? ["off", "minimal", "low", "medium", "high"]
+            : undefined
+      )
       const rpc = child((command: Rec) => {
         const response = (data: object) => ({
           type: "response",

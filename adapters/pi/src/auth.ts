@@ -25,7 +25,10 @@ export type PiAuthOptions = {
   refreshSessions: () => void | Promise<void>
 }
 
-type Accounts = Pick<AgentRuntime, "providers" | "signIn" | "signOut"> & {
+type Accounts = Pick<
+  AgentRuntime,
+  "providers" | "signIn" | "signOut" | "models"
+> & {
   close(): Promise<void>
 }
 
@@ -39,7 +42,10 @@ export function createPiAuth(options: PiAuthOptions): Accounts {
     request: AuthRequest,
     hear?: (message: StatusMessage) => void
   ) {
-    const provider = request.type === "providers" ? undefined : request.provider
+    const provider =
+      request.type === "providers" || request.type === "models"
+        ? undefined
+        : request.provider
     const busy = provider !== undefined && mutating.has(provider)
     const operation = exchange(
       () => {
@@ -72,6 +78,15 @@ export function createPiAuth(options: PiAuthOptions): Accounts {
         return providers
       } catch {
         throw new Error("Could not list model providers.")
+      }
+    },
+    async models() {
+      try {
+        const { models } = await begin({ type: "models" }).finished
+        if (!Array.isArray(models)) throw new Error()
+        return models
+      } catch {
+        throw new Error("Could not list models.")
       }
     },
     signIn(provider, request, step): SignInAttempt {

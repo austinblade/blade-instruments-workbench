@@ -135,8 +135,17 @@ async function runSessions(command: Command, context: Context) {
   switch (command.type) {
     case "open_session": {
       const project = await context.resolveProject(command.project)
-      return { sessionId: (await sessions.open(project)).id }
+      return { sessionId: (await sessions.open(project, command.model)).id }
     }
+    case "choose_model":
+      return {
+        model: await sessions.chooseModel(command.sessionId, command.model),
+      }
+    case "list_models":
+      return sessions.models()
+    case "save_default_model":
+      sessions.saveDefaultModel(command.model)
+      return {}
     case "prompt":
       await sessions.prompt(command.sessionId, command.text, command.waiting)
       return {}

@@ -9,4 +9,4 @@ export {
   type Sessions,
   type SessionsOptions,
 } from "./sessions.ts"
-export type { Agents } from "./ports/index.ts"
+export type { Agents, DefaultModelStore } from "./ports/index.ts"

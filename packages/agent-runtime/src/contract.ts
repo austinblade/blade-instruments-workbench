@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, test } from "vitest"
 
-import type { AgentEvent, AgentRuntime, SignInStep } from "./port.ts"
+import { clampThinking, type ThinkingLevel } from "@workbench/host-api"
+
+import type {
+  AgentEvent,
+  AgentRuntime,
+  ModelChoice,
+  SignInStep,
+} from "./port.ts"
 
 /*
  * The Contract Suite (adr/0003): the Agent Runtime port's behaviour as tests
@@ -75,7 +82,10 @@ export function agentRuntimeContract(
       const { runtime, directory } = await start()
       const session = await runtime.open(directory)
       expect(session.directory).toBe(directory)
-      expect(await runtime.list()).toContainEqual(session)
+      expect(await runtime.list()).toContainEqual({
+        id: session.id,
+        directory,
+      })
     })
 
     test("a Prompt's Run starts, streams the reply, then settles", async () => {
@@ -245,6 +255,76 @@ export function agentRuntimeContract(
       await runtime.stop(id)
       await settled
       await expect.poll(() => runtime.usableBy(id)).toContain(provider)
+    })
+  })
+
+  describe(`${name} chooses Models as the Contract Suite says`, () => {
+    let harness: ContractHarness
+    const start = async () => (harness = await setup())
+    afterEach(async () => harness?.dispose?.())
+
+    /** A signed-in provider's first Model, at `thinking` or its nearest. */
+    async function signedInModel(thinking: ThinkingLevel = "high") {
+      const { runtime, provider, apiKey } = harness
+      await signInWithKey(runtime, provider, apiKey)
+      const [model] = await runtime.models()
+      if (!model) throw new Error("No Model offered after signing in")
+      return {
+        model,
+        choice: {
+          providerId: model.providerId,
+          modelId: model.id,
+          thinking,
+        } satisfies ModelChoice,
+      }
+    }
+
+    test("it offers no Model until a provider is signed in", async () => {
+      const { runtime } = await start()
+      expect(await runtime.models()).toEqual([])
+    })
+
+    test("it offers a signed-in provider's Models, each with its Thinking Levels", async () => {
+      const { runtime, provider } = await start()
+      await signedInModel()
+      const models = await runtime.models()
+      expect(models.length).toBeGreaterThan(0)
+      expect(models.every((m) => m.providerId === provider)).toBe(true)
+      expect(models.every((m) => m.thinking.length > 0)).toBe(true)
+    })
+
+    test("a Session opens on the Model it is asked to", async () => {
+      const { runtime, directory } = await start()
+      const { model, choice } = await signedInModel()
+      const session = await runtime.open(directory, choice)
+      expect(session.model).toEqual({
+        ...choice,
+        thinking: clampThinking(model.thinking, "high"),
+      })
+    })
+
+    test("choosing a Model says what the Session runs on, clamped to what it supports", async () => {
+      const { runtime, directory } = await start()
+      const { model, choice } = await signedInModel("max")
+      const { id } = await runtime.open(directory)
+      expect(await runtime.choose(id, choice)).toEqual({
+        ...choice,
+        thinking: clampThinking(model.thinking, "max"),
+      })
+    })
+
+    test("choosing a Model while the Agent works doesn't settle its Run", async () => {
+      const { runtime, directory, willKeepWorking } = await start()
+      const { choice } = await signedInModel()
+      const { id } = await runtime.open(directory)
+      willKeepWorking()
+      const { events, settled } = untilSettled(runtime, id)
+      await runtime.prompt(id, "Add a --json flag")
+      await runtime.choose(id, choice)
+      expect(events.map((e) => e.type)).not.toContain("run_settled")
+      await runtime.stop(id)
+      await settled
+      expect(events.filter((e) => e.type === "run_started")).toHaveLength(1)
     })
   })
 }

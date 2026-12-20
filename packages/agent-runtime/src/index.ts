@@ -5,11 +5,17 @@ export type {
   AgentEvent,
   AgentRuntime,
   Capabilities,
+  ModelChoice,
+  RuntimeModel,
   RuntimeModelProvider,
   RuntimeSession,
   SignInAttempt,
   SignInMethod,
   SignInRequest,
   SignInStep,
+  ThinkingLevel,
   Unsubscribe,
 } from "./port.ts"
+
+/** The Thinking Level a Model runs at when asked for one (host-api). */
+export { clampThinking } from "@workbench/host-api"

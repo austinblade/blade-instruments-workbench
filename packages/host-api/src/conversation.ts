@@ -1,6 +1,7 @@
 import { z } from "zod"
 
 import { Waiting, type Event } from "./events.ts"
+import { ModelChoice, Usage } from "./models.ts"
 
 /*
  * A Session's conversation, read from its Events: what a Client draws, and
@@ -57,6 +58,9 @@ export const Conversation = z.object({
   items: z.array(ConversationItem),
   /** Its Waiting Prompts, in the order they were sent. */
   waiting: z.array(WaitingPrompt),
+  /** What it runs on, once that is known. */
+  model: ModelChoice.nullable(),
+  usage: Usage,
 })
 export type Conversation = z.infer<typeof Conversation>
 
@@ -64,6 +68,8 @@ export const emptyConversation: Conversation = {
   status: "idle",
   items: [],
   waiting: [],
+  model: null,
+  usage: {},
 }
 
 /** The conversation after one more Event. Never changes `conversation`. */
@@ -105,6 +111,10 @@ export function foldEvent(
       }
     case "run_started":
       return { ...conversation, status: "working" }
+    case "model_chosen":
+      return { ...conversation, model: event.model }
+    case "usage":
+      return { ...conversation, usage: event.usage }
     case "run_settled":
       return event.stopped
         ? { ...conversation, status: "idle", items: stopped(items) }

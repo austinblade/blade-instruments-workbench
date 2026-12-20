@@ -2,6 +2,7 @@ import type {
   AgentEvent,
   AgentRuntime,
   Capabilities,
+  ModelChoice,
   RuntimeSession,
   SignInRequest,
   SignInStep,
@@ -19,7 +20,9 @@ import {
 } from "./launch.ts"
 import { REFRESH_COMMAND, REFRESHED_ENTRY } from "./model-refresh.ts"
 import { requestRefresh } from "./refresh.ts"
+import { cancelDialog, within } from "./child.ts"
 import { RpcConnection, type Direction, type PiRecord } from "./rpc.ts"
+import { runOn, runsOn, usageOf } from "./session-model.ts"
 import { Translation } from "./translate.ts"
 
 /*
@@ -30,7 +33,7 @@ import { Translation } from "./translate.ts"
 
 export type PiAccounts = Pick<
   AgentRuntime,
-  "providers" | "signIn" | "signOut" | "usableBy"
+  "providers" | "signIn" | "signOut" | "usableBy" | "models"
 >
 
 export type PiRuntimeOptions = {
@@ -88,7 +91,7 @@ export class PiRuntime implements AgentRuntime {
     this.log = options.log ?? (() => {})
   }
 
-  async open(directory: string): Promise<RuntimeSession> {
+  async open(directory: string, model?: ModelChoice) {
     if (this.closed) throw new Error("The Agent Runtime is closed")
     const revision = this.modelRevision
     const { options } = this
@@ -148,7 +151,21 @@ export class PiRuntime implements AgentRuntime {
     this.sessions.set(session.id, session)
     void connection.exited.then((exit) => this.ended(session, exit))
     await this.logRefreshFailure(session, this.tryRefresh(session))
-    return { id: session.id, directory }
+    return {
+      id: session.id,
+      directory,
+      model: model ? await runOn(connection, model) : await runsOn(connection),
+    }
+  }
+
+  async choose(sessionId: string, model: ModelChoice) {
+    const session = this.live(sessionId)
+    await this.logRefreshFailure(session, session.refreshing)
+    return runOn(session.connection, model)
+  }
+
+  models() {
+    return this.options.accounts.models()
   }
 
   async prompt(sessionId: string, text: string) {
@@ -275,7 +292,8 @@ export class PiRuntime implements AgentRuntime {
   }
 
   private hear(session: Kept, record: PiRecord) {
-    if (record.type === "extension_ui_request") return this.ask(session, record)
+    if (record.type === "extension_ui_request")
+      return cancelDialog(session.id, session.connection, record, this.log)
     if (record.type === "extension_error")
       return this.log(`pi extension failed: ${record.error}`)
     if (
@@ -290,6 +308,19 @@ export class PiRuntime implements AgentRuntime {
     if (record.type === "agent_settled")
       void this.logRefreshFailure(session, this.tryRefresh(session))
     this.emit(session, events)
+    if (record.type === "turn_end" || record.type === "agent_settled")
+      void this.reportUsage(session)
+  }
+
+  /** Say what the Session has used, if pi can tell. */
+  private async reportUsage(session: Kept) {
+    try {
+      const usage = await usageOf(session.connection)
+      this.emit(session, [{ type: "usage", usage }])
+    } catch (error) {
+      if (!session.ended)
+        this.log(`Session ${session.id}: no usage: ${String(error)}`)
+    }
   }
 
   private tryRefresh(session: Kept): Promise<void> | undefined {
@@ -334,28 +365,6 @@ export class PiRuntime implements AgentRuntime {
     })
   }
 
-  /**
-   * An extension asked the person something. The port has no Question
-   * yet, so a dialog is cancelled at once rather than leaving the Agent
-   * waiting on an answer nobody can give; the rest is dropped.
-   */
-  private ask(
-    session: Kept,
-    request: Extract<PiRecord, { type: "extension_ui_request" }>
-  ) {
-    const dialog = ["select", "confirm", "input", "editor"]
-    if (dialog.includes(request.method)) {
-      this.log(
-        `Session ${session.id}: cancelled pi's ${request.method}: the port has no Question yet`
-      )
-      session.connection.answer({
-        type: "extension_ui_response",
-        id: request.id,
-        cancelled: true,
-      })
-    }
-  }
-
   private ended(session: Kept, exit: ProcessExit) {
     session.ended = true
     if (exit.code !== 0)
@@ -382,15 +391,4 @@ export class PiRuntime implements AgentRuntime {
       throw new Error(`Session ${sessionId}'s Agent has stopped`)
     return session
   }
-}
-
-/** `promise`, unless it takes longer than `ms`. */
-function within<T>(promise: Promise<T>, ms: number, message: string) {
-  let timer: ReturnType<typeof setTimeout> | undefined
-  return Promise.race([
-    promise,
-    new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new Error(message)), ms)
-    }),
-  ]).finally(() => clearTimeout(timer))
 }

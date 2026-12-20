@@ -81,3 +81,24 @@ test("the Rail's list is told when a Session opens and when its Status changes",
   await expect.poll(() => told.at(-1)).toBe("idle")
   expect(told).toContain("working")
 })
+
+test("a Default Model nobody offers any more opens on the Agent Runtime's own", async () => {
+  const agents = new FakeRuntime({ signedIn: ["openai"] })
+  const sessions = createSessions({
+    agents,
+    epoch: "e1",
+    defaults: {
+      read: () => ({
+        providerId: "anthropic",
+        modelId: "claude-opus",
+        thinking: "high",
+      }),
+      save: () => {},
+    },
+  })
+  const { id } = await sessions.open("/home/person/dev/tally")
+  const attachment = sessions.attach(id, undefined, () => {})
+  expect(attachment.catchUp).toMatchObject({
+    conversation: { model: { providerId: "openai", thinking: "medium" } },
+  })
+})
