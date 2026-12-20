@@ -21,6 +21,8 @@ export type StartOptions = {
   webDir: string
   /** On 127.0.0.1; 0 takes a free one. */
   port?: number
+  /** The Version it reports (CONTEXT.md). */
+  version: string
 }
 
 export type StartedHost = {
@@ -31,6 +33,8 @@ export type StartedHost = {
   apiUrl: string
   /** The Workbench's address, paired. */
   workbenchUrl: string
+  /** Settles once a Client has sent the Stop command, and the Host closed. */
+  stopped: Promise<void>
   close(): Promise<void>
 }
 
@@ -42,32 +46,42 @@ export type StartedHost = {
 export async function startHost(options: StartOptions): Promise<StartedHost> {
   const epoch = randomUUID().slice(0, 8)
   const sessions = createSessions({ agents: options.runtime, epoch })
+  let stop = () => {}
   const endpoint = hostApi({
     sessions,
     epoch,
     resolveProject: projectResolver(options.home),
+    stop: () => stop(),
   })
   const token = pairingToken(options.stateDir)
-  const server = createHostServer({ webDir: options.webDir })
+  const server = createHostServer({
+    webDir: options.webDir,
+    version: options.version,
+  })
   const sockets = serveHostApi(server, endpoint, token)
   await new Promise<void>((listening) =>
     server.listen(options.port ?? 0, "127.0.0.1", listening)
   )
   const { port } = server.address() as AddressInfo
   const origin = `http://127.0.0.1:${port}`
+  // Every Client is let go at once: an open socket would hold the server,
+  // and its Client would never learn the Host is gone.
+  const close = () =>
+    new Promise<void>((closed) => {
+      for (const client of sockets.clients) client.terminate()
+      server.closeAllConnections()
+      server.close(() => closed())
+    })
+  const stopped = new Promise<void>((done) => {
+    stop = () => void close().then(done)
+  })
   return {
     origin,
     epoch,
     token,
     apiUrl: `ws://127.0.0.1:${port}${HOST_API_PATH}?token=${token}`,
     workbenchUrl: `${origin}/#token=${token}`,
-    // Every Client is let go at once: an open socket would hold the
-    // server, and its Client would never learn the Host is gone.
-    close: () =>
-      new Promise<void>((closed) => {
-        for (const client of sockets.clients) client.terminate()
-        server.closeAllConnections()
-        server.close(() => closed())
-      }),
+    stopped,
+    close,
   }
 }

@@ -17,6 +17,7 @@ beforeAll(async () => {
     home: root,
     runtime: new FakeRuntime(),
     webDir: join(root, "web"),
+    version: "test",
   })
 })
 afterAll(async () => {
@@ -83,4 +84,26 @@ test("a Host header that isn't this Host is refused", async () => {
     })
   expect(await upgrade(new URL(host.origin).host)).toBe("upgraded")
   expect(await upgrade("evil.example")).toBe("403")
+})
+
+test("the Stop command answers, then stops the Host", async () => {
+  const other = await startHost({
+    stateDir: join(root, "state"),
+    home: root,
+    runtime: new FakeRuntime(),
+    webDir: join(root, "web"),
+    version: "test",
+  })
+  const socket = new WebSocket(other.apiUrl)
+  const answer = new Promise<unknown>((done) => {
+    socket.onmessage = ({ data }) => {
+      const message = JSON.parse(String(data))
+      if (message.type === "reply") done(message)
+    }
+  })
+  socket.onopen = () =>
+    socket.send(JSON.stringify({ id: 1, command: { type: "stop_host" } }))
+  expect(await answer).toEqual({ type: "reply", id: 1, result: {} })
+  await other.stopped
+  await expect(fetch(`${other.origin}/health`)).rejects.toThrow()
 })

@@ -95,6 +95,14 @@ export class HostClient {
     return (await this.request({ type: "list_sessions" })).sessions
   }
 
+  /**
+   * Stop the Host (the Stop command). It answers before it goes, and then
+   * the link is lost: `close()` this Client after.
+   */
+  async stopHost() {
+    await this.request({ type: "stop_host" })
+  }
+
   /** Follow a Session: it catches up, then stays up to date. */
   async attach(sessionId: string) {
     const attachment = new Attachment(sessionId, this)

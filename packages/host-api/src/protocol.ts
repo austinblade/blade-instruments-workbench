@@ -53,6 +53,11 @@ export const Command = z.discriminatedUnion("type", [
     from: Position.optional(),
   }),
   z.object({ type: z.literal("detach"), sessionId: SessionId }),
+  /**
+   * The Stop command: the Host answers, lets every Client go and exits
+   * (adr/0001). Its Sessions stop with it.
+   */
+  z.object({ type: z.literal("stop_host") }),
 ])
 export type Command = z.infer<typeof Command>
 export type CommandType = Command["type"]
@@ -63,6 +68,7 @@ export const Results = {
   list_sessions: z.object({ sessions: z.array(SessionSummary) }),
   attach: CatchUp,
   detach: z.object({}),
+  stop_host: z.object({}),
 } satisfies Record<CommandType, z.ZodType>
 export type ResultOf<T extends CommandType> = z.infer<(typeof Results)[T]>
 

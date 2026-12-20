@@ -11,6 +11,8 @@ export type HostApiOptions = {
   epoch: string
   /** A Project's folder as a Client named it, as an absolute path; or throw. */
   resolveProject(path: string): Promise<string>
+  /** Stop this Host, once the Stop command's answer is on its way. */
+  stop(): void
 }
 
 type Send = (message: HostMessage) => void
@@ -85,6 +87,10 @@ async function run(command: Command, context: Context) {
     case "detach":
       attached.get(command.sessionId)?.detach()
       attached.delete(command.sessionId)
+      return {}
+    case "stop_host":
+      // After this turn, so the answer is sent before the sockets go.
+      setTimeout(context.stop, 0)
       return {}
   }
 }
