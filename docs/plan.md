@@ -29,10 +29,14 @@ The spikes are throwaway: port what they learned, not their code.
   - Blade Instruments UI's lint standards;
   - `scripts/test.mjs` (the catalogue check plus the Scenario count);
   - a commit hook that runs `pnpm checks`, and CI that runs `pnpm verify`.
-- The first Feature, end to end on the Fake Runtime: Desktop starts a Host,
-  a window attaches, a Session opens, a Prompt streams a reply. Built as
-  `features/sessions/prompt-a-session.feature`; `pnpm host` serves it with
-  a canned reply.
+- The first Features, end to end on the Fake Runtime (done):
+  - Prompt a Session (`features/sessions/prompt-a-session.feature`): a
+    window attaches, a Session opens, a Prompt streams a reply.
+    `pnpm host` serves it with a canned reply.
+  - Open the Workbench (`features/desktop/open-the-workbench.feature`):
+    Desktop adopts a running Host of its own Version, or stops it and
+    starts one, detached; quitting Desktop leaves the Host and its Runs
+    going. Proven at the `@desktop` Seam.
 
 ## Phase 2: Real sessions that keep running
 
@@ -42,7 +46,9 @@ The spikes are throwaway: port what they learned, not their code.
 - The Rail (Sessions by Project, Status), the transcript and composer,
   steer and follow-up, Questions, models and thinking levels.
 - Continuous sessions: close the window and reopen it, and the Session
-  catches up. The Host survives Desktop quitting.
+  catches up. (The Host already survives Desktop quitting: Phase 1.)
+- The Host's idle policy (adr/0001), and a Version that changes with the
+  code, so a dev Desktop doesn't adopt a Host running stale source.
 
 ## Phase 3: Extensions
 
