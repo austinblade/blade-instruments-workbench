@@ -1,0 +1,5 @@
+{
+  // Read and written by the Host, read by Desktop and the dev server: Node.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "types": ["node"] }
+}

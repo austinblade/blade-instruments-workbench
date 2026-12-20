@@ -5,7 +5,7 @@ import type { Duplex } from "node:stream"
 import type { HostEndpoint } from "@workbench/host-api"
 import { WebSocketServer } from "ws"
 
-import { isToken } from "./state-dir.ts"
+import { isToken } from "@workbench/local-host"
 
 /** Where a Client reaches the Host API: `ws://<host>/api/host?token=`. */
 export const HOST_API_PATH = "/api/host"

@@ -112,6 +112,9 @@ importers:
       '@workbench/host-client':
         specifier: workspace:*
         version: link:../../packages/host-client
+      '@workbench/local-host':
+        specifier: workspace:*
+        version: link:../../packages/local-host
     devDependencies:
       '@types/node':
         specifier: 24.19.5
@@ -134,6 +137,9 @@ importers:
       '@workbench/host-api':
         specifier: workspace:*
         version: link:../../packages/host-api
+      '@workbench/local-host':
+        specifier: workspace:*
+        version: link:../../packages/local-host
       '@workbench/pi':
         specifier: workspace:*
         version: link:../../adapters/pi
@@ -232,6 +238,9 @@ importers:
       '@vitejs/plugin-react':
         specifier: 6.3.1
         version: 6.3.1(vite@8.4.4(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.0))
+      '@workbench/local-host':
+        specifier: workspace:*
+        version: link:../../packages/local-host
       eslint:
         specifier: 10.17.0
         version: 10.17.0(jiti@2.7.0)
@@ -293,6 +302,12 @@ importers:
         version: link:../host-api
 
   packages/kernel: {}
+
+  packages/local-host:
+    devDependencies:
+      '@types/node':
+        specifier: 24.19.5
+        version: 24.19.5
 
 packages:
 

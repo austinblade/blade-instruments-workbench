@@ -9,6 +9,7 @@
   "include": ["${configDir}/src", "${configDir}/scripts", "${configDir}/test"],
   "references": [
     { "path": "../../packages/desktop-bridge" },
-    { "path": "../../packages/host-client" }
+    { "path": "../../packages/host-client" },
+    { "path": "../../packages/local-host" }
   ]
 }

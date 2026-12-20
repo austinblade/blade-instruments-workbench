@@ -65,6 +65,18 @@ export function pairingToken(stateDir: string) {
   return token
 }
 
+/** The Pairing token the Host on this State Dir issued, if it has. */
+export function readPairingToken(stateDir: string) {
+  try {
+    const { token } = JSON.parse(
+      readFileSync(join(stateDir, "pairing.json"), "utf8")
+    ) as Pairing
+    return typeof token === "string" ? token : undefined
+  } catch {
+    return undefined
+  }
+}
+
 /** The Host Record (CONTEXT.md): which Host is running on this State Dir. */
 export type HostRecord = { pid: number; origin: string; version: string }
 
@@ -91,7 +103,7 @@ export function clearHostRecord(stateDir: string, pid: number) {
 }
 
 /** Write `value` as JSON that only this user can read, all at once. */
-function writePrivately(file: string, value: unknown) {
+export function writePrivately(file: string, value: unknown) {
   mkdirSync(join(file, ".."), { recursive: true, mode: 0o700 })
   writeFileSync(`${file}.tmp`, JSON.stringify(value), { mode: 0o600 })
   renameSync(`${file}.tmp`, file)

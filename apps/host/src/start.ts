@@ -8,11 +8,11 @@ import { createSessions } from "@workbench/sessions"
 import { hostApi } from "./host-api.ts"
 import { projectResolver } from "./projects.ts"
 import { createHostServer } from "./server.ts"
-import { pairingToken } from "./state-dir.ts"
+import { pairingToken } from "@workbench/local-host"
 import { HOST_API_PATH, serveHostApi } from "./websocket.ts"
 
 export type StartOptions = {
-  /** The State Dir: see state-dir.ts. */
+  /** The State Dir (CONTEXT.md). */
   stateDir: string
   /** The home `~` means in a Project's path. */
   home: string

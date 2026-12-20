@@ -9,9 +9,10 @@
 import { app, BrowserWindow } from "electron"
 import { fileURLToPath } from "node:url"
 
+import { codeVersion, stateDirFrom } from "@workbench/local-host"
+
 import { openLocalHost } from "./host.ts"
 import { lockTo } from "./lockdown.ts"
-import { stateDirFrom } from "./state-dir.ts"
 
 const PRELOAD = fileURLToPath(new URL("./preload.cjs", import.meta.url))
 const HOST_ENTRY =
@@ -32,7 +33,9 @@ app.whenReady().then(async () => {
   if (HIDDEN) app.dock?.hide()
   const host = await openLocalHost({
     stateDir: stateDirFrom(),
-    version: app.getVersion(),
+    // From source, any change to the code is a new Version, so a Host
+    // running older code is replaced rather than adopted.
+    version: app.isPackaged ? app.getVersion() : codeVersion(),
     execPath: process.execPath,
     entry: HOST_ENTRY,
   })

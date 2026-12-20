@@ -58,6 +58,7 @@ describe("eslint", () => {
       "apps/host/src/imports-host-client.ts",
       "Every edge not drawn is forbidden",
     ],
+    ["apps/web/src/imports-local-host.ts", "Every edge not drawn is forbidden"],
   ])("%s: boundaries reports it", async (path, message) => {
     const messages = await lint(path)
     expect(messages).toContainEqual(
@@ -77,6 +78,7 @@ describe("eslint", () => {
     "apps/host/test/world.ts",
     "apps/web/src/registry.ts",
     "apps/desktop/src/main.ts",
+    "apps/web/vite.config.ts",
   ])("%s: a drawn edge passes", async (path) => {
     expect(await lint(path)).toEqual([])
   })

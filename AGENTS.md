@@ -26,7 +26,11 @@ Build capabilities one Feature at a time with the owner, in the order below.
   `@desktop` builds the Workbench and launches Electron, with its windows
   hidden; on Linux it needs a display (`xvfb-run`).
 - `pnpm build` builds the Workbench; `pnpm host` serves it;
-  `pnpm desktop` opens it in Electron. `pnpm dev` is Vite's dev server.
+  `pnpm desktop` opens it in Electron. `pnpm dev` is Vite's dev server on
+  the running Host: start one first, and open the paired URL it prints.
+- One Host per State Dir. From source, a Host's Version is a fingerprint of
+  its code, so Desktop replaces a Host running older code. Use
+  `WORKBENCH_STATE_DIR` for a second, throwaway Host.
 - First run: `pnpm install`, then `pnpm exec playwright install chromium`.
   `pnpm --filter @workbench/desktop smoke` checks Desktop's window by hand.
 - `pnpm smoke` checks the pinned Agent Runtime against a local model.

@@ -35,6 +35,8 @@ const FILES = [
   { pattern: "apps/*/src/registry.{ts,tsx}", category: "registry" },
   // The `@host` Seam, which meets the Host as its Clients do (adr/0006).
   { pattern: "apps/host/test/**", category: "seam" },
+  // The dev server's config, which runs in Node beside the Workbench.
+  { pattern: "apps/web/vite.config.ts", category: "dev-server" },
 ]
 
 // ---- Selectors ------------------------------------------------------------
@@ -130,7 +132,17 @@ const EDGES = [
     app("web"),
     pkg("kernel", "host-api", "host-client", "desktop-bridge", "extension-api")
   ),
-  allow(app("desktop"), pkg("kernel", "host-client", "desktop-bridge")),
+  allow(
+    app("desktop"),
+    pkg("kernel", "host-client", "desktop-bridge", "local-host")
+  ),
+  // The local Host, as this machine finds it: the Host writes it, Desktop
+  // and the dev server read it.
+  allow(app("host"), pkg("local-host")),
+  allow(
+    { ...app("web"), file: { categories: "dev-server" } },
+    pkg("local-host")
+  ),
 
   // extensions/: one API.
   allow(

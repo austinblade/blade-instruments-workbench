@@ -5,30 +5,27 @@
 //   WORKBENCH_HOST_PORT  the port on 127.0.0.1; 0 (the default) takes a free one
 //   WORKBENCH_WEB_DIR    the built Workbench; apps/web/dist/client by default
 //   WORKBENCH_STATE_DIR  the State Dir; the OS's app-data folder by default
-//   WORKBENCH_VERSION    the Version it reports; apps/host's own by default.
-//                        Desktop sets its own (adr/0001).
+//   WORKBENCH_VERSION    the Version it reports; a fingerprint of its code by
+//                        default. Desktop sets its own (adr/0001).
 //
-// Once it is serving it writes the Host Record and prints one JSON line:
+// It claims the State Dir first, and refuses to start if a live Host holds
+// it. Once it is serving it writes the Host Record and prints one JSON line:
 // {"listening":"http://127.0.0.1:<port>","workbench":"<paired url>"}. It
 // stops on SIGINT, SIGTERM or the Stop command, and takes its Host Record
 // with it; never because a Client went (adr/0001).
-import { readFileSync } from "node:fs"
 import { homedir } from "node:os"
 import { fileURLToPath } from "node:url"
 
 import type { AgentRuntime } from "@workbench/agent-runtime"
+import {
+  claimStateDir,
+  clearHostRecord,
+  codeVersion,
+  stateDirFrom,
+  writeHostRecord,
+} from "@workbench/local-host"
 
 import { startHost } from "./start.ts"
-import { clearHostRecord, stateDirFrom, writeHostRecord } from "./state-dir.ts"
-
-const PACKAGE = new URL("../package.json", import.meta.url)
-
-/** This Host's Version: what its starter says, else its package's. */
-function versionFrom(env: Record<string, string | undefined>) {
-  if (env.WORKBENCH_VERSION) return env.WORKBENCH_VERSION
-  return (JSON.parse(readFileSync(PACKAGE, "utf8")) as { version: string })
-    .version
-}
 
 export async function runHost(
   makeRuntime: (
@@ -39,7 +36,9 @@ export async function runHost(
 ) {
   const env = process.env
   const stateDir = stateDirFrom(env)
-  const version = versionFrom(env)
+  const version = env.WORKBENCH_VERSION || codeVersion()
+  const release = claimStateDir(stateDir, process.pid)
+  process.once("exit", release)
   const runtime = await makeRuntime(stateDir)
   const host = await startHost({
     stateDir,

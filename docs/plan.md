@@ -48,8 +48,10 @@ The spikes are throwaway: port what they learned, not their code.
   steer and follow-up, Questions, models and thinking levels.
 - Continuous sessions: close the window and reopen it, and the Session
   catches up. (The Host already survives Desktop quitting: Phase 1.)
-- The Host's idle policy (adr/0001), and a Version that changes with the
-  code, so a dev Desktop doesn't adopt a Host running stale source.
+- **Built:** a Version that changes with the code, so a dev Desktop doesn't
+  adopt a Host running stale source; one Host per State Dir (its Claim);
+  `pnpm dev` on the running Host.
+- The Host's idle policy (adr/0001).
 
 ## Phase 3: Extensions
 

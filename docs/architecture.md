@@ -79,6 +79,7 @@ packages/              published contracts and the shared kernel
   extension-api/       everything an Extension may see
   host-client/         the Host API client: attach, catch up, reconnect
   desktop-bridge/      what Desktop lends the Workbench (the preload's typed surface)
+  local-host/          the local Host as this machine finds it: State Dir, Host Record, Claim, Version
 adapters/              one port, one outside dependency each
   pi/                  pi behind the Agent Runtime port: the anticorruption layer
   processes-node/      the Process Runner unsandboxed (child_process, node-pty)
@@ -119,8 +120,9 @@ is forbidden.
 flowchart TB
   web[apps/web] --> hc[host-client] & bridge[desktop-bridge] & eapi[extension-api] & api[host-api]
   web -. "registry only" .-> extweb["extensions/*: web part"]
-  desk[apps/desktop] --> hc & bridge
-  host[apps/host] --> ctx["contexts/*"] & ad["adapters/*"] & api
+  web -. "vite.config.ts only" .-> lh[local-host]
+  desk[apps/desktop] --> hc & bridge & lh
+  host[apps/host] --> ctx["contexts/*"] & ad["adapters/*"] & api & lh
   host -. "registry only" .-> exthost["extensions/*: host part"]
   host -. "test/ only: the @host Seam" .-> hc
   ctx --> api & rt[agent-runtime] & eapi & k[kernel]

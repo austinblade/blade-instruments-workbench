@@ -6,8 +6,10 @@ import { setTimeout as sleep } from "node:timers/promises"
 import { fileURLToPath } from "node:url"
 
 import { HostClient, webSocketTransport } from "@workbench/host-client"
+import { codeVersion } from "@workbench/local-host"
 import electron from "electron"
 import { _electron, type ElectronApplication } from "playwright"
+import { expect } from "vitest"
 
 import { WorkbenchDriver } from "./workbench-driver.ts"
 
@@ -26,12 +28,8 @@ export const SCRIPTED_HOST = fileURLToPath(
 )
 /** Electron's binary: in Node, the `electron` package is its path. */
 const ELECTRON = electron as unknown as string
-/** Desktop's Version, as Electron reads it from the app's package.json. */
-export const DESKTOP_VERSION = (
-  JSON.parse(readFileSync(join(APP, "package.json"), "utf8")) as {
-    version: string
-  }
-).version
+/** Desktop's Version: unpackaged, the fingerprint of the code it runs. */
+export const DESKTOP_VERSION = codeVersion()
 
 export class World {
   readonly root = mkdtempSync(join(tmpdir(), "workbench-desktop-"))
@@ -84,9 +82,12 @@ export class World {
     return this.workbenchDriver
   }
 
-  /** Ask Desktop's main process: its own Version. */
+  /** Desktop's own Version: it runs unpackaged, from this source. */
   async desktopVersion() {
-    return this.desktop!.evaluate(({ app }) => app.getVersion())
+    expect(await this.desktop!.evaluate(({ app }) => app.isPackaged)).toBe(
+      false
+    )
+    return DESKTOP_VERSION
   }
 
   /** Start a Host as Desktop would, but without it, of `version`. */

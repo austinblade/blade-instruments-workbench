@@ -5,7 +5,7 @@ import { setTimeout as sleep } from "node:timers/promises"
 
 import { HostClient, webSocketTransport } from "@workbench/host-client"
 
-import { readHostRecord, readPairingToken } from "./state-dir.ts"
+import { readHostRecord, readPairingToken } from "@workbench/local-host"
 
 /*
  * Desktop's local Host (adr/0001): adopt the one running on the State Dir,

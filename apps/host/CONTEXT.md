@@ -49,7 +49,9 @@ _Avoid_: login, auth
 
 **Version**:
 Which build of the workbench a Host runs, as its health check reports it.
-Whoever starts a Host says it; Desktop says its own.
+Whoever starts a Host says it; Desktop says its own. From source, it is a
+fingerprint of the code a Host runs, so a change to that code is a new
+Version.
 _Avoid_: protocol version, build id
 
 **Host Record**:
@@ -57,6 +59,12 @@ _Avoid_: protocol version, build id
 written once it listens and taken away when it stops. How Desktop finds a
 Host to adopt.
 _Avoid_: lock file, pid file, daemon.json
+
+**Claim**:
+`host.claim` in the State Dir: the pid of the Host that holds it, taken
+before it listens. A second Host won't start on a State Dir a live Host
+holds; a Claim whose Host has gone is taken over.
+_Avoid_: lock, mutex
 
 **Stop command**:
 The Host API command that stops a Host. A Host stops only by it, a signal,

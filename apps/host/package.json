@@ -15,6 +15,7 @@
     "@workbench/accounts": "workspace:*",
     "@workbench/agent-runtime": "workspace:*",
     "@workbench/host-api": "workspace:*",
+    "@workbench/local-host": "workspace:*",
     "@workbench/pi": "workspace:*",
     "@workbench/processes-node": "workspace:*",
     "@workbench/sessions": "workspace:*",

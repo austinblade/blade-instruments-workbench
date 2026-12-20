@@ -10,7 +10,8 @@
   },
   "dependencies": {
     "@workbench/desktop-bridge": "workspace:*",
-    "@workbench/host-client": "workspace:*"
+    "@workbench/host-client": "workspace:*",
+    "@workbench/local-host": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "24.19.5",
