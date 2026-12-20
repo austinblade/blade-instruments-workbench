@@ -3,8 +3,10 @@
 The processes, the packages, which way dependencies point, and where the
 seams are. The reasons are in `docs/adr/` and the words in `CONTEXT-MAP.md`.
 
-Status: **the skeleton** (docs/plan.md, Phase 1). Every package below that
-exists is a placeholder; no capability is built yet.
+Status: **the first Feature** (docs/plan.md, Phase 1). Prompt a Session
+runs end to end on the Fake Runtime: `host-api`, `agent-runtime`,
+`host-client`, `contexts/sessions`, `apps/host` and `apps/web` are real.
+Every other package below that exists is a placeholder.
 
 ## Processes
 
@@ -158,11 +160,14 @@ contexts/sessions/
   package.json         exports "." and "./testing"
   src/
     index.ts           the public interface: use cases and their types
-    domain/            entities, values, events, pure rules (the reducer, Status)
+    domain/            entities, values, pure rules (the Session, its Event Log, its name)
     application/       use cases, plus ports/ for what they need from outside
     testing/           fakes and builders for other packages' tests
 ```
 
+- **Some reads are published.** The fold that reads a Conversation (and
+  so its Status) from Events lives in `host-api`, not in a context, so the
+  Host and every Client read the same Events the same way.
 - **Dependencies point inward.** `application` imports `domain`, and
   `domain` imports nothing outward. A port is named for what the context
   needs (`SessionStore`, `ToolsForProject`), not for what satisfies it.
@@ -182,7 +187,7 @@ apps/web/src/
     connection/        host-client, attach and catch-up, link status
     workbench/         Rail, Document, Aside, Tabs (Blade Instruments UI's Workbench)
     sessions/          sessions by Project in the Rail, Status
-    conversation/      transcript (one reducer over events) and composer
+    conversation/      the Transcript (host-api's fold over Events) and the Composer
     source-control/    the Changes view, commit, finish
     palette/           ⌘K
     settings/          preferences and Project Settings
@@ -214,12 +219,19 @@ The catalogue follows pi-crust's practice (adr/0006):
 
 - **Features** in `features/<area>/<verb-phrase>.feature`.
 - **Seams.** Each Scenario runs at exactly one:
-  - `@host`: the composed Host over the fake runtime, real files and real
-    git, in a temporary home;
+  - `@host`: the composed Host (`apps/host/src/start.ts`, as `main.ts`
+    starts it) over the fake runtime, real files and real git, in a
+    temporary home and State Dir, reached through `host-client` over a real
+    WebSocket (`apps/host/test/world.ts`);
   - `@web`: the real Workbench in Vitest browser mode over an in-memory
-    Host.
+    Host: a fake Host that speaks the Host API (`apps/web/test/fake-host.ts`),
+    reached through `host-client`'s in-memory transport. It is a fake
+    because the Workbench, its tests included, may not import a context or
+    an app (rule 4).
 - **Contract suites** for each port, run by every adapter. The Agent
-  Runtime's suite runs against the fake runtime and against a stand-in pi.
+  Runtime's suite (`@workbench/agent-runtime/contract`) runs against the
+  fake runtime (`@workbench/agent-runtime/fake`), and in Phase 2 against a
+  stand-in pi.
 - **Unit tests** beside the code, as `*.test.ts`.
 - **`scripts/test.mjs`** checks the catalogue, runs both Seams and fails on
   any Scenario that should have run and didn't.
