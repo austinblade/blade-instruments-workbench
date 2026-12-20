@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto"
 import type { AddressInfo } from "node:net"
 
+import { createAccounts } from "@workbench/accounts"
 import type { AgentRuntime } from "@workbench/agent-runtime"
 import { createSessions } from "@workbench/sessions"
 
@@ -39,16 +40,18 @@ export type StartedHost = {
 }
 
 /**
- * The composition root: the sessions context on the chosen Agent Runtime,
- * the Host API over it, and the server that carries both and the
- * Workbench. A new Epoch each time, as the Event Logs are in memory.
+ * The composition root: the sessions and accounts contexts on the chosen
+ * Agent Runtime, the Host API over them, and the server that carries it and
+ * the Workbench. A new Epoch each time, as the Event Logs are in memory.
  */
 export async function startHost(options: StartOptions): Promise<StartedHost> {
   const epoch = randomUUID().slice(0, 8)
   const sessions = createSessions({ agents: options.runtime, epoch })
+  const accounts = createAccounts({ providers: options.runtime })
   let stop = () => {}
   const endpoint = hostApi({
     sessions,
+    accounts,
     epoch,
     resolveProject: projectResolver(options.home),
     stop: () => stop(),

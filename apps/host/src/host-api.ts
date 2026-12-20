@@ -4,10 +4,12 @@ import {
   type HostEndpoint,
   type HostMessage,
 } from "@workbench/host-api"
+import type { Accounts } from "@workbench/accounts"
 import type { Attachment, Sessions } from "@workbench/sessions"
 
 export type HostApiOptions = {
   sessions: Sessions
+  accounts: Accounts
   epoch: string
   /** A Project's folder as a Client named it, as an absolute path; or throw. */
   resolveProject(path: string): Promise<string>
@@ -19,17 +21,28 @@ type Send = (message: HostMessage) => void
 
 /**
  * The Host API, served to each connected Client: commands in, answers,
- * Events and the Session list out. Closing a connection detaches it from
- * every Session; the Sessions run on.
+ * Events, the Session list and the Model Providers out. Closing a
+ * connection detaches it from every Session, which runs on, and cancels the
+ * Sign-ins it started.
  */
 export function hostApi(options: HostApiOptions): HostEndpoint {
   return {
     connect(send) {
       const attached = new Map<string, Attachment>()
+      const signingIn = new Set<string>()
+      let open = true
+      const sendOpen: Send = (message) => open && send(message)
       send({ type: "hello", epoch: options.epoch })
       send({ type: "sessions", sessions: options.sessions.list() })
       const unwatch = options.sessions.watch((sessions) =>
         send({ type: "sessions", sessions })
+      )
+      void options.accounts.list().then(
+        (providers) => sendOpen({ type: "providers", providers }),
+        () => {}
+      )
+      const unwatchAccounts = options.accounts.watch((providers) =>
+        send({ type: "providers", providers })
       )
       return {
         receive(raw) {
@@ -41,7 +54,12 @@ export function hostApi(options: HostApiOptions): HostEndpoint {
             return
           }
           const { id, command } = parsed.data
-          run(command, { ...options, send, attached }).then(
+          run(command, {
+            ...options,
+            send: sendOpen,
+            attached,
+            signingIn,
+          }).then(
             (result) => {
               if (result !== undefined) send({ type: "reply", id, result })
             },
@@ -49,7 +67,16 @@ export function hostApi(options: HostApiOptions): HostEndpoint {
           )
         },
         close() {
+          open = false
           unwatch()
+          unwatchAccounts()
+          for (const id of signingIn) {
+            try {
+              options.accounts.cancel(id)
+            } catch {
+              // It had ended.
+            }
+          }
           for (const attachment of attached.values()) attachment.detach()
           attached.clear()
         },
@@ -61,9 +88,49 @@ export function hostApi(options: HostApiOptions): HostEndpoint {
 type Context = HostApiOptions & {
   send: Send
   attached: Map<string, Attachment>
+  /** The Sign-ins this connection started, by id. */
+  signingIn: Set<string>
 }
 
-async function run(command: Command, context: Context) {
+const ACCOUNT_COMMANDS = new Set<Command["type"]>([
+  "list_providers",
+  "sign_in",
+  "answer_sign_in",
+  "cancel_sign_in",
+  "sign_out",
+])
+
+function run(command: Command, context: Context) {
+  return ACCOUNT_COMMANDS.has(command.type)
+    ? runAccounts(command, context)
+    : runSessions(command, context)
+}
+
+async function runAccounts(command: Command, context: Context) {
+  const { accounts, send, signingIn } = context
+  switch (command.type) {
+    case "list_providers":
+      return { providers: await accounts.list() }
+    case "sign_in": {
+      const signIn = accounts.signIn(command.provider, command.using, (s) =>
+        send({ type: "sign_in", signIn: s })
+      )
+      signingIn.add(signIn.id)
+      return { signIn }
+    }
+    case "answer_sign_in":
+      accounts.answer(command.signInId, command.code)
+      return {}
+    case "cancel_sign_in":
+      accounts.cancel(command.signInId)
+      return {}
+    case "sign_out":
+      await accounts.signOut(command.provider)
+      return {}
+  }
+}
+
+async function runSessions(command: Command, context: Context) {
   const { sessions, send, attached } = context
   switch (command.type) {
     case "open_session": {

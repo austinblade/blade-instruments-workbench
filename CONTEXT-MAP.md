@@ -15,6 +15,8 @@ in code. The workbench owns its words. pi's words stay inside
 
 ### Supporting
 
+- [Accounts](contexts/accounts/CONTEXT.md): Model Provider, Account,
+  Sign-in, Method, Credential.
 - [Projects](contexts/projects/CONTEXT.md): Project, Project Settings.
 - [Source control](contexts/source-control/CONTEXT.md): Changes, Commit,
   Worktree, Base Branch.
@@ -37,7 +39,7 @@ in code. The workbench owns its words. pi's words stay inside
 - [Desktop](apps/desktop/CONTEXT.md): Desktop, Connection, Desktop Bridge,
   Adopt.
 - [Workbench](apps/web/CONTEXT.md): Workbench, Rail, Document, Transcript,
-  Composer, View, Aside, Tab.
+  Composer, View, Aside, Tab, Settings, Set up page.
 
 ### How we work
 
@@ -59,6 +61,9 @@ in code. The workbench owns its words. pi's words stay inside
   what Sessions need, not by what pi offers (adr/0003).
 - **Agent Runtime → pi: anticorruption layer.** `adapters/pi` translates in
   both directions, and nothing of pi's crosses untranslated.
+- **Accounts → Agent Runtime: customer–supplier**, as Sessions is. The
+  Agent Runtime keeps the Credentials. Accounts and Sessions never talk: a
+  new Account reaches a Session's Agent through the Agent Runtime.
 - **Sessions → Extensions and Projects: through ports.** Sessions asks for
   "the Agent Tools for this Project". `apps/host` answers from Projects
   (what's Enabled) and Extensions (what each declares).
@@ -75,6 +80,8 @@ in code. The workbench owns its words. pi's words stay inside
 | Word | Means here | Not |
 |---|---|---|
 | Session | A Session, owned by the Agent Runtime | pi's session file; a login; "chat" (driver's word, retired) |
+| Account | A Model Provider the Host is signed in to | a person's account on the workbench (there is none); Pairing |
+| Sign-in | Getting an Account from a Model Provider | Pairing (a Client earning a Host's trust) |
 | Extension | A workbench Extension in `extensions/<id>/` | a pi extension (an `adapters/pi` detail); a browser extension |
 | Host | Our headless process | pi's "host" (the app embedding pi); a server machine |
 | Run | One Prompt worked until the Agent settles | starting a Run Configuration (say "start") |

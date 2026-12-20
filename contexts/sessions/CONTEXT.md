@@ -16,7 +16,10 @@ whatever its Status, and the Rail lists it above all Sessions.
 _Avoid_: current session, favourite, starred
 
 **Agent**:
-The model-driven worker in a Session, as a person meets it.
+The model-driven worker in a Session, as a person meets it. It can use the
+Model Providers the Host has an Account with (contexts/accounts): a
+waiting Agent picks up a new Sign-in at once, and a working one when its
+Run settles, without an Event.
 _Avoid_: pi, bot, assistant
 
 **Prompt**:

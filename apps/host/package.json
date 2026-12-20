@@ -12,6 +12,7 @@
     "@workbench/host-client": "workspace:*"
   },
   "dependencies": {
+    "@workbench/accounts": "workspace:*",
     "@workbench/agent-runtime": "workspace:*",
     "@workbench/host-api": "workspace:*",
     "@workbench/sessions": "workspace:*",

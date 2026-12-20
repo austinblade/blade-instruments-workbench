@@ -1,8 +1,11 @@
+import { FakeAccounts, type FakeAccountsOptions } from "./fake-accounts.ts"
 import type {
   AgentEvent,
   AgentRuntime,
   Capabilities,
   RuntimeSession,
+  SignInRequest,
+  SignInStep,
   Unsubscribe,
 } from "./port.ts"
 
@@ -14,6 +17,11 @@ import type {
  *   fake.willReply(["I'll add the flag.", "Done."])        replies at once
  *   fake.willReply(["Done."], { pause: "before" })          when I let it
  *   fake.letReply()                                         and now I do
+ *
+ * Its Accounts are fake-accounts.ts's. Each Session's Agent can use what
+ * was signed in to when it last took up the Accounts: at once when it is
+ * waiting, and when its Run settles if it is working, as a real Agent that
+ * has to restart to see a new Credential does.
  */
 
 /** One piece of a reply: a Message's text, or a Tool Call. */
@@ -26,7 +34,7 @@ export type ReplyPart =
  */
 export type Pause = "none" | "before" | "between"
 
-export type FakeRuntimeOptions = {
+export type FakeRuntimeOptions = FakeAccountsOptions & {
   /** The reply to a Prompt nothing was scripted for. */
   reply?: (prompt: string) => ReplyPart[]
   /** Milliseconds between the words of a Message, so it visibly streams. */
@@ -38,6 +46,8 @@ type Script = { parts: ReplyPart[]; pause: Pause }
 type Kept = RuntimeSession & {
   listeners: Set<(event: AgentEvent) => void>
   run?: { stopped: boolean; release?: () => void }
+  /** The Model Providers its Agent can use, as of when it last took them up. */
+  usable: string[]
 }
 
 const DEFAULT_REPLY = () => ["Done."]
@@ -46,7 +56,10 @@ export class FakeRuntime implements AgentRuntime {
   readonly capabilities: Capabilities = { steer: false }
   private readonly sessions = new Map<string, Kept>()
   private readonly scripts: Script[] = []
-  private readonly options: Required<FakeRuntimeOptions>
+  private readonly options: Required<
+    Pick<FakeRuntimeOptions, "reply" | "wordDelay">
+  >
+  private readonly accounts: FakeAccounts
   private ids = 0
 
   constructor(options: FakeRuntimeOptions = {}) {
@@ -54,6 +67,17 @@ export class FakeRuntime implements AgentRuntime {
       reply: options.reply ?? DEFAULT_REPLY,
       wordDelay: options.wordDelay ?? 0,
     }
+    // A waiting Agent takes up the Accounts as they change; a working one
+    // when it settles (`settle`).
+    this.accounts = new FakeAccounts(options, () => {
+      for (const session of this.sessions.values())
+        if (!session.run) session.usable = this.accounts.signedIn
+    })
+  }
+
+  /** Every browser or device code Sign-in waiting on the person finishes. */
+  finishOnProvidersSite() {
+    this.accounts.finishOnProvidersSite()
   }
 
   /** The Agent's reply to the next Prompt. Scripts queue, in order. */
@@ -79,7 +103,12 @@ export class FakeRuntime implements AgentRuntime {
 
   async open(directory: string): Promise<RuntimeSession> {
     const id = `fake-${++this.ids}`
-    this.sessions.set(id, { id, directory, listeners: new Set() })
+    this.sessions.set(id, {
+      id,
+      directory,
+      listeners: new Set(),
+      usable: this.accounts.signedIn,
+    })
     return { id, directory }
   }
 
@@ -118,6 +147,28 @@ export class FakeRuntime implements AgentRuntime {
       id,
       directory,
     }))
+  }
+
+  // ---- Accounts ------------------------------------------------------------
+
+  async providers() {
+    return this.accounts.providers()
+  }
+
+  signIn(
+    providerId: string,
+    request: SignInRequest,
+    step: (step: SignInStep) => void
+  ) {
+    return this.accounts.signIn(providerId, request, step)
+  }
+
+  async signOut(providerId: string) {
+    this.accounts.signOut(providerId)
+  }
+
+  async usableBy(sessionId: string) {
+    return [...this.find(sessionId).usable]
   }
 
   // ---- The Agent at work -------------------------------------------------
@@ -169,6 +220,7 @@ export class FakeRuntime implements AgentRuntime {
 
   private settle(session: Kept) {
     session.run = undefined
+    session.usable = this.accounts.signedIn
     this.emit(session, { type: "run_settled" })
   }
 

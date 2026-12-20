@@ -3,6 +3,8 @@ import { expect, test } from "vitest"
 import {
   ClientMessage,
   HostMessage,
+  ModelProvider,
+  SignInStep,
   emptyConversation,
   foldEvents,
   type Event,
@@ -63,4 +65,31 @@ test("a command that isn't in the Host API is refused at the seam", () => {
   expect(HostMessage.safeParse({ type: "hello", epoch: "" }).success).toBe(
     false
   )
+})
+
+test("a Model Provider with a field nobody declared is refused, so no Credential rides along", () => {
+  const anthropic = {
+    id: "anthropic",
+    name: "Anthropic",
+    methods: ["api_key"],
+    popular: true,
+    account: { method: "api_key" },
+  }
+  expect(ModelProvider.safeParse(anthropic).success).toBe(true)
+  expect(
+    ModelProvider.safeParse({ ...anthropic, key: "sk-ant-test" }).success
+  ).toBe(false)
+  expect(
+    ModelProvider.safeParse({
+      ...anthropic,
+      account: { method: "api_key", key: "sk-ant-test" },
+    }).success
+  ).toBe(false)
+})
+
+test("a Sign-in sends the person only to an http(s) page", () => {
+  const step = (url: string) =>
+    SignInStep.safeParse({ kind: "open_page", url, pasteCode: false }).success
+  expect(step("https://sign-in.example.com/anthropic")).toBe(true)
+  expect(step("javascript:alert(1)")).toBe(false)
 })

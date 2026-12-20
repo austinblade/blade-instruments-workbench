@@ -1,4 +1,9 @@
-import type { Conversation, SessionSummary } from "@workbench/host-api"
+import type {
+  Conversation,
+  ModelProvider,
+  SessionSummary,
+  SignIn,
+} from "@workbench/host-api"
 import type { Attachment, HostClient, LinkStatus } from "@workbench/host-client"
 import {
   createContext,
@@ -53,6 +58,27 @@ export function useSessions(): SessionSummary[] {
   return useSyncExternalStore(
     (change) => client.subscribe(change),
     () => client.sessions
+  )
+}
+
+/**
+ * Every Model Provider, and which the Host is signed in to; undefined until
+ * the Host has said.
+ */
+export function useProviders(): ModelProvider[] | undefined {
+  const client = useHost()
+  return useSyncExternalStore(
+    (change) => client.subscribe(change),
+    () => client.providers
+  )
+}
+
+/** A Sign-in this Client started, as of its latest step. */
+export function useSignIn(signInId: string | undefined): SignIn | undefined {
+  const client = useHost()
+  return useSyncExternalStore(
+    (change) => client.subscribe(change),
+    () => (signInId ? client.signIns[signInId] : undefined)
   )
 }
 

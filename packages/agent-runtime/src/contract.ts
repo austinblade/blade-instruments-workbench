@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "vitest"
 
-import type { AgentEvent, AgentRuntime } from "./port.ts"
+import type { AgentEvent, AgentRuntime, SignInStep } from "./port.ts"
 
 /*
  * The Contract Suite (adr/0003): the Agent Runtime port's behaviour as tests
@@ -20,6 +20,12 @@ export type ContractHarness = {
   willReply(text: string): void
   /** The Agent's next Run doesn't settle until it is stopped. */
   willKeepWorking(): void
+  /**
+   * A Model Provider it can sign in to with an API key and through the
+   * browser, and a key it takes for it. Nothing is signed in to at first.
+   */
+  provider: string
+  apiKey: string
   dispose?(): Promise<void>
 }
 
@@ -37,6 +43,13 @@ function untilSettled(runtime: AgentRuntime, sessionId: string) {
   })
   return { events, settled }
 }
+
+/** Sign in to `provider` with `key`, to the end. */
+const signInWithKey = (runtime: AgentRuntime, provider: string, key: string) =>
+  runtime.signIn(provider, { method: "api_key", key }, () => {}).finished
+
+const signedIn = async (runtime: AgentRuntime, provider: string) =>
+  (await runtime.providers()).find((p) => p.id === provider)?.signedIn
 
 const textOf = (events: AgentEvent[]) =>
   events.flatMap((e) => (e.type === "message_text" ? [e.text] : [])).join("")
@@ -100,6 +113,75 @@ export function agentRuntimeContract(
     test("it says which optional operations it supports", async () => {
       const { runtime } = await start()
       expect(typeof runtime.capabilities.steer).toBe("boolean")
+    })
+  })
+
+  describe(`${name} keeps Accounts as the Contract Suite says`, () => {
+    let harness: ContractHarness
+    const start = async () => (harness = await setup())
+    afterEach(async () => harness?.dispose?.())
+
+    test("it lists Model Providers, each with a Method, and some popular", async () => {
+      const { runtime, provider } = await start()
+      const providers = await runtime.providers()
+      expect(providers.every((p) => p.methods.length > 0)).toBe(true)
+      expect(providers.some((p) => p.popular)).toBe(true)
+      expect(providers.find((p) => p.id === provider)).toMatchObject({
+        signedIn: null,
+      })
+    })
+
+    test("an API key signs in, and signing out undoes it", async () => {
+      const { runtime, provider, apiKey } = await start()
+      expect(await signInWithKey(runtime, provider, apiKey)).toBe("signed_in")
+      expect(await signedIn(runtime, provider)).toBe("api_key")
+      await runtime.signOut(provider)
+      expect(await signedIn(runtime, provider)).toBeNull()
+    })
+
+    test("no list of Model Providers carries a Credential", async () => {
+      const { runtime, provider, apiKey } = await start()
+      await signInWithKey(runtime, provider, apiKey)
+      expect(JSON.stringify(await runtime.providers())).not.toContain(apiKey)
+    })
+
+    test("a browser Sign-in opens a page, and can be cancelled", async () => {
+      const { runtime, provider } = await start()
+      const steps: SignInStep[] = []
+      const attempt = runtime.signIn(provider, { method: "browser" }, (s) =>
+        steps.push(s)
+      )
+      await expect.poll(() => steps[0]?.kind).toBe("open_page")
+      attempt.cancel()
+      expect(await attempt.finished).toBe("cancelled")
+      expect(await signedIn(runtime, provider)).toBeNull()
+    })
+
+    test("a waiting Session's Agent can use a new Sign-in at once", async () => {
+      const { runtime, directory, provider, apiKey } = await start()
+      const { id } = await runtime.open(directory)
+      const heard: AgentEvent[] = []
+      runtime.events(id, (event) => heard.push(event))
+      expect(await runtime.usableBy(id)).not.toContain(provider)
+      await signInWithKey(runtime, provider, apiKey)
+      await expect.poll(() => runtime.usableBy(id)).toContain(provider)
+      await runtime.signOut(provider)
+      await expect.poll(() => runtime.usableBy(id)).not.toContain(provider)
+      expect(heard).toEqual([])
+    })
+
+    test("a working Session's Agent uses a new Sign-in once its Run settles", async () => {
+      const { runtime, directory, provider, apiKey, willKeepWorking } =
+        await start()
+      const { id } = await runtime.open(directory)
+      willKeepWorking()
+      const { settled } = untilSettled(runtime, id)
+      await runtime.prompt(id, "Add a --json flag")
+      await signInWithKey(runtime, provider, apiKey)
+      expect(await runtime.usableBy(id)).not.toContain(provider)
+      await runtime.stop(id)
+      await settled
+      await expect.poll(() => runtime.usableBy(id)).toContain(provider)
     })
   })
 }

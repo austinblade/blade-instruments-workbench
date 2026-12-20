@@ -12,10 +12,13 @@ import {
   type SessionSummary,
 } from "@workbench/host-api"
 
+import { FakeAccounts } from "./fake-accounts"
+
 /*
  * A Host for the `@web` Seam: it speaks the Host API, typed by host-api and
  * checked on every message, and keeps each Session's Event Log in memory.
- * Its Agent is scripted in the workbench's words, as the Fake Runtime's is.
+ * Its Agent is scripted in the workbench's words, as the Fake Runtime's is,
+ * and so are its Accounts (fake-accounts.ts).
  * The Workbench reaches it through host-client's in-memory transport, so
  * everything above the transport is the real Client.
  */
@@ -39,6 +42,8 @@ export class FakeHost implements HostEndpoint {
   private readonly followers = new Map<string, Set<(m: HostMessage) => void>>()
   private readonly scripts: Script[] = []
   private ids = 0
+  /** Its Model Providers, and which it is signed in to. */
+  readonly accounts = new FakeAccounts(() => this.broadcastProviders())
 
   // ---- What a Scenario says ------------------------------------------------
 
@@ -80,6 +85,7 @@ export class FakeHost implements HostEndpoint {
     this.sends.add(send)
     send({ type: "hello", epoch: this.epoch })
     send({ type: "sessions", sessions: this.list() })
+    send({ type: "providers", providers: this.accounts.list })
     const following = new Set<string>()
     return {
       receive: (raw: unknown) => {
@@ -119,6 +125,28 @@ export class FakeHost implements HostEndpoint {
       case "detach":
         this.followers.get(command.sessionId)?.delete(send)
         following.delete(command.sessionId)
+        return {}
+      default:
+        return this.runAccounts(command, send)
+    }
+  }
+
+  private runAccounts(command: Command, send: (message: HostMessage) => void) {
+    switch (command.type) {
+      case "list_providers":
+        return { providers: this.accounts.list }
+      case "sign_in":
+        return {
+          signIn: this.accounts.signIn(command.provider, command.using, send),
+        }
+      case "answer_sign_in":
+        this.accounts.answer(command.signInId, command.code)
+        return {}
+      case "cancel_sign_in":
+        this.accounts.cancel(command.signInId)
+        return {}
+      case "sign_out":
+        this.accounts.signOut(command.provider)
         return {}
     }
   }
@@ -178,6 +206,11 @@ export class FakeHost implements HostEndpoint {
 
   private list() {
     return [...this.sessions.values()].map((kept) => ({ ...kept.summary }))
+  }
+
+  private broadcastProviders() {
+    for (const send of this.sends)
+      send({ type: "providers", providers: this.accounts.list })
   }
 
   private broadcast() {

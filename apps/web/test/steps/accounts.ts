@@ -1,0 +1,126 @@
+import { expect } from "vitest"
+
+import type { Steps } from "../features"
+import { world } from "../world"
+
+/*
+ * Steps for Signing in to model providers, at the `@web` Seam: the Set up
+ * page, Settings' Accounts and the sign-in dialogs, as a person meets them,
+ * over a Host whose Accounts are scripted.
+ */
+
+const poll = <T>(read: () => T) => expect.poll(read, { timeout: 3000 })
+
+/** The Workbench, open on the home Document unless it is open already. */
+async function workbench() {
+  const w = world()
+  if (!w.workbench.started) {
+    await w.workbench.start(w.client, "/")
+    await poll(() => w.workbench.documentReady).toBe(true)
+  }
+  return w.workbench
+}
+
+/** Settings open on Accounts, from the Rail's foot unless it is open. */
+async function settings() {
+  const bench = await workbench()
+  if (!bench.settingsSection) await bench.openSettingsFromRail()
+  await poll(() => bench.settingsSection).toBe("accounts")
+  return bench
+}
+
+export const accountSteps: Steps = (step) => {
+  // ---- Given ---------------------------------------------------------------
+
+  step("no model provider is signed in", () => {
+    world().host.accounts.signOutAll()
+  })
+
+  step("I am signed in to {string}", (name: string) => {
+    world().host.accounts.signedInTo(name)
+  })
+
+  // ---- When ----------------------------------------------------------------
+
+  step("I open the Workbench", workbench)
+
+  step("I open Settings from the Document", async () => {
+    const bench = await workbench()
+    await poll(() => bench.setUpShown).toBe(true)
+    await bench.openSettingsFromDocument()
+  })
+
+  step("I open Settings", settings)
+
+  step("I open that Session", async () => {
+    const w = world()
+    await w.workbench.openFromRail(w.sessionId!)
+  })
+
+  step("I look for {string}", async (name: string) => {
+    await (await settings()).findProvider(name)
+  })
+
+  step("I sign in to {string} through the browser", async (name: string) => {
+    const bench = await settings()
+    await bench.pressFor(name, "Sign in")
+    await poll(() => bench.signInTitle).toBe(`Sign in with ${name}`)
+  })
+
+  step("I sign in to {string}", async (name: string) => {
+    await (await settings()).pressFor(name, "Sign in")
+  })
+
+  step("I paste the code {string}", async (code: string) => {
+    await world().workbench.pasteCode(code)
+  })
+
+  // ---- Then ----------------------------------------------------------------
+
+  step("the Document asks me to set up my model providers", async () => {
+    await poll(() => world().workbench.setUpShown).toBe(true)
+    expect(world().workbench.sessionOpen).toBe(false)
+  })
+
+  step("the Rail still lists my Sessions", async () => {
+    const w = world()
+    // One of mine, opened from another window: the Rail lists it as it
+    // would with a provider signed in, and the Document still asks.
+    w.host.openSession("~/dev/tally")
+    await poll(() => w.workbench.projectsListed).toContain("tally")
+    expect(w.workbench.setUpShown).toBe(true)
+  })
+
+  step("Settings shows Accounts", async () => {
+    await poll(() => world().workbench.settingsSection).toBe("accounts")
+  })
+
+  step(
+    "Accounts lists {string} as signed in, above the popular providers",
+    async (name: string) => {
+      const bench = world().workbench
+      await poll(() => bench.providersIn("signed-in")).toEqual([name])
+      expect(bench.groupBefore("signed-in", "popular")).toBe(true)
+      expect(bench.providersIn("popular")).not.toContain(name)
+    }
+  )
+
+  step("Accounts lists {string}", async (name: string) => {
+    await poll(() => world().workbench.providersIn("found")).toContain(name)
+  })
+
+  step("Accounts lists {string} as signed in", async (name: string) => {
+    const bench = world().workbench
+    await poll(() => bench.providersIn("signed-in")).toContain(name)
+    expect(bench.signInTitle).toBeUndefined()
+  })
+
+  step(
+    "I am shown the code {string} to enter on GitHub",
+    async (code: string) => {
+      const bench = world().workbench
+      await poll(() => bench.deviceCode).toEqual({ code, site: "GitHub" })
+      expect(bench.signInTitle).toBe("Sign in with GitHub")
+    }
+  )
+}

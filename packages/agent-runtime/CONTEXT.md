@@ -8,6 +8,8 @@ Whatever runs Agents and keeps their Sessions, seen only through a port
 **Agent Runtime**:
 What runs Agents behind the port: opening, prompting and stopping Sessions,
 streaming their Events, and saying which optional operations it supports.
+It also keeps the Accounts its Agents use, and their Credentials, and signs
+in and out (contexts/accounts).
 _Avoid_: pi, backend, engine, provider (a model's)
 
 **Adapter**:

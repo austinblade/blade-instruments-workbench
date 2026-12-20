@@ -1,5 +1,6 @@
 import { z } from "zod"
 
+import { ModelProvider, SignIn, SignInUsing } from "./accounts.ts"
 import { Conversation, Status } from "./conversation.ts"
 import { LoggedEvent, Position, SessionId } from "./events.ts"
 
@@ -58,6 +59,25 @@ export const Command = z.discriminatedUnion("type", [
    * (adr/0001). Its Sessions stop with it.
    */
   z.object({ type: z.literal("stop_host") }),
+  /** Every Model Provider, and which the Host is signed in to. */
+  z.object({ type: z.literal("list_providers") }),
+  /**
+   * Start a Sign-in. This Client follows it as `sign_in` pushes; it is
+   * cancelled if this Client goes first.
+   */
+  z.object({
+    type: z.literal("sign_in"),
+    provider: z.string().min(1),
+    using: SignInUsing,
+  }),
+  /** A code the person pasted back from the provider's page. */
+  z.object({
+    type: z.literal("answer_sign_in"),
+    signInId: z.string().min(1),
+    code: z.string().min(1),
+  }),
+  z.object({ type: z.literal("cancel_sign_in"), signInId: z.string().min(1) }),
+  z.object({ type: z.literal("sign_out"), provider: z.string().min(1) }),
 ])
 export type Command = z.infer<typeof Command>
 export type CommandType = Command["type"]
@@ -69,6 +89,11 @@ export const Results = {
   attach: CatchUp,
   detach: z.object({}),
   stop_host: z.object({}),
+  list_providers: z.object({ providers: z.array(ModelProvider) }),
+  sign_in: z.object({ signIn: SignIn }),
+  answer_sign_in: z.object({}),
+  cancel_sign_in: z.object({}),
+  sign_out: z.object({}),
 } satisfies Record<CommandType, z.ZodType>
 export type ResultOf<T extends CommandType> = z.infer<(typeof Results)[T]>
 
@@ -88,6 +113,13 @@ export const HostMessage = z.discriminatedUnion("type", [
   z.object({ type: z.literal("event"), event: LoggedEvent }),
   /** Every Session, whenever one opens or changes its name or Status. */
   z.object({ type: z.literal("sessions"), sessions: z.array(SessionSummary) }),
+  /** Every Model Provider, on connecting and whenever an Account changes. */
+  z.object({
+    type: z.literal("providers"),
+    providers: z.array(ModelProvider),
+  }),
+  /** A Sign-in this Client started moved on a step. */
+  z.object({ type: z.literal("sign_in"), signIn: SignIn }),
 ])
 export type HostMessage = z.infer<typeof HostMessage>
 

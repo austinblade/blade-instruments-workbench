@@ -25,7 +25,8 @@ import {
 
 import { runHost } from "../src/run.ts"
 
-const runtime = new FakeRuntime()
+// Desktop's Session scenarios start after the account setup has been done.
+const runtime = new FakeRuntime({ signedIn: ["anthropic"] })
 const { host, stateDir } = await runHost(runtime)
 
 const control = createServer((req, res) => {

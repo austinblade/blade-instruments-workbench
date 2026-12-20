@@ -8,6 +8,7 @@
     { "path": "packages/host-client" },
     { "path": "packages/desktop-bridge" },
     { "path": "contexts/sessions" },
+    { "path": "contexts/accounts" },
     { "path": "adapters/processes-node" },
     { "path": "apps/host" },
     { "path": "apps/web" },

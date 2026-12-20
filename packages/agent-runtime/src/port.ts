@@ -24,6 +24,58 @@ export type Capabilities = {
 
 export type Unsubscribe = () => void
 
+// ---- Accounts (contexts/accounts/CONTEXT.md) --------------------------------
+
+/** How a Sign-in proves who the person is. */
+export type SignInMethod = "api_key" | "browser" | "device_code"
+
+/** A Model Provider as the Agent Runtime knows it. Never a Credential. */
+export type RuntimeModelProvider = {
+  readonly id: string
+  readonly name: string
+  /** The Methods it can be signed in by, the most usual first. */
+  readonly methods: readonly SignInMethod[]
+  /** Offered before the rest. */
+  readonly popular: boolean
+  /** The Method its Account was signed in by, or null with no Account. */
+  readonly signedIn: SignInMethod | null
+}
+
+/**
+ * What a Sign-in starts with. An API key travels in with it, and nothing
+ * the Agent Runtime says afterwards carries it back.
+ */
+export type SignInRequest =
+  | { readonly method: "api_key"; readonly key: string }
+  | { readonly method: "browser" | "device_code" }
+
+/** What a Sign-in asks of, or tells, the person on the way. */
+export type SignInStep =
+  /** Sign in on this page; if `pasteCode`, it may give a code to paste back. */
+  | {
+      readonly kind: "open_page"
+      readonly url: string
+      readonly pasteCode: boolean
+    }
+  /** Enter `code` at `url`, on the site the person knows as `site`. */
+  | {
+      readonly kind: "enter_code"
+      readonly code: string
+      readonly url: string
+      readonly site: string
+    }
+  | { readonly kind: "progress"; readonly text: string }
+
+/** A Sign-in under way. */
+export type SignInAttempt = {
+  /** A code the person pasted back from the provider's page. */
+  answer(code: string): void
+  /** Give up. `finished` settles "cancelled". */
+  cancel(): void
+  /** Signed in or cancelled; rejects with why, if it failed. */
+  readonly finished: Promise<"signed_in" | "cancelled">
+}
+
 export interface AgentRuntime {
   readonly capabilities: Capabilities
   /** Open a Session whose Agent works in `directory`. */
@@ -39,4 +91,21 @@ export interface AgentRuntime {
   events(sessionId: string, listener: (event: AgentEvent) => void): Unsubscribe
   /** Every Session this Agent Runtime keeps. */
   list(): Promise<RuntimeSession[]>
+
+  /** Every Model Provider it can sign in to, and which it is signed in to. */
+  providers(): Promise<RuntimeModelProvider[]>
+  /**
+   * Sign in to a Model Provider. Its steps arrive at `step`. Once it is
+   * signed in, a waiting Session's Agent can use the provider at once, and
+   * a working one when its Run settles, without an Event.
+   */
+  signIn(
+    providerId: string,
+    request: SignInRequest,
+    step: (step: SignInStep) => void
+  ): SignInAttempt
+  /** Sign out of a Model Provider. It reaches Sessions as a Sign-in does. */
+  signOut(providerId: string): Promise<void>
+  /** The Model Providers a Session's Agent can use now, by id. */
+  usableBy(sessionId: string): Promise<string[]>
 }

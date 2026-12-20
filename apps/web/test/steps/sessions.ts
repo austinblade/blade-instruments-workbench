@@ -16,7 +16,7 @@ export const sessionSteps: Steps = (step) => {
     const w = world()
     w.sessionId = w.host.openSession(path)
     await w.workbench.start(w.client, `/sessions/${w.sessionId}`)
-    await poll(() => w.workbench.sessionOpen).toBe(true)
+    await poll(() => w.workbench.documentReady).toBe(true)
   })
 
   step(

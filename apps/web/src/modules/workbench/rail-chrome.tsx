@@ -3,11 +3,11 @@ import {
   ArrowRightIcon,
   PanelLeftIcon,
   SearchIcon,
-  SettingsIcon,
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { useWorkbench } from "@/components/ui/workbench"
+import { SettingsButton } from "@/modules/settings"
 
 /**
  * The Rail's top row, which is the window's: room for macOS's traffic
@@ -40,13 +40,11 @@ export function RailChrome() {
   )
 }
 
-/** The Rail's foot: settings (not built yet). */
+/** The Rail's foot: opens Settings. */
 export function RailFooter() {
   return (
     <div className="flex h-12 items-center px-2">
-      <Button variant="ghost" size="icon-sm" aria-label="Settings">
-        <SettingsIcon />
-      </Button>
+      <SettingsButton />
     </div>
   )
 }

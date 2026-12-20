@@ -2,7 +2,7 @@ import { expect, test } from "vitest"
 
 import { agentRuntimeContract } from "./contract.ts"
 import { FakeRuntime } from "./fake.ts"
-import type { AgentEvent } from "./port.ts"
+import type { AgentEvent, SignInStep } from "./port.ts"
 
 agentRuntimeContract("the Fake Runtime", async () => {
   const runtime = new FakeRuntime()
@@ -11,6 +11,8 @@ agentRuntimeContract("the Fake Runtime", async () => {
     directory: "/home/person/dev/tally",
     willReply: (text) => runtime.willReply([text]),
     willKeepWorking: () => runtime.willReply(["Done."], { pause: "before" }),
+    provider: "anthropic",
+    apiKey: "sk-ant-contract",
   }
 })
 
@@ -65,5 +67,39 @@ test("a Tool Call starts and ends inside the Run", async () => {
     "tool_call_started",
     "tool_call_ended",
     "run_settled",
+  ])
+})
+
+test("a device code Sign-in shows its code, and signs in once I finish on the site", async () => {
+  const runtime = new FakeRuntime()
+  const steps: SignInStep[] = []
+  const attempt = runtime.signIn(
+    "github-copilot",
+    { method: "device_code" },
+    (step) => steps.push(step)
+  )
+  await expect.poll(() => steps[0]).toMatchObject({ code: "WDJB-MJHT" })
+  runtime.finishOnProvidersSite()
+  expect(await attempt.finished).toBe("signed_in")
+})
+
+test("a browser Sign-in signs in with the code I paste back", async () => {
+  const runtime = new FakeRuntime()
+  const attempt = runtime.signIn("anthropic", { method: "browser" }, () => {})
+  attempt.answer("abc#123")
+  expect(await attempt.finished).toBe("signed_in")
+  const providers = await runtime.providers()
+  expect(providers.find((p) => p.id === "anthropic")?.signedIn).toBe("browser")
+})
+
+test("it knows 43 Model Providers, the popular five first", async () => {
+  const providers = await new FakeRuntime().providers()
+  expect(providers).toHaveLength(43)
+  expect(providers.filter((p) => p.popular).map((p) => p.name)).toEqual([
+    "Anthropic",
+    "OpenAI",
+    "GitHub Copilot",
+    "Google",
+    "OpenRouter",
   ])
 })

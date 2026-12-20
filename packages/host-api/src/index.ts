@@ -1,5 +1,13 @@
 // The Host API: the commands, events and reads a Client and a Host share
 // (adr/0001), as Zod schemas and the types inferred from them.
+export {
+  ModelProvider,
+  SignIn,
+  SignInMethod,
+  SignInStep,
+  SignInUsing,
+  signInEnded,
+} from "./accounts.ts"
 export { Event, LoggedEvent, Position, SessionId } from "./events.ts"
 export {
   Conversation,

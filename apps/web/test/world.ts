@@ -8,6 +8,20 @@ import { WorkbenchDriver } from "./workbench-driver"
  * real Client reaching it in memory, and the Workbench on top.
  */
 export class World {
+  /**
+   * The pages the Workbench opened, by address. None really opens: a
+   * person's browser would block it as a popup, or the person would leave.
+   */
+  readonly opened: string[] = []
+  private readonly open = window.open
+
+  constructor() {
+    window.open = (url?: string | URL) => {
+      this.opened.push(String(url))
+      return null
+    }
+  }
+
   readonly host = new FakeHost()
   readonly client = new HostClient(inMemoryTransport(this.host))
   readonly workbench = new WorkbenchDriver()
@@ -15,6 +29,7 @@ export class World {
   sessionId: string | undefined
 
   async end() {
+    window.open = this.open
     await this.workbench.stop()
     await this.client.close()
   }

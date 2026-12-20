@@ -1,10 +1,14 @@
 import {
   Results,
+  signInEnded,
   type Command,
   type CommandType,
   type HostMessage,
+  type ModelProvider,
   type ResultOf,
   type SessionSummary,
+  type SignIn,
+  type SignInUsing,
 } from "@workbench/host-api"
 
 import { Attachment } from "./attachment.ts"
@@ -37,6 +41,10 @@ export class HostClient {
   /** The Host's Epoch, once it has said hello. */
   epoch: string | undefined
   sessions: SessionSummary[] = []
+  /** Every Model Provider, and which the Host is signed in to; undefined until it says. */
+  providers: ModelProvider[] | undefined
+  /** The Sign-ins this Client started, by id, each as of its latest step. */
+  signIns: Readonly<Record<string, SignIn>> = {}
 
   private link: Link | undefined
   private ready!: Promise<void>
@@ -93,6 +101,37 @@ export class HostClient {
 
   async listSessions() {
     return (await this.request({ type: "list_sessions" })).sessions
+  }
+
+  async listProviders() {
+    return (await this.request({ type: "list_providers" })).providers
+  }
+
+  /**
+   * Start signing in to `provider`. The Sign-in's steps arrive in
+   * `signIns`, under the id this returns.
+   */
+  async signIn(provider: string, using: SignInUsing) {
+    const { signIn } = await this.request({ type: "sign_in", provider, using })
+    // Its later steps may have come first; they win.
+    if (!this.signIns[signIn.id]) {
+      this.keepSignIn(signIn)
+      this.notify()
+    }
+    return signIn.id
+  }
+
+  /** A code the person pasted back from the provider's page. */
+  async answerSignIn(signInId: string, code: string) {
+    await this.request({ type: "answer_sign_in", signInId, code })
+  }
+
+  async cancelSignIn(signInId: string) {
+    await this.request({ type: "cancel_sign_in", signInId })
+  }
+
+  async signOut(provider: string) {
+    await this.request({ type: "sign_out", provider })
   }
 
   /**
@@ -172,6 +211,13 @@ export class HostClient {
     this.status = "lost"
     this.resetReady()
     this.fail("Lost the Host")
+    // The Host cancels a Sign-in whose Client goes.
+    for (const signIn of Object.values(this.signIns))
+      if (!signInEnded(signIn))
+        this.keepSignIn({
+          ...signIn,
+          step: { kind: "failed", error: "Lost the Host while signing in" },
+        })
     this.notify()
     this.retryLater()
   }
@@ -182,6 +228,12 @@ export class HostClient {
         return this.hello(message.epoch)
       case "sessions":
         this.sessions = message.sessions
+        return this.notify()
+      case "providers":
+        this.providers = message.providers
+        return this.notify()
+      case "sign_in":
+        this.keepSignIn(message.signIn)
         return this.notify()
       case "event":
         return this.attached
@@ -213,6 +265,10 @@ export class HostClient {
     // link is lost meanwhile, the next hello tries again.
     for (const attachment of this.attached.values())
       attachment.reattach().catch(() => {})
+  }
+
+  private keepSignIn(signIn: SignIn) {
+    this.signIns = { ...this.signIns, [signIn.id]: signIn }
   }
 
   private settle(id: number, how: (pending: Pending) => void) {

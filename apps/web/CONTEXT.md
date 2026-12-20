@@ -41,3 +41,14 @@ _Avoid_: inspector, right panel
 **Tab**:
 A View open in the Aside. Tabs belong to the Document.
 _Avoid_: pane, window
+
+**Settings**:
+The modal with the Workbench's preferences, a section at a time: Accounts,
+Appearance. It opens over the Document from the Rail's foot, and the
+Document stays as it was.
+_Avoid_: preferences page, config
+
+**Set up page**:
+What every Document shows while the Host has no Account: a way into
+Settings, and nothing else. The Rail stays as it is.
+_Avoid_: onboarding, welcome screen, login page

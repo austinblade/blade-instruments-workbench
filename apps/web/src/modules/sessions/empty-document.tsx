@@ -14,7 +14,7 @@ import { useNewSession } from "./new-session"
 export function EmptyDocument() {
   const newSession = useNewSession()
   return (
-    <Empty className="h-full">
+    <Empty className="h-full" data-document="empty">
       <EmptyHeader>
         <EmptyTitle>Ask an Agent to do something</EmptyTitle>
         <EmptyDescription>

@@ -4,6 +4,7 @@ import { relative } from "node:path"
 import { test } from "vitest"
 
 import { runFeature } from "./features.ts"
+import { accountSteps } from "./steps/accounts.ts"
 import { sessionSteps } from "./steps/sessions.ts"
 
 /*
@@ -17,7 +18,10 @@ const features = globSync("features/**/*.feature", { cwd: ROOT }).sort()
 let any = false
 for (const path of features)
   if (
-    await runFeature(relative(process.cwd(), `${ROOT}${path}`), [sessionSteps])
+    await runFeature(relative(process.cwd(), `${ROOT}${path}`), [
+      sessionSteps,
+      accountSteps,
+    ])
   )
     any = true
 

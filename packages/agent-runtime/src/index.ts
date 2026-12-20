@@ -5,6 +5,11 @@ export type {
   AgentEvent,
   AgentRuntime,
   Capabilities,
+  RuntimeModelProvider,
   RuntimeSession,
+  SignInAttempt,
+  SignInMethod,
+  SignInRequest,
+  SignInStep,
   Unsubscribe,
 } from "./port.ts"

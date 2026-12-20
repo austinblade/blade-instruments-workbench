@@ -9,7 +9,7 @@ import type { HostClient } from "@workbench/host-client"
 // `pure`: vitest-cucumber runs each step as a test, and the main entry
 // unmounts between tests. A Scenario's Workbench lives until `stop`.
 import { render, type RenderResult } from "vitest-browser-react/pure"
-import { userEvent } from "vitest/browser"
+import { page, userEvent } from "vitest/browser"
 
 import { HostProvider } from "@/modules/connection"
 import { Route as AppRoute } from "@/routes/_app"
@@ -64,6 +64,10 @@ export class WorkbenchDriver {
     )
   }
 
+  get started() {
+    return this.screen !== undefined
+  }
+
   async stop() {
     await this.screen?.unmount()
     this.screen = undefined
@@ -81,6 +85,20 @@ export class WorkbenchDriver {
   /** Whether a Session is open and has caught up with its Host. */
   get sessionOpen() {
     return this.session() !== null
+  }
+
+  /** Whether the Document asks me to set up my model providers. */
+  get setUpShown() {
+    return document.querySelector("[data-document=set-up]") !== null
+  }
+
+  /** Whether the home, Session, or Set up Document has drawn. */
+  get documentReady() {
+    return (
+      this.sessionOpen ||
+      this.setUpShown ||
+      document.querySelector("[data-document=empty]") !== null
+    )
   }
 
   /** The open Session's Status as the Document shows it. */
@@ -102,7 +120,117 @@ export class WorkbenchDriver {
     await userEvent.click(this.screen!.getByRole("button", { name: /^Send/ }))
   }
 
+  // ---- Settings -------------------------------------------------------------
+
+  /** Open Settings from the Set up page. */
+  async openSettingsFromDocument() {
+    const setUp = document.querySelector<HTMLElement>("[data-document=set-up]")
+    if (!setUp) throw new Error("The Document isn't the Set up page")
+    await userEvent.click(
+      this.screen!.getByRole("button", { name: "Open Settings" })
+    )
+  }
+
+  /** Open Settings from the Rail's foot. */
+  async openSettingsFromRail() {
+    await userEvent.click(
+      this.screen!.getByRole("button", { name: "Settings", exact: true })
+    )
+  }
+
+  /** The section Settings shows, if it is open. */
+  get settingsSection() {
+    return document.querySelector<HTMLElement>("[role=dialog][data-settings]")
+      ?.dataset.settings
+  }
+
+  /** The Model Providers a group of Accounts lists, in order. */
+  providersIn(group: "signed-in" | "popular" | "found") {
+    return [
+      ...document.querySelectorAll(
+        `[data-accounts-group=${group}] [data-provider-name]`
+      ),
+    ].map((row) => row.getAttribute("data-provider-name"))
+  }
+
+  /** Whether `first`'s group comes before `then`'s in Accounts. */
+  groupBefore(first: string, then: string) {
+    const a = document.querySelector(`[data-accounts-group=${first}]`)
+    const b = document.querySelector(`[data-accounts-group=${then}]`)
+    if (!a || !b) return false
+    return (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) > 0
+  }
+
+  /** Look past the popular providers for one by name. */
+  async findProvider(name: string) {
+    await userEvent.click(
+      this.screen!.getByRole("button", { name: /^Find another provider/ })
+    )
+    await userEvent.fill(
+      this.screen!.getByRole("searchbox", { name: "Find a provider" }),
+      name
+    )
+  }
+
+  /** Press a Model Provider's button in Accounts: "API key" or "Sign in". */
+  async pressFor(provider: string, button: "API key" | "Sign in") {
+    const row = page.getByRole("listitem").filter({
+      has: page.getByText(provider, { exact: true }),
+    })
+    await userEvent.click(row.getByRole("button", { name: button }))
+  }
+
+  /** The open sign-in dialog's title, if one is open. */
+  get signInTitle() {
+    return document
+      .querySelector("[data-sign-in] [data-slot=dialog-title]")
+      ?.textContent?.trim()
+  }
+
+  /** Paste a code from the provider's page into the browser sign-in. */
+  async pasteCode(code: string) {
+    await userEvent.click(
+      this.screen!.getByRole("button", {
+        name: "It didn't open, or asked for a code",
+      })
+    )
+    await userEvent.fill(
+      this.screen!.getByRole("textbox", { name: "Paste the code" }),
+      code
+    )
+    await userEvent.click(
+      this.screen!.getByRole("button", { name: "Continue" })
+    )
+  }
+
+  /** The device code the sign-in dialog shows, and where it says to enter it. */
+  get deviceCode() {
+    const shown = document.querySelector("[data-sign-in] [data-device-code]")
+    return (
+      shown && {
+        code: shown.textContent?.trim(),
+        site: shown.getAttribute("data-site"),
+      }
+    )
+  }
+
   // ---- The Rail -------------------------------------------------------------
+
+  /** Open a Session from the Rail, as a person does. */
+  async openFromRail(sessionId: string) {
+    const row = document.querySelector<HTMLElement>(
+      `[data-rail] [data-session="${CSS.escape(sessionId)}"]`
+    )
+    if (!row) throw new Error(`The Rail doesn't list the Session ${sessionId}`)
+    await userEvent.click(row)
+  }
+
+  /** The names of the Projects the Rail lists. */
+  get projectsListed() {
+    return [
+      ...document.querySelectorAll("[data-rail] [data-project-name]"),
+    ].map((project) => project.getAttribute("data-project-name"))
+  }
 
   /** The names of the Sessions the Rail lists under the Project `name`. */
   sessionsUnder(name: string) {

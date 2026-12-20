@@ -36,6 +36,10 @@ export class World {
   client:
     | { attachment: Attachment; heard: LoggedEvent[]; seen?: Position }
     | undefined
+  /** The Session's Event Log just before I signed in. */
+  logBeforeSignIn: LoggedEvent[] | undefined
+  /** What a Client received over the wire, message by message. */
+  received: string[] = []
 
   /** The Host, started the first time a step needs it. */
   async started() {

@@ -1,0 +1,91 @@
+Feature: Sign in to model providers
+  Before an Agent can work, I sign in to the model providers I use, all in
+  one place, once for the Host.
+
+  Not checked automatically:
+    How the Set up page and the Settings modal look. Reviewed on the design
+    board ("Sign in to pi").
+
+  Rule: Until a model provider is signed in, every Document asks me to set one up
+
+    @web
+    Scenario: Signed out, the Workbench asks me to set up model providers
+      Given no model provider is signed in
+      When I open the Workbench
+      Then the Document asks me to set up my model providers
+      And the Rail still lists my Sessions
+
+    @web
+    Scenario: Opening Settings from there shows my accounts
+      Given no model provider is signed in
+      When I open Settings from the Document
+      Then Settings shows Accounts
+
+    @web
+    Scenario: Signed out, a Session asks me to set up model providers too
+      Given no model provider is signed in
+      And a Session in "~/dev/tally"
+      When I open that Session
+      Then the Document asks me to set up my model providers
+
+  Rule: Settings lists the signed-in providers first, then the popular ones, and finds the rest
+
+    @web
+    Scenario: Signed-in providers come first
+      Given I am signed in to "Anthropic"
+      When I open Settings
+      Then Accounts lists "Anthropic" as signed in, above the popular providers
+
+    @web
+    Scenario: A provider that isn't popular is found by name
+      Given no model provider is signed in
+      When I open Settings
+      And I look for "Mistral"
+      Then Accounts lists "Mistral"
+
+  Rule: Signing in takes what the provider asks for: a key, the browser, or a device code
+
+    @host
+    Scenario: An API key signs in
+      Given no model provider is signed in
+      When I sign in to "Anthropic" with the API key "sk-ant-test"
+      Then the Host is signed in to "Anthropic"
+
+    @web
+    Scenario: Signing in through the browser takes a pasted code
+      Given no model provider is signed in
+      When I sign in to "Anthropic" through the browser
+      And I paste the code "abc#123"
+      Then Accounts lists "Anthropic" as signed in
+
+    @web
+    Scenario: Signing in with a device code shows the code to enter
+      Given no model provider is signed in
+      When I sign in to "GitHub Copilot"
+      Then I am shown the code "WDJB-MJHT" to enter on GitHub
+
+  Rule: Signing in or out reaches waiting Sessions silently; working ones pick it up when their Run settles
+
+    @host
+    Scenario: A waiting Session uses a new sign-in without being told
+      Given a waiting Session in "~/dev/tally"
+      When I sign in to "Anthropic" with the API key "sk-ant-test"
+      Then the Session's Agent can use "Anthropic"
+      And the Session's Conversation is unchanged
+
+    @host
+    Scenario: A working Session picks up a sign-in once its Run settles
+      Given a Session in "~/dev/tally"
+      And the Agent will reply "Done." when I let it
+      And I prompt "Add a --json flag to tally export"
+      When I sign in to "Anthropic" with the API key "sk-ant-test"
+      And I let the Agent reply
+      Then the Session's Agent can use "Anthropic"
+
+  Rule: Credentials stay on the Host; no Client ever receives one
+
+    @host
+    Scenario: The Host API never carries a secret back
+      Given I am signed in to "Anthropic" with the API key "sk-ant-test"
+      When a Client reads the Host's accounts
+      Then nothing it receives contains "sk-ant-test"

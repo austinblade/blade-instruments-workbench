@@ -2,6 +2,7 @@ import { Outlet, createFileRoute } from "@tanstack/react-router"
 
 import { HostProvider } from "@/modules/connection"
 import { NewSessionProvider, SessionsRail } from "@/modules/sessions"
+import { SetUpGate, SettingsProvider } from "@/modules/settings"
 import { WorkbenchFrame } from "@/modules/workbench"
 
 // The Workbench's frame, in a pathless layout so the root stays bare: a
@@ -10,9 +11,13 @@ export const Route = createFileRoute("/_app")({
   component: () => (
     <HostProvider>
       <NewSessionProvider>
-        <WorkbenchFrame rail={<SessionsRail />}>
-          <Outlet />
-        </WorkbenchFrame>
+        <SettingsProvider>
+          <WorkbenchFrame rail={<SessionsRail />}>
+            <SetUpGate>
+              <Outlet />
+            </SetUpGate>
+          </WorkbenchFrame>
+        </SettingsProvider>
       </NewSessionProvider>
     </HostProvider>
   ),

@@ -102,6 +102,9 @@ importers:
 
   apps/host:
     dependencies:
+      '@workbench/accounts':
+        specifier: workspace:*
+        version: link:../../contexts/accounts
       '@workbench/agent-runtime':
         specifier: workspace:*
         version: link:../../packages/agent-runtime
@@ -215,6 +218,15 @@ importers:
       vite:
         specifier: 8.4.4
         version: 8.4.4(@types/node@24.19.5)(jiti@2.7.0)
+
+  contexts/accounts:
+    dependencies:
+      '@workbench/agent-runtime':
+        specifier: workspace:*
+        version: link:../../packages/agent-runtime
+      '@workbench/host-api':
+        specifier: workspace:*
+        version: link:../../packages/host-api
 
   contexts/sessions:
     dependencies:
