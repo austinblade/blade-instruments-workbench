@@ -69,7 +69,7 @@ export async function runFeature(path: string, steps: Steps[]) {
     },
     // Not `includeTags: ["web"]`: it would skip every Rule, as none has a
     // tag of its own. Excluding the rest leaves the same Scenarios.
-    { includeTags: [], excludeTags: ["host", "pending"] }
+    { includeTags: [], excludeTags: ["host", "desktop", "pending"] }
   )
   return true
 }

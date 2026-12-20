@@ -4,11 +4,14 @@ import { playwright } from "@vitest/browser-playwright"
 import { defineConfig } from "vitest/config"
 
 /*
- * Three projects (adr/0006):
+ * Four projects (adr/0006):
  *   - unit: `*.test.ts` beside the code, in Node;
  *   - host: the `@host` Scenarios, against the composed Host, in Node;
  *   - web: the `@web` Scenarios and the Workbench's own tests, in Chromium
- *     through Vitest's browser mode, with the app's styles.
+ *     through Vitest's browser mode, with the app's styles;
+ *   - desktop: the `@desktop` Scenarios, in Node, driving real Electron
+ *     through Playwright over Hosts run as their own processes. It builds
+ *     the Workbench first, and needs a display (xvfb on Linux).
  * scripts/test.mjs runs them all and counts the Scenarios.
  */
 const WORKSPACE = "{apps,contexts,packages,adapters,extensions}"
@@ -29,6 +32,17 @@ export default defineConfig({
           name: "host",
           environment: "node",
           include: ["apps/host/test/**/*.spec.ts"],
+        },
+      },
+      {
+        test: {
+          name: "desktop",
+          environment: "node",
+          include: ["apps/desktop/test/**/*.spec.ts"],
+          globalSetup: ["apps/desktop/test/global-setup.ts"],
+          // Each step may launch Electron or start a Host.
+          testTimeout: 60_000,
+          hookTimeout: 60_000,
         },
       },
       {
