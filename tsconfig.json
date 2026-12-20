@@ -10,6 +10,7 @@
     { "path": "contexts/sessions" },
     { "path": "adapters/processes-node" },
     { "path": "apps/host" },
-    { "path": "apps/web" }
+    { "path": "apps/web" },
+    { "path": "scripts" }
   ]
 }

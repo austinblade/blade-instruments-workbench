@@ -1,0 +1,13 @@
+{
+  // The repository's own tooling: these scripts and the root configs.
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "allowJs": true,
+    "checkJs": false,
+    "rootDir": "${configDir}/..",
+    "noEmit": true,
+    "emitDeclarationOnly": false
+  },
+  "include": ["*.ts", "../eslint.workbench.js", "../vitest.config.ts"]
+}
