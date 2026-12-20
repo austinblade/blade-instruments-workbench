@@ -1,0 +1,41 @@
+# Host
+
+The headless process and the seam its Clients cross (adr/0001).
+
+## Language
+
+**Host**:
+The headless process that owns the Sessions, their Event Logs and the State
+Dir, and serves the Host API. It outlives every window.
+_Avoid_: daemon, server, backend
+
+**Client**:
+A program attached to a Host through the Host API: the Workbench in Desktop
+or in a browser, later others.
+_Avoid_: frontend, UI (as the process)
+
+**Host API**:
+Everything a Client and a Host say to each other, typed once in
+`packages/host-api`.
+_Avoid_: backend API, endpoints, routes
+
+**Attach**, **Detach**:
+A Client starting and stopping following a Session. Detaching never stops
+the Session.
+_Avoid_: connect, subscribe
+
+**Sequence**:
+An Event's number in its Session's Event Log. A Client attaches with the
+last one it saw, and gets what it missed.
+_Avoid_: cursor, offset
+
+**Pairing**:
+How a Client earns a Host's trust: a token the Host issues and the Client
+presents on every connection.
+_Avoid_: login, auth
+
+**State Dir**:
+Where a Host keeps everything that is the workbench's: Project Settings,
+Extension documents, the private agent directory, the Host record. It is
+never in this repo and never in `~/.pi`.
+_Avoid_: config root, `.state`, cache

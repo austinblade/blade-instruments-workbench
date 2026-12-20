@@ -1,0 +1,72 @@
+# AGENTS.md
+
+blade-instruments-workbench is a workbench for coding agents. It is a pnpm
+monorepo with three apps:
+
+- `apps/host`: a headless Node **Host** that runs Sessions.
+- `apps/desktop`: an Electron **Desktop** shell.
+- `apps/web`: a TanStack Start SPA, the **Workbench**, which is a Client
+  of the Host.
+
+Domain code lives in `contexts/`, shared contracts in `packages/`, the
+outside world in `adapters/`, and optional capability in `extensions/`.
+`docs/architecture.md` is the map.
+
+**Where things stand: planning.** Work on the plan with the owner. Don't
+scaffold or build until the owner says so.
+
+## Domain-driven
+
+- **Naming anything: read `CONTEXT-MAP.md` first.** It indexes the language
+  by bounded context. A new term goes in its context's `CONTEXT.md` before
+  it is a name in code.
+- **The workbench owns its words.** pi's words appear only inside
+  `adapters/pi`. Its glossary is pi's documentation, not ours.
+- Decisions live in `docs/adr/`. Read the relevant one before "fixing" a
+  deliberate choice. An ADR still `proposed` is not binding yet: ask.
+
+## Rules
+
+- **Imports follow `docs/architecture.md`'s dependency rules**
+  (adr/0005), and the checks enforce them. Fix a failure the way its
+  message says. Don't disable a rule or reach past a package's `exports`.
+- **Contexts never import each other.** When one needs another, it declares
+  a port, and `apps/host` wires the two.
+- **Only `adapters/pi` knows pi** (adr/0003, 0004). Nothing else imports pi,
+  starts it, reads its files or says its names.
+- **Only the Process Runner starts a process** (adr/0008). Never import
+  `node:child_process` or `node-pty` outside `adapters/processes-*`.
+- **Runtime state lives in the Host's State Dir**, never in this repo and
+  never in `~/.pi`. A sessions file or `.state/` here is a path bug, not a
+  `.gitignore` line.
+- **UI follows Blade Instruments UI** (adr/0007). Never edit
+  `src/components/ui/` to pass a check. Generic components go upstream in
+  `../blade-instruments-ui`.
+
+## Building a capability
+
+Work in this order: **design** on the design board, **requirements** as
+Rules in its Feature, **tests** that run red, then **implementation** to
+green. The owner agrees the design and the Rules before code. The spec
+changes in the same commit as the behaviour. A fix inside an existing Rule
+starts at a failing test.
+
+`features/` is the catalogue of what the workbench can do (adr/0006): one
+Gherkin Feature per capability, and every Scenario is run by `pnpm test`.
+
+Work takes one of two tracks:
+
+- **Paired** (the default when the owner asks in conversation): no ticket.
+  Commit on the current branch, and leave nothing `@pending`.
+- **Ticketed** (when the owner says to send it off): one GitHub issue per
+  piece, with one worktree and one pull request each. Its Scenarios stay
+  `@pending @issue-<n>` until they are built.
+
+## Prior art
+
+Port ideas, not code.
+
+- driver (`../blade-instruments/apps/driver`) is what we are rebuilding.
+  Its features are the target, and its shape is the lesson.
+- pi-crust (`../pi-crust`) is where the practices come from: `features/`,
+  `scripts/test.mjs` and its features skill.

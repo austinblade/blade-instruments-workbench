@@ -1,0 +1,79 @@
+# Context map
+
+The workbench's language, by bounded context. **Naming anything: read this
+first.** A new term goes in its context's `CONTEXT.md` before it is a name
+in code. The workbench owns its words. pi's words stay inside
+`adapters/pi`.
+
+## Contexts
+
+### The core
+
+- [Sessions](contexts/sessions/CONTEXT.md): Session, Agent, Prompt, Run,
+  Message, Tool Call, Question, Event, Event Log, Status.
+
+### Supporting
+
+- [Projects](contexts/projects/CONTEXT.md): Project, Project Settings.
+- [Source control](contexts/source-control/CONTEXT.md): Changes, Commit,
+  Worktree, Base Branch.
+- [Terminals](contexts/terminals/CONTEXT.md): Terminal, Run Configuration.
+- [Extensions](contexts/extensions/CONTEXT.md): Extension, Manifest, Agent
+  Tool, Host Part, Web Part, Enabled.
+- [Sandbox](contexts/sandbox/CONTEXT.md): Process Runner, Purpose, Sandbox
+  Policy (Approval and Audit Trail are reserved).
+
+### Generic, behind a port
+
+- [Agent Runtime](packages/agent-runtime/CONTEXT.md): Agent Runtime,
+  Adapter, Contract Suite, Fake Runtime.
+
+### Processes and the window
+
+- [Host](apps/host/CONTEXT.md): Host, Client, Host API, Attach, Detach,
+  Sequence, Pairing, State Dir.
+- [Desktop](apps/desktop/CONTEXT.md): Desktop, Connection, Desktop Bridge.
+- [Workbench](apps/web/CONTEXT.md): Workbench, Rail, Document, View, Aside,
+  Tab.
+
+### How we work
+
+- [Catalogue](features/CONTEXT.md): Capability, Feature, Rule, Seam,
+  Pending.
+
+### Upstream
+
+- **pi**: its own documentation, in the pinned package under
+  `adapters/pi`. It is read only there.
+- **Blade Instruments UI** (`../blade-instruments-ui`): tokens, type
+  styles, and component names (Workbench, ActivityBar, SidePanel,
+  Message…).
+- **Gherkin**: feature, rule, scenario, step, tag.
+
+## Relationships
+
+- **Sessions → Agent Runtime: customer–supplier.** The port is shaped by
+  what Sessions need, not by what pi offers (adr/0003).
+- **Agent Runtime → pi: anticorruption layer.** `adapters/pi` translates in
+  both directions, and nothing of pi's crosses untranslated.
+- **Sessions → Extensions and Projects: through ports.** Sessions asks for
+  "the Agent Tools for this Project". `apps/host` answers from Projects
+  (what's Enabled) and Extensions (what each declares).
+- **Every context → Sandbox: through the Process Runner port.** Only Sandbox
+  decides how a process starts (adr/0008).
+- **Workbench → Host: published language.** The Host API (`host-api`) is
+  the only thing they share (adr/0001).
+- **Extensions → the workbench: published language.** `extension-api` is
+  all an Extension sees (adr/0009).
+- **Workbench → Blade Instruments UI: conformist** (adr/0007).
+
+## Words that change meaning across a boundary
+
+| Word | Means here | Not |
+|---|---|---|
+| Session | A Session, owned by the Agent Runtime | pi's session file; a login; "chat" (driver's word, retired) |
+| Extension | A workbench Extension in `extensions/<id>/` | a pi extension (an `adapters/pi` detail); a browser extension |
+| Host | Our headless process | pi's "host" (the app embedding pi); a server machine |
+| Run | One Prompt worked until the Agent settles | starting a Run Configuration (say "start") |
+| Tool | An Agent Tool, when an Extension declares it | a Workbench menu item |
+| Profile | — (unused) | nono's policy file (say "Sandbox Policy") |
