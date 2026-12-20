@@ -69,6 +69,8 @@ Approvals as a blocked Status, and Audit Trails beside the conversation.
 
 - Extensions loaded from a Project's repo, with trust and isolation.
 - Our own Agent Runtime.
+- Pinned Sessions (contexts/sessions/CONTEXT.md): the Rail's Pinned section,
+  kept by the Host so every Client sees the same pins.
 - From driver: threads and delegation, the browser view, the tasks board,
   the skills editor, smart model routing, evals.
 
