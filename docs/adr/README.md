@@ -2,8 +2,8 @@
 
 One file per decision that is hard to reverse, surprising without context,
 and the result of a real trade-off. Numbered in order. A superseded decision
-stays, with its status pointing at what replaced it. All are `proposed`
-until the owner accepts them.
+stays, with its status pointing at what replaced it. A new one is
+`proposed` until the owner accepts it.
 
 - [0001](0001-the-workbench-is-a-host-and-its-clients.md): the workbench is
   a headless Host, and windows are Clients of it

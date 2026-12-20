@@ -19,12 +19,12 @@ Electron, TypeScript, TanStack Start, and Blade Instruments UI
 
 ## Where things stand
 
-**Planning. Nothing is built yet.**
+**Planned, and the risky seams spiked (`spikes/`). Nothing is built yet.**
 
 | You want to know | Read |
 |---|---|
 | The plan: phases, spikes, open questions | `docs/plan.md` |
 | The shape: processes, packages, dependency rules, seams | `docs/architecture.md` |
-| Why it is shaped this way | `docs/adr/` (all `proposed`) |
+| Why it is shaped this way | `docs/adr/` |
 | What a word means | `CONTEXT-MAP.md`, then the context it points to |
 | How to work on it | `AGENTS.md` |

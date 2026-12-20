@@ -31,7 +31,7 @@ in code. The workbench owns its words. pi's words stay inside
 ### Processes and the window
 
 - [Host](apps/host/CONTEXT.md): Host, Client, Host API, Attach, Detach,
-  Sequence, Pairing, State Dir.
+  Epoch, Sequence, Pairing, State Dir.
 - [Desktop](apps/desktop/CONTEXT.md): Desktop, Connection, Desktop Bridge.
 - [Workbench](apps/web/CONTEXT.md): Workbench, Rail, Document, View, Aside,
   Tab.

@@ -24,6 +24,11 @@ A Client starting and stopping following a Session. Detaching never stops
 the Session.
 _Avoid_: connect, subscribe
 
+**Epoch**:
+One run of a Host. A Sequence means something only within its Epoch, so a
+Client that sees a new Epoch takes a fresh state instead of a replay.
+_Avoid_: generation, boot id, instance
+
 **Sequence**:
 An Event's number in its Session's Event Log. A Client attaches with the
 last one it saw, and gets what it missed.

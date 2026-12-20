@@ -4,24 +4,19 @@ Rebuild driver as a Host and its Clients, phase by phase. Each phase ends
 with something usable and with its Scenarios green. The shape is in
 `docs/architecture.md`, and the decisions are in `docs/adr/`.
 
-## Phase 0: Decide and prove the risky seams
+## Phase 0: Decide and prove the risky seams (done)
 
-Before any scaffolding:
+- ADRs 0001–0009 accepted.
+- Three spikes, each with its `FINDINGS.md`, folded into the ADRs:
+  - `spikes/pi-private/`: pinned pi over RPC with a private agent
+    directory, sign-in through the SDK, workbench tools from an extension
+    (adr/0004);
+  - `spikes/nono/`: pi's RPC under `nono run`, the sandbox, audit and
+    approvals (adr/0008);
+  - `spikes/desktop-host/`: Electron loading the Start SPA from a plain
+    Node Host, with resume across restarts (adr/0001, 0002).
 
-- **Accept or change** ADRs 0001–0009.
-- **Spike: pi under our control.** Run the pinned pi with a private agent
-  directory (`PI_CODING_AGENT_DIR` in the State Dir) as
-  `pi --mode rpc`. Confirm three things:
-  - sign-in works without touching `~/.pi`;
-  - an adapter-supplied extension can register tools;
-  - tool calls come back over the RPC stream.
-- **Spike: nono.** Run `nono run --profile <policy> -- pi --mode rpc` with
-  piped JSONL. Check that the framing survives, that the agent directory is
-  writable, and that `nono audit show --json` shows the session.
-- **Spike: Desktop loading the Workbench from the Host.** Electron loads a
-  Start SPA build that a plain Node process serves on loopback, with the
-  preload limited to that origin. Check that routing works without a
-  `basepath`.
+The spikes are throwaway: port what they learned, not their code.
 
 ## Phase 1: The skeleton and its checks
 
@@ -79,11 +74,10 @@ Approvals as a blocked Status, and Audit Trails beside the conversation.
 
 ## Open questions
 
-- **Packaging the Host.** Does it run on Electron's binary
-  (`ELECTRON_RUN_AS_NODE`) on the desktop, and on Node on a server? Or do
-  we ship Node?
-- **Keeping the Host alive** past Desktop quitting: a launchd agent, or
-  only while Desktop runs, at first?
-- **The Event Log.** Is it in memory with a window, plus a fresh state from
-  the runtime on a gap? Or is it persisted, so it survives a Host restart?
+- **Surviving logout and reboot.** A detached Host already outlives
+  Desktop (adr/0001). A launchd agent would only add surviving logout and
+  reboot, or starting without Desktop. Do we want that, and when?
+- **Persisting the Event Log.** In memory with an Epoch works
+  (adr/0001). Persisting it only decides whether a Host restart is a
+  resume or a reset to a fresh state.
 - **Schemas for the Host API.** Zod, Valibot, or types only?
