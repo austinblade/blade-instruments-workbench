@@ -2,7 +2,7 @@ import { z } from "zod"
 
 import { ModelProvider, SignIn, SignInUsing } from "./accounts.ts"
 import { Conversation, Status } from "./conversation.ts"
-import { LoggedEvent, Position, SessionId } from "./events.ts"
+import { LoggedEvent, Position, SessionId, Waiting } from "./events.ts"
 
 /*
  * What a Client and a Host say to each other over one connection
@@ -41,11 +41,24 @@ export type CatchUp = z.infer<typeof CatchUp>
 export const Command = z.discriminatedUnion("type", [
   /** Open a Session in a Project: `project` is a folder on the Host. */
   z.object({ type: z.literal("open_session"), project: z.string().min(1) }),
+  /**
+   * Ask a Session's Agent something. While it works, the Prompt waits as
+   * `waiting` says: it steers by default.
+   */
   z.object({
     type: z.literal("prompt"),
     sessionId: SessionId,
     text: z.string().min(1),
+    waiting: Waiting.optional(),
   }),
+  /** Remove a Waiting Prompt before it is delivered. */
+  z.object({
+    type: z.literal("remove_prompt"),
+    sessionId: SessionId,
+    promptId: z.string().min(1),
+  }),
+  /** Stop a Session's Run. Its Waiting Prompts come back, in order. */
+  z.object({ type: z.literal("stop_run"), sessionId: SessionId }),
   z.object({ type: z.literal("list_sessions") }),
   /** Follow a Session, from the last Position seen if there is one. */
   z.object({
@@ -85,6 +98,8 @@ export type CommandType = Command["type"]
 export const Results = {
   open_session: z.object({ sessionId: SessionId }),
   prompt: z.object({}),
+  remove_prompt: z.object({}),
+  stop_run: z.object({ returned: z.array(z.string()) }),
   list_sessions: z.object({ sessions: z.array(SessionSummary) }),
   attach: CatchUp,
   detach: z.object({}),

@@ -2,7 +2,7 @@ import { FakeRuntime } from "@workbench/agent-runtime/fake"
 import type { LoggedEvent } from "@workbench/host-api"
 import { expect, test } from "vitest"
 
-import { AgentIsWorking, createSessions } from "./sessions.ts"
+import { NotWaiting, createSessions } from "./sessions.ts"
 
 const setup = () => {
   const agents = new FakeRuntime()
@@ -18,12 +18,44 @@ test("a Session is named by its first Prompt, not its later ones", async () => {
   expect(sessions.list()[0]?.name).toBe("Add a --json flag")
 })
 
-test("a Prompt while the Agent is working is refused", async () => {
+test("a Prompt while the Agent is working steers it, within the Run", async () => {
   const { agents, sessions } = setup()
   agents.willReply(["Done."], { pause: "before" })
   const { id } = await sessions.open("/home/person/dev/tally")
   await sessions.prompt(id, "Add a --json flag")
-  await expect(sessions.prompt(id, "Hurry up")).rejects.toThrow(AgentIsWorking)
+  await sessions.prompt(id, "Hurry up")
+  agents.letReply()
+  await expect.poll(() => sessions.list()[0]?.status).toBe("idle")
+  expect(agents.received.map((r) => [r.as, r.text])).toEqual([
+    ["prompt", "Add a --json flag"],
+    ["steer", "Hurry up"],
+  ])
+})
+
+test("a removed steer is taken back, and the rest are sent again in order", async () => {
+  const { agents, sessions } = setup()
+  agents.willReply(["Done."], { pause: "before" })
+  const { id } = await sessions.open("/home/person/dev/tally")
+  await sessions.prompt(id, "Add a --json flag")
+  for (const text of ["First", "Second", "Third"])
+    await sessions.prompt(id, text)
+  const attachment = sessions.attach(id, undefined, () => {})
+  if (attachment.catchUp.kind !== "fresh") throw new Error("expected fresh")
+  const second = attachment.catchUp.conversation.waiting[1]!
+  await sessions.removePrompt(id, second.id)
+  agents.letReply()
+  await expect.poll(() => sessions.list()[0]?.status).toBe("idle")
+  expect(agents.received.map((r) => r.text)).toEqual([
+    "Add a --json flag",
+    "First",
+    "Third",
+  ])
+})
+
+test("a Prompt the Agent already has can't be removed", async () => {
+  const { sessions } = setup()
+  const { id } = await sessions.open("/home/person/dev/tally")
+  await expect(sessions.removePrompt(id, "nope")).rejects.toThrow(NotWaiting)
 })
 
 test("a follower hears every Event after its catch-up, and none after it detaches", async () => {

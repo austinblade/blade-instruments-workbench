@@ -6,6 +6,7 @@ import { test } from "vitest"
 import { runFeature } from "./features.ts"
 import { accountSteps } from "./steps/accounts.ts"
 import { sessionSteps } from "./steps/sessions.ts"
+import { steeringSteps } from "./steps/steering.ts"
 
 /*
  * Every Feature in features/, found rather than listed, so a new one runs
@@ -20,6 +21,7 @@ for (const path of features)
   if (
     await runFeature(relative(process.cwd(), `${ROOT}${path}`), [
       sessionSteps,
+      steeringSteps,
       accountSteps,
     ])
   )

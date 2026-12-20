@@ -10,6 +10,7 @@ import {
   type HostMessage,
   type LoggedEvent,
   type SessionSummary,
+  type Waiting,
 } from "@workbench/host-api"
 
 import { FakeAccounts } from "./fake-accounts"
@@ -29,9 +30,11 @@ type Kept = {
   conversation: Conversation
   /** Where the Agent waits to be let reply, if it does. */
   release?: () => void
+  /** The Run going, which a Stop ends. */
+  run?: { stopped: boolean }
 }
 
-type Script = { parts: string[]; pause: "none" | "between" }
+type Script = { parts: string[]; pause: "none" | "before" | "between" }
 
 export class FakeHost implements HostEndpoint {
   readonly epoch = "web-epoch"
@@ -59,6 +62,12 @@ export class FakeHost implements HostEndpoint {
     this.record(id, { type: "opened", project })
     this.broadcast()
     return id
+  }
+
+  /** The Session's Agent is working on a Prompt, until I let it reply. */
+  startWorking(sessionId: string) {
+    this.willReply(["Done."], "before")
+    this.prompt(sessionId, "Add a --json flag")
   }
 
   /** The Agent's reply to the next Prompt, part by part. */
@@ -114,8 +123,16 @@ export class FakeHost implements HostEndpoint {
       case "list_sessions":
         return { sessions: this.list() }
       case "prompt":
-        this.prompt(command.sessionId, command.text)
+        this.prompt(command.sessionId, command.text, command.waiting)
         return {}
+      case "remove_prompt":
+        this.record(command.sessionId, {
+          type: "prompt_removed",
+          promptId: command.promptId,
+        })
+        return {}
+      case "stop_run":
+        return { returned: this.stop(command.sessionId) }
       case "attach": {
         const followers = this.followers.get(command.sessionId) ?? new Set()
         this.followers.set(command.sessionId, followers.add(send))
@@ -162,26 +179,53 @@ export class FakeHost implements HostEndpoint {
 
   // ---- The Agent ---------------------------------------------------------------
 
-  private prompt(sessionId: string, text: string) {
+  /** While the Agent works, a Prompt waits, as `waiting` says. */
+  private prompt(sessionId: string, text: string, waiting?: Waiting) {
     const kept = this.find(sessionId)
-    if (kept.conversation.status === "working")
-      throw new Error(
-        "The Agent is working. You can send when the Run settles."
-      )
+    if (kept.run) {
+      this.record(sessionId, {
+        type: "prompt_waiting",
+        promptId: `prompt-${++this.ids}`,
+        text,
+        waiting: waiting ?? "steer",
+      })
+      return
+    }
     const script = this.scripts.shift() ?? { parts: ["Done."], pause: "none" }
+    const run = (kept.run = { stopped: false })
     this.record(sessionId, { type: "prompted", text })
     this.record(sessionId, { type: "run_started" })
-    void this.reply(sessionId, script)
+    void this.reply(sessionId, run, script)
   }
 
-  private async reply(sessionId: string, { parts, pause }: Script) {
+  /** Stop the Run: what was waiting comes back, and nothing is sent. */
+  private stop(sessionId: string) {
+    const kept = this.find(sessionId)
+    if (!kept.run) return []
+    const returned = kept.conversation.waiting
+    for (const { id } of returned)
+      this.record(sessionId, { type: "prompt_removed", promptId: id })
+    kept.run.stopped = true
+    kept.run = undefined
+    kept.release = undefined
+    this.record(sessionId, { type: "run_settled", stopped: true })
+    return returned.map((prompt) => prompt.text)
+  }
+
+  private async reply(
+    sessionId: string,
+    run: { stopped: boolean },
+    { parts, pause }: Script
+  ) {
     const kept = this.find(sessionId)
     for (const [i, text] of parts.entries()) {
-      if (pause === "between" && i > 0)
+      if (pause === "before" ? i === 0 : pause === "between" && i > 0)
         await new Promise<void>((release) => (kept.release = release))
       await new Promise((later) => setTimeout(later, 0))
+      if (run.stopped) return
       this.record(sessionId, { type: "message_text", messageId: `m${i}`, text })
     }
+    kept.run = undefined
     this.record(sessionId, { type: "run_settled" })
   }
 

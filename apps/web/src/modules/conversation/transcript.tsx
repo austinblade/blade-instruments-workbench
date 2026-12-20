@@ -7,11 +7,13 @@ import { cn } from "@/lib/utils"
 /**
  * A Session's Conversation as it reads: my Prompts on the right, in a box;
  * the Agent's Messages as plain text; its Tool Calls as they run. A caret
- * while the Agent is working, and a quiet mark once the Run settles.
+ * while the Agent is working, and a quiet mark once the Run settles, or
+ * where a person stopped it.
  */
 export function Transcript({ conversation }: { conversation: Conversation }) {
   const end = useFollowing(conversation)
   const working = conversation.status === "working"
+  const stopped = conversation.items.at(-1)?.kind === "stopped"
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
       <ol
@@ -30,7 +32,7 @@ export function Transcript({ conversation }: { conversation: Conversation }) {
             />
           </li>
         )}
-        {!working && conversation.items.length > 0 && (
+        {!working && !stopped && conversation.items.length > 0 && (
           <li>
             <Marker variant="separator" data-settled className="text-faint">
               <MarkerContent>Run settled</MarkerContent>
@@ -49,9 +51,25 @@ function Item({ item }: { item: ConversationItem }) {
       return (
         <li
           data-item="prompt"
-          className="ml-12 self-end border bg-paper-well px-4 py-3 whitespace-pre-wrap"
+          data-steered={item.steered || undefined}
+          className="ml-12 flex flex-col items-end gap-1 self-end"
         >
-          {item.text}
+          {item.steered && (
+            <span className="font-pixel text-pixel-label text-muted-foreground uppercase">
+              Steered
+            </span>
+          )}
+          <span className="border bg-paper-well px-4 py-3 whitespace-pre-wrap">
+            {item.text}
+          </span>
+        </li>
+      )
+    case "stopped":
+      return (
+        <li data-item="stopped">
+          <Marker variant="separator" className="text-faint">
+            <MarkerContent>Stopped</MarkerContent>
+          </Marker>
         </li>
       )
     case "message":
@@ -67,7 +85,8 @@ function Item({ item }: { item: ConversationItem }) {
           data-state={item.state}
           className={cn(
             "border font-mono text-code",
-            item.state === "failed" && "border-destructive"
+            item.state === "failed" && "border-destructive",
+            item.state === "stopped" && "text-muted-foreground"
           )}
         >
           <div className="flex gap-2 px-3 py-2">

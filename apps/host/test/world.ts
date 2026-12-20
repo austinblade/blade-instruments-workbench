@@ -38,6 +38,8 @@ export class World {
     | undefined
   /** The Session's Event Log just before I signed in. */
   logBeforeSignIn: LoggedEvent[] | undefined
+  /** What came back to me when I stopped a Run. */
+  returned: string[] | undefined
   /** What a Client received over the wire, message by message. */
   received: string[] = []
 

@@ -44,8 +44,11 @@ The spikes are throwaway: port what they learned, not their code.
   `pnpm smoke` runs it against the pinned pi and a local model.
 - **Built:** Sign in through Settings. API key and OAuth steps are covered
   offline; real provider OAuth is not exercised in the suite.
-- The Rail (Sessions by Project, Status), the transcript and composer,
-  steer and follow-up, Questions, models and thinking levels.
+- **Built:** Steer a Run: steer, queue, remove a Waiting Prompt, and Stop,
+  on the Fake Runtime and on pi (the smoke checks pi reading steers and
+  giving them back).
+- The Rail (Sessions by Project, Status), Questions, models and thinking
+  levels.
 - Continuous sessions: close the window and reopen it, and the Session
   catches up. (The Host already survives Desktop quitting: Phase 1.)
 - **Built:** a Version that changes with the code, so a dev Desktop doesn't

@@ -138,8 +138,13 @@ async function runSessions(command: Command, context: Context) {
       return { sessionId: (await sessions.open(project)).id }
     }
     case "prompt":
-      await sessions.prompt(command.sessionId, command.text)
+      await sessions.prompt(command.sessionId, command.text, command.waiting)
       return {}
+    case "remove_prompt":
+      await sessions.removePrompt(command.sessionId, command.promptId)
+      return {}
+    case "stop_run":
+      return { returned: await sessions.stopRun(command.sessionId) }
     case "list_sessions":
       return { sessions: sessions.list() }
     case "attach": {

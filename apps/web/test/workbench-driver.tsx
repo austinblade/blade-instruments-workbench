@@ -115,9 +115,50 @@ export class WorkbenchDriver {
 
   /** Write a Prompt and send it, as a person does. */
   async prompt(text: string) {
-    const field = this.screen!.getByRole("textbox", { name: "Prompt" })
-    await userEvent.fill(field, text)
+    await this.write(text)
     await userEvent.click(this.screen!.getByRole("button", { name: /^Send/ }))
+  }
+
+  private get composer() {
+    return this.screen!.getByRole("textbox", { name: "Prompt" })
+  }
+
+  /** Write in the Composer, which keeps the focus. */
+  async write(text: string) {
+    await userEvent.fill(this.composer, text)
+  }
+
+  /** Press a key where the focus is, as `userEvent.keyboard` names it. */
+  async press(key: string) {
+    await userEvent.keyboard(key)
+  }
+
+  /** Press one of the Composer's buttons, by the word it starts with. */
+  async pressComposer(button: "Send" | "Steer" | "Queue" | "Stop") {
+    await userEvent.click(
+      this.screen!.getByRole("button", { name: new RegExp(`^${button}`) })
+    )
+  }
+
+  /** What the Composer holds. */
+  get composerText() {
+    return (this.composer.element() as HTMLTextAreaElement).value
+  }
+
+  /** The Waiting Prompts above the Composer: how each waits, and its text. */
+  get waiting() {
+    return [
+      ...(this.session()?.querySelectorAll<HTMLElement>("[data-waiting]") ??
+        []),
+    ].map((row) => ({ waiting: row.dataset.waiting, text: row.dataset.text }))
+  }
+
+  /** The last thing the Transcript shows, as it reads. */
+  get transcriptEnd() {
+    const items = this.session()?.querySelectorAll(
+      "[aria-label=Conversation] > li"
+    )
+    return items?.[items.length - 1]?.textContent?.trim()
   }
 
   // ---- Settings -------------------------------------------------------------

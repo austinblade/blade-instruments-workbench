@@ -45,6 +45,11 @@ export class Session {
     return this.state.status
   }
 
+  /** Its Waiting Prompts, in the order they were sent. */
+  get waiting() {
+    return this.state.waiting
+  }
+
   /** A Session is named by its first Prompt. */
   get name() {
     return this.firstPrompt

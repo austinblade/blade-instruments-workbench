@@ -20,8 +20,9 @@ Aside's Tabs follow it.
 _Avoid_: page, editor, chat
 
 **Transcript**:
-A Session's Conversation as its Document draws it: my Prompts, the
-Agent's Messages and Tool Calls, and whether the Run has settled.
+A Session's Conversation as its Document draws it: my Prompts (marked
+**Steered** if they steered a Run), the Agent's Messages and Tool Calls,
+and whether the Run has settled or was stopped.
 _Avoid_: chat log, thread
 
 **Composer**:

@@ -2,6 +2,7 @@ import { useConversation } from "@/modules/connection"
 
 import { Composer } from "./composer"
 import { Transcript } from "./transcript"
+import { WaitingPrompts } from "./waiting-prompts"
 
 /** A Session open as the Document: its Conversation, and the composer. */
 export function SessionDocument({ sessionId }: { sessionId: string }) {
@@ -20,7 +21,13 @@ export function SessionDocument({ sessionId }: { sessionId: string }) {
       ) : (
         <div className="flex-1" />
       )}
-      <Composer sessionId={sessionId} status={status} />
+      <div className="mx-auto w-full max-w-column shrink-0 px-6 pb-6">
+        <WaitingPrompts
+          sessionId={sessionId}
+          waiting={conversation?.waiting ?? []}
+        />
+        <Composer sessionId={sessionId} status={status} />
+      </div>
     </section>
   )
 }
