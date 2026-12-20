@@ -4,7 +4,7 @@
     "rootDir": "${configDir}",
     "types": ["node"]
   },
-  "include": ["${configDir}/src", "${configDir}/test", "smoke.ts"],
+  "include": ["${configDir}/src", "${configDir}/test", "smoke.ts", "e2e.ts"],
   "references": [
     { "path": "../../packages/host-api" },
     { "path": "../../packages/agent-runtime" },

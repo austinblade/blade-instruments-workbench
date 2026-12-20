@@ -6,7 +6,9 @@
   "exports": {
     ".": "./src/index.ts",
     "./stand-in": "./src/stand-in/index.ts",
-    "./smoke": "./smoke/session.ts"
+    "./smoke": "./smoke/session.ts",
+    "./fake-model": "./smoke/fake-model.ts",
+    "./offline": "./smoke/offline.ts"
   },
   "scripts": {
     "test:contract": "vitest run --config vitest.contract.config.ts"

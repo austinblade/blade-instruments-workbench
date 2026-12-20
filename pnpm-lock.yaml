@@ -162,6 +162,9 @@ importers:
       '@workbench/host-client':
         specifier: workspace:*
         version: link:../../packages/host-client
+      playwright:
+        specifier: 1.66.1
+        version: 1.66.1
 
   apps/web:
     dependencies:

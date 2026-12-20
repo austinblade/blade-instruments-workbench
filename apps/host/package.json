@@ -9,7 +9,8 @@
   "devDependencies": {
     "@types/node": "24.19.5",
     "@types/ws": "8.18.1",
-    "@workbench/host-client": "workspace:*"
+    "@workbench/host-client": "workspace:*",
+    "playwright": "1.66.1"
   },
   "dependencies": {
     "@workbench/accounts": "workspace:*",

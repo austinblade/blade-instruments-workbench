@@ -21,7 +21,8 @@
     "checks": "pnpm typecheck && pnpm lint && pnpm check && pnpm depcruise && pnpm catalogue",
     "test": "node scripts/test.mjs",
     "verify": "pnpm checks && pnpm test",
-    "prepare": "git rev-parse --git-dir >/dev/null 2>&1 && git config core.hooksPath .githooks || true"
+    "prepare": "git rev-parse --git-dir >/dev/null 2>&1 && git config core.hooksPath .githooks || true",
+    "e2e": "pnpm build && node apps/host/e2e.ts"
   },
   "devDependencies": {
     "@amiceli/vitest-cucumber": "8.0.1",

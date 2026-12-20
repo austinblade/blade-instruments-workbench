@@ -2,20 +2,19 @@ import assert from "node:assert/strict"
 import {
   mkdirSync,
   mkdtempSync,
-  readFileSync,
   realpathSync,
   rmSync,
   writeFileSync,
 } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { fileURLToPath } from "node:url"
 
 import type { AgentEvent, AgentRuntime } from "@workbench/agent-runtime"
 import type { ProcessRunner } from "@workbench/sandbox"
 
 import { createPiRuntime } from "../src/index.ts"
 import { startFakeModel } from "./fake-model.ts"
+import { assertStayedOffline, guarded } from "./offline.ts"
 
 /** Invoked by the smoke command, never by a serving Host. */
 export async function smoke(runner: ProcessRunner, capture = false) {
@@ -28,8 +27,7 @@ export async function smoke(runner: ProcessRunner, capture = false) {
   mkdirSync(directory)
   writeFileSync(join(directory, "README.md"), "# tally\n")
   const model = await startFakeModel()
-  const guard = fileURLToPath(new URL("./net-guard.mjs", import.meta.url))
-  const children = new Set<number>()
+  const { runner: guardedRunner, children } = guarded(runner, guardLog)
   const transcripts = new Map<string, string[]>()
   let scenario = "start"
   const runtime = createPiRuntime({
@@ -38,17 +36,7 @@ export async function smoke(runner: ProcessRunner, capture = false) {
       if (line.includes("refresh failed") || line.includes("extension failed"))
         console.error(line)
     },
-    runner: {
-      start(spec) {
-        const child = runner.start({
-          ...spec,
-          args: ["--import", guard, ...spec.args],
-          env: { ...spec.env, WORKBENCH_NET_GUARD_LOG: guardLog },
-        })
-        if (child.pid) children.add(child.pid)
-        return child
-      },
-    },
+    runner: guardedRunner,
     environment: {
       HOME: home,
       USERPROFILE: home,
@@ -258,25 +246,7 @@ export async function smoke(runner: ProcessRunner, capture = false) {
         exits.every((exit) => exit.code === 0),
         JSON.stringify(exits)
       )
-      const attempts = readFileSync(guardLog, "utf8")
-        .trim()
-        .split("\n")
-        .map((line) => JSON.parse(line))
-      for (const pid of children.keys())
-        assert.ok(
-          attempts.some(
-            (attempt) => attempt.pid === pid && attempt.kind === "armed"
-          )
-        )
-      assert.deepEqual(
-        attempts.filter(
-          (attempt) =>
-            attempt.kind !== "armed" &&
-            (!attempt.allowed ||
-              String(attempt.port) !== new URL(model.baseUrl).port)
-        ),
-        []
-      )
+      assertStayedOffline(guardLog, children, model.baseUrl)
     } finally {
       await model.close()
       rmSync(root, { recursive: true, force: true })

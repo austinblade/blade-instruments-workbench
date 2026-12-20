@@ -34,6 +34,9 @@ Build capabilities one Feature at a time with the owner, in the order below.
 - First run: `pnpm install`, then `pnpm exec playwright install chromium`.
   `pnpm --filter @workbench/desktop smoke` checks Desktop's window by hand.
 - `pnpm smoke` checks the pinned Agent Runtime against a local model.
+  `pnpm e2e` builds the Workbench and uses it through Chromium, on a real
+  Host running pinned pi against a local model. Both stay offline. Run them
+  when a change reaches pi or crosses from the Workbench to the Agent.
 - `scripts/checks.test.ts` proves each lint and dependency rule against
   `scripts/checks/fixtures/`. A new rule gets a bad fixture there.
 

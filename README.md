@@ -19,13 +19,14 @@ Electron, TypeScript, TanStack Start, and Blade Instruments UI
 
 ## Where things stand
 
-Prompt a Session, Open the Workbench, and Sign in are built. The Host
+Prompt a Session, Steer a Run, Open the Workbench, and Sign in are built. The Host
 still defaults to the Fake Runtime. To use the pinned adapter, run
 `pnpm build` then `WORKBENCH_RUNTIME=pi pnpm host`, open the paired URL it
 prints, and sign in under Settings → Accounts. The adapter is not sandboxed yet.
 
 `pnpm verify` runs the contract against wire stand-ins. `pnpm smoke` runs
-the pinned adapter against a local model with no real credentials.
+the pinned adapter against a local model with no real credentials, and
+`pnpm e2e` uses the built Workbench through Chromium on a Host running it.
 
 | You want to know | Read |
 |---|---|
