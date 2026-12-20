@@ -45,6 +45,22 @@ export class WorkbenchDriver {
     await this.session.waitFor()
   }
 
+  /** Start signing in to the provider `name` through the browser, in Settings. */
+  async signInThroughBrowser(name: string) {
+    // From the Rail's foot, which is always there.
+    await this.page
+      .getByRole("button", { name: "Settings", exact: true })
+      .click()
+    await this.page
+      .getByRole("listitem")
+      .filter({ has: this.page.getByText(name, { exact: true }) })
+      .getByRole("button", { name: "Sign in" })
+      .click()
+    await this.page
+      .getByRole("dialog", { name: `Sign in with ${name}` })
+      .waitFor()
+  }
+
   /** Write a Prompt in the open Session and send it. */
   async prompt(text: string) {
     await this.page.getByRole("textbox", { name: "Prompt" }).fill(text)

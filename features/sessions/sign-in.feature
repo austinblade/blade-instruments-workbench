@@ -58,6 +58,12 @@ Feature: Sign in to model providers
       And I paste the code "abc#123"
       Then Accounts lists "Anthropic" as signed in
 
+    @desktop
+    Scenario: In Desktop, signing in through the browser opens my own browser
+      Given Desktop is open
+      When I sign in to "OpenAI" through the browser
+      Then my browser opens OpenAI's sign-in page
+
     @web
     Scenario: Signing in with a device code shows the code to enter
       Given no model provider is signed in

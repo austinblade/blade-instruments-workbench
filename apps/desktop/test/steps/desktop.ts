@@ -45,6 +45,12 @@ export const desktopSteps: Steps = (step) => {
     w.sessionIn = path
   })
 
+  step("Desktop is open", async () => {
+    const w = world()
+    await w.openDesktop()
+    await w.workbench.shown()
+  })
+
   step("the Agent will reply {string} when I let it", async (text: string) => {
     await world().agent.willReply([text], "before")
   })
@@ -53,6 +59,10 @@ export const desktopSteps: Steps = (step) => {
 
   step("I open Desktop", async () => {
     await world().openDesktop()
+  })
+
+  step("I sign in to {string} through the browser", async (name: string) => {
+    await world().workbench.signInThroughBrowser(name)
   })
 
   step("I prompt {string}", async (text: string) => {
@@ -70,6 +80,13 @@ export const desktopSteps: Steps = (step) => {
   })
 
   // ---- Then ----------------------------------------------------------------
+
+  step("my browser opens OpenAI's sign-in page", async () => {
+    // The Fake Runtime's page for OpenAI, opened in the browser alone.
+    await poll(() => world().openedExternally()).toEqual([
+      "https://sign-in.example.com/openai",
+    ])
+  })
 
   step("a Host is running", async () => {
     const w = world()

@@ -63,10 +63,29 @@ export class World {
       args: [APP, `--user-data-dir=${this.userData}`],
       env: this.env,
     })
+    // The person's own browser: Desktop hands it pages through shell.
+    await this.desktop.evaluate(({ shell }) => {
+      const opened: string[] = []
+      Object.assign(globalThis, { openedExternally: opened })
+      shell.openExternal = async (url: string) => {
+        opened.push(url)
+      }
+    })
     const page = await this.desktop.firstWindow()
     this.workbenchDriver = new WorkbenchDriver(page)
     const running = await this.runningHost()
     if (running) this.hosts.add(running.pid)
+  }
+
+  /** The pages Desktop has opened in the person's own browser. */
+  async openedExternally() {
+    return (
+      (await this.desktop?.evaluate(
+        () =>
+          (globalThis as unknown as { openedExternally: string[] })
+            .openedExternally
+      )) ?? []
+    )
   }
 
   /** Quit Desktop as a person does, and wait until it has gone. */
