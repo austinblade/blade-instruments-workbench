@@ -10,10 +10,10 @@ One conversation with an Agent in a Project. The Agent Runtime stores it,
 and the workbench knows it by an opaque id.
 _Avoid_: chat, thread, conversation (in names)
 
-**Current Session**:
-A Session whose Agent is running on the Host right now, whether it is
-working or waiting. The Rail lists them above all Sessions.
-_Avoid_: open session, active session, live session
+**Pinned Session**:
+A Session the person has pinned. It stays pinned until they unpin it,
+whatever its Status, and the Rail lists it above all Sessions.
+_Avoid_: current session, favourite, starred
 
 **Agent**:
 The model-driven worker in a Session, as a person meets it.
