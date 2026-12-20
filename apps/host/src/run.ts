@@ -30,14 +30,22 @@ function versionFrom(env: Record<string, string | undefined>) {
     .version
 }
 
-export async function runHost(runtime: AgentRuntime) {
+export async function runHost(
+  makeRuntime: (
+    stateDir: string
+  ) =>
+    | (AgentRuntime & { close?(): Promise<unknown> })
+    | Promise<AgentRuntime & { close?(): Promise<unknown> }>
+) {
   const env = process.env
   const stateDir = stateDirFrom(env)
   const version = versionFrom(env)
+  const runtime = await makeRuntime(stateDir)
   const host = await startHost({
     stateDir,
     home: homedir(),
     runtime,
+    closeRuntime: async () => runtime.close?.(),
     webDir:
       env.WORKBENCH_WEB_DIR ??
       fileURLToPath(new URL("../../web/dist/client", import.meta.url)),
@@ -49,12 +57,17 @@ export async function runHost(runtime: AgentRuntime) {
     JSON.stringify({ listening: host.origin, workbench: host.workbenchUrl })
   )
 
-  const exit = () => {
+  const exit = (code: number) => {
     clearHostRecord(stateDir, process.pid)
-    process.exit(0)
+    process.exit(code)
   }
-  void host.stopped.then(exit)
+  const stopped = () => exit(0)
+  const failed = (error: unknown) => {
+    console.error("Failed to close the Host:", error)
+    exit(1)
+  }
+  void host.stopped.then(stopped, failed)
   for (const signal of ["SIGINT", "SIGTERM"] as const)
-    process.once(signal, () => void host.close().then(exit))
+    process.once(signal, () => void host.close().then(stopped, failed))
   return { host, stateDir }
 }

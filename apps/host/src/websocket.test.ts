@@ -86,13 +86,17 @@ test("a Host header that isn't this Host is refused", async () => {
   expect(await upgrade("evil.example")).toBe("403")
 })
 
-test("the Stop command answers, then stops the Host", async () => {
+test("the Stop command answers, then stops the Host and its Runtime", async () => {
+  let closes = 0
   const other = await startHost({
     stateDir: join(root, "state"),
     home: root,
     runtime: new FakeRuntime(),
     webDir: join(root, "web"),
     version: "test",
+    closeRuntime: async () => {
+      closes++
+    },
   })
   const socket = new WebSocket(other.apiUrl)
   const answer = new Promise<unknown>((done) => {
@@ -105,5 +109,7 @@ test("the Stop command answers, then stops the Host", async () => {
     socket.send(JSON.stringify({ id: 1, command: { type: "stop_host" } }))
   expect(await answer).toEqual({ type: "reply", id: 1, result: {} })
   await other.stopped
+  await other.close()
+  expect(closes).toBe(1)
   await expect(fetch(`${other.origin}/health`)).rejects.toThrow()
 })

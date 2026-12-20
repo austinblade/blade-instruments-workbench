@@ -18,6 +18,8 @@ export type StartOptions = {
   home: string
   /** The Agent Runtime's Adapter, chosen by whoever starts the Host. */
   runtime: AgentRuntime
+  /** Release the Runtime's children after disconnecting all Clients. */
+  closeRuntime?: () => Promise<unknown>
   /** The built Workbench. */
   webDir: string
   /** On 127.0.0.1; 0 takes a free one. */
@@ -69,14 +71,18 @@ export async function startHost(options: StartOptions): Promise<StartedHost> {
   const origin = `http://127.0.0.1:${port}`
   // Every Client is let go at once: an open socket would hold the server,
   // and its Client would never learn the Host is gone.
+  let closing: Promise<void> | undefined
   const close = () =>
-    new Promise<void>((closed) => {
-      for (const client of sockets.clients) client.terminate()
-      server.closeAllConnections()
-      server.close(() => closed())
-    })
-  const stopped = new Promise<void>((done) => {
-    stop = () => void close().then(done)
+    (closing ??= (async () => {
+      await new Promise<void>((closed) => {
+        for (const client of sockets.clients) client.terminate()
+        server.closeAllConnections()
+        server.close(() => closed())
+      })
+      await options.closeRuntime?.()
+    })())
+  const stopped = new Promise<void>((done, failed) => {
+    stop = () => void close().then(done, failed)
   })
   return {
     origin,
