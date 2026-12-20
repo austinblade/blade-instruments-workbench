@@ -9,7 +9,8 @@
     "smoke": "node scripts/smoke.ts"
   },
   "dependencies": {
-    "@workbench/desktop-bridge": "workspace:*"
+    "@workbench/desktop-bridge": "workspace:*",
+    "@workbench/host-client": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "24.19.5",

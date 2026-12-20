@@ -1,35 +1,64 @@
-// Desktop's main process (adr/0002): start a Host, hold the window to its
-// origin, and load the Workbench from it. It never runs a Session.
+// Desktop's main process (adr/0001, 0002): adopt the local Host or start
+// one, hold the window to its origin, and load the Workbench from it. It
+// never runs a Session, and never stops the Host: quitting leaves it running
+// for next time.
+//
+// For tests only (the `@desktop` Seam, apps/desktop/test/):
+//   WORKBENCH_HOST_ENTRY    run this file as the Host instead of main.ts
+//   WORKBENCH_HIDE_WINDOWS  "1": open windows hidden, with no Dock icon
 import { app, BrowserWindow } from "electron"
 import { fileURLToPath } from "node:url"
 
-import { startHost, type StartedHost } from "./host.ts"
+import { openLocalHost } from "./host.ts"
 import { lockTo } from "./lockdown.ts"
+import { stateDirFrom } from "./state-dir.ts"
 
 const PRELOAD = fileURLToPath(new URL("./preload.cjs", import.meta.url))
+const HOST_ENTRY =
+  process.env.WORKBENCH_HOST_ENTRY ??
+  fileURLToPath(new URL("../../host/src/main.ts", import.meta.url))
+const HIDDEN = process.env.WORKBENCH_HIDE_WINDOWS === "1"
 
-let host: StartedHost | undefined
+let window: BrowserWindow | undefined
+
+// One Desktop at a time, so two never start a Host each on one State Dir.
+if (!app.requestSingleInstanceLock()) app.exit(0)
+app.on("second-instance", () => {
+  if (window?.isMinimized()) window.restore()
+  window?.focus()
+})
 
 app.whenReady().then(async () => {
-  host = await startHost()
+  if (HIDDEN) app.dock?.hide()
+  const host = await openLocalHost({
+    stateDir: stateDirFrom(),
+    version: app.getVersion(),
+    execPath: process.execPath,
+    entry: HOST_ENTRY,
+  })
+  console.log(
+    `${host.adopted ? "Adopted" : "Started"} the Host at ${host.origin} (pid ${host.pid})`
+  )
   lockTo(host.origin)
-  const window = new BrowserWindow({
+  window = new BrowserWindow({
     width: 1280,
     height: 800,
     title: "Workbench",
+    show: !HIDDEN,
     webPreferences: {
       preload: PRELOAD,
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,
       webSecurity: true,
+      // A hidden window is still worked in by tests: don't throttle it.
+      backgroundThrottling: !HIDDEN,
     },
   })
   await window.loadURL(host.workbench)
 }, fail)
 
 app.on("window-all-closed", () => app.quit())
-app.on("quit", () => host?.process.kill())
 
 function fail(error: unknown) {
   console.error("Desktop could not start:", error)
