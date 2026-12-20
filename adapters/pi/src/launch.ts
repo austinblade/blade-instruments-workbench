@@ -1,0 +1,147 @@
+import { mkdirSync, writeFileSync } from "node:fs"
+import { homedir } from "node:os"
+import { isAbsolute, join, relative, resolve, sep } from "node:path"
+import { fileURLToPath } from "node:url"
+
+/*
+ * How a pi child starts (adr/0004): the pinned package's `./rpc-entry`,
+ * under the Host's own Node, with a private agent dir in the State Dir, an
+ * environment built from an allowlist, and only adapter-supplied resources
+ * enabled (pi still looks for some resources on disk, per ADR 0004).
+ */
+
+/** The Host's environment variables a pi child keeps; nothing else passes. */
+export const PASSED_ENV = [
+  // The agent's shell needs the person's tools, git, ssh and gh setup.
+  "PATH",
+  "HOME",
+  "USERPROFILE",
+  "USER",
+  "LOGNAME",
+  "SHELL",
+  "SSH_AUTH_SOCK",
+  "TMPDIR",
+  "TZ",
+  "LANG",
+  "LC_ALL",
+  "LC_CTYPE",
+  "TERM",
+  // A Host running on Electron's binary is Node only with this set, and
+  // its children run on the same binary (adr/0002).
+  "ELECTRON_RUN_AS_NODE",
+] as const
+
+/**
+ * pi's flags. Its discovery is off (skills, extensions, prompt templates,
+ * themes, MCP, a Project's own .pi/), and so is its startup network.
+ */
+export const PI_FLAGS = [
+  "--no-skills",
+  "--no-extensions",
+  "--no-prompt-templates",
+  "--no-themes",
+  "--no-mcp",
+  "--no-approve",
+  "--offline",
+] as const
+
+/** The provider the adapter names a local model server by. */
+export const LOCAL_PROVIDER = "workbench-local"
+
+/** A model server on this machine that speaks OpenAI's chat completions. */
+export type LocalModel = {
+  /** Its API's base URL, such as `http://127.0.0.1:8080/v1`. */
+  baseUrl: string
+  /** The model's id on that server. */
+  model: string
+}
+
+export type PiPaths = {
+  /** pi's private agent dir: its settings, auth, models and packages. */
+  agentDir: string
+  /** Where pi keeps its Sessions. */
+  sessionDir: string
+}
+
+/** The adapter's folders inside the State Dir folder it is given. */
+export function piPaths(stateDir: string): PiPaths {
+  const global = join(homedir(), ".pi")
+  const rel = relative(global, resolve(stateDir))
+  if (!rel || (rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel)))
+    throw new Error("The adapter's State Dir must be outside ~/.pi (adr/0004).")
+  return {
+    agentDir: resolve(stateDir, "agent"),
+    sessionDir: resolve(stateDir, "sessions"),
+  }
+}
+
+/** Make the folders, private to this user, and write the models file. */
+export function prepare(paths: PiPaths, localModel?: LocalModel) {
+  mkdirSync(paths.agentDir, { recursive: true, mode: 0o700 })
+  mkdirSync(paths.sessionDir, { recursive: true, mode: 0o700 })
+  if (localModel)
+    writeFileSync(
+      join(paths.agentDir, "models.json"),
+      JSON.stringify(modelsFile(localModel), null, 2),
+      { mode: 0o600 }
+    )
+}
+
+/** pi's models.json, naming one local OpenAI-compatible model. */
+export function modelsFile({ baseUrl, model }: LocalModel) {
+  return {
+    providers: {
+      [LOCAL_PROVIDER]: {
+        name: "Local model",
+        baseUrl,
+        api: "openai-completions",
+        apiKey: "local",
+        models: [
+          {
+            id: model,
+            name: model,
+            reasoning: false,
+            input: ["text"],
+            cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+          },
+        ],
+      },
+    },
+  }
+}
+
+/** The child's whole environment: the allowlist, then pi's own. */
+export function environment(
+  from: Record<string, string | undefined>,
+  paths: PiPaths
+): Record<string, string> {
+  const env: Record<string, string> = {}
+  for (const name of PASSED_ENV) {
+    const value = from[name]
+    if (value !== undefined) env[name] = value
+  }
+  return {
+    ...env,
+    PI_CODING_AGENT_DIR: paths.agentDir,
+    PI_CODING_AGENT_SESSION_DIR: paths.sessionDir,
+    PI_OFFLINE: "1",
+  }
+}
+
+/** The arguments after Node's own: the entry, then pi's flags. */
+export function piArgs(entry: string, localModel?: LocalModel) {
+  return [
+    entry,
+    ...PI_FLAGS,
+    "-e",
+    fileURLToPath(new URL("./model-refresh.ts", import.meta.url)),
+    ...(localModel ? ["--model", `${LOCAL_PROVIDER}/${localModel.model}`] : []),
+  ]
+}
+
+/** The pinned pi's RPC entry, resolved through its package's exports. */
+export function rpcEntry() {
+  return fileURLToPath(
+    import.meta.resolve("@earendil-works/pi-coding-agent/rpc-entry")
+  )
+}

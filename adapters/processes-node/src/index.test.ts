@@ -1,7 +1,78 @@
-import { expect, test } from "vitest"
+import { mkdtempSync, realpathSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 
-import { placeholder } from "./index.ts"
+import { afterAll, expect, test, vi } from "vitest"
 
-test("the package is wired to its entry point", () => {
-  expect(placeholder).toBe("@workbench/processes-node")
+import { createProcessRunner } from "./index.ts"
+
+const runner = createProcessRunner()
+const folder = realpathSync(mkdtempSync(join(tmpdir(), "processes-node-")))
+afterAll(() => rmSync(folder, { recursive: true, force: true }))
+
+const node = (script: string, env: Record<string, string> = {}) =>
+  runner.start({
+    project: folder,
+    purpose: "run",
+    command: process.execPath,
+    args: ["-e", script],
+    cwd: folder,
+    env,
+  })
+
+const collect = (on: (l: (c: Uint8Array) => void) => unknown) => {
+  const chunks: Uint8Array[] = []
+  on((chunk) => chunks.push(chunk))
+  return () => Buffer.concat(chunks).toString("utf8")
+}
+
+test("a child gets only the environment it is given, in its folder", async () => {
+  vi.stubEnv("WORKBENCH_TEST_LEAK", "leaked")
+  const child = node(
+    "console.log(JSON.stringify({ cwd: process.cwd(), env: process.env }))",
+    { ONLY: "this" }
+  )
+  const out = collect(child.onStdout)
+  expect(await child.exited).toEqual({ code: 0, signal: null })
+  const { cwd, env } = JSON.parse(out()) as {
+    cwd: string
+    env: Record<string, string>
+  }
+  expect(cwd).toBe(folder)
+  expect(env.ONLY).toBe("this")
+  expect(env.WORKBENCH_TEST_LEAK).toBeUndefined()
+  vi.unstubAllEnvs()
+})
+
+test("it talks over stdin and stdout, and stops when its stdin closes", async () => {
+  const child = node(
+    "process.stdin.on('data', (c) => process.stdout.write('heard ' + c)); process.stdin.on('end', () => process.exit(7))"
+  )
+  const out = collect(child.onStdout)
+  child.write("hello\n")
+  await expect.poll(out).toBe("heard hello\n")
+  expect(await child.stop()).toEqual({ code: 7, signal: null })
+})
+
+test("a child that ignores its stdin closing is ended after its grace", async () => {
+  const child = node("setInterval(() => {}, 1000)")
+  expect(await child.stop({ graceMs: 50 })).toEqual({
+    code: null,
+    signal: "SIGTERM",
+  })
+})
+
+test("a command that can't start says why, and has exited", async () => {
+  const child = runner.start({
+    project: folder,
+    purpose: "run",
+    command: join(folder, "no-such-command"),
+    args: [],
+    cwd: folder,
+    env: {},
+  })
+  const err = collect(child.onStderr)
+  expect(await child.exited).toEqual({ code: null, signal: null })
+  expect(err()).toContain("ENOENT")
+  await child.stop({ graceMs: 10 })
 })
