@@ -1,0 +1,8 @@
+#!/bin/sh
+# Refuses a commit that fails the quick checks: types, lint (the
+# architecture's boundaries and Blade Instruments UI's standards), formatting,
+# dependency-cruiser's rules and the catalogue's tags. The Scenarios run in
+# CI, and `pnpm verify` runs everything locally.
+# Installed by `pnpm install` (the `prepare` script sets core.hooksPath).
+set -e
+pnpm --silent checks

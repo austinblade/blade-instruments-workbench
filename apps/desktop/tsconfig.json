@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "${configDir}",
+    "types": ["node"],
+    "allowJs": true,
+    "checkJs": true
+  },
+  "include": ["${configDir}/src", "${configDir}/scripts"],
+  "references": [{ "path": "../../packages/desktop-bridge" }]
+}

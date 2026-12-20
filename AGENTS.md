@@ -12,8 +12,22 @@ Domain code lives in `contexts/`, shared contracts in `packages/`, the
 outside world in `adapters/`, and optional capability in `extensions/`.
 `docs/architecture.md` is the map.
 
-**Where things stand: planning.** Work on the plan with the owner. Don't
-scaffold or build until the owner says so.
+**Where things stand: the skeleton.** The workspace, empty packages of each
+kind, placeholder apps and every check exist (docs/plan.md, Phase 1).
+Capabilities are built one Feature at a time, with the owner, in the order
+under "Building a capability".
+
+## Commands
+
+- `pnpm checks`: types, lint, formatting, dependency-cruiser and the
+  catalogue's tags. The commit hook runs it.
+- `pnpm test`: every Vitest project (unit, `@host`, `@web`), ending on the
+  Scenario count. `pnpm verify` is both, as CI runs it.
+- `pnpm build` builds the Workbench; `pnpm host` serves it;
+  `pnpm desktop` opens it in Electron. `pnpm dev` is Vite's dev server.
+- First run: `pnpm install`, then `pnpm exec playwright install chromium`.
+- `scripts/checks.test.ts` proves each lint and dependency rule against
+  `scripts/checks/fixtures/`. A new rule gets a bad fixture there.
 
 ## Domain-driven
 

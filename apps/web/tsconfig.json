@@ -1,0 +1,21 @@
+{
+  // The Workbench is bundled by Vite for the browser, so it resolves like a
+  // bundler and has the DOM, not Node.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "${configDir}",
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "types": ["vite/client"],
+    // Blade Instruments UI's components are written without it, and they are
+    // never edited here (adr/0007).
+    "noUncheckedIndexedAccess": false,
+    "paths": { "@/*": ["./src/*"] },
+    // A leaf: nothing references it, so it only checks.
+    "emitDeclarationOnly": false,
+    "noEmit": true
+  },
+  "include": ["${configDir}/src", "${configDir}/test"]
+}

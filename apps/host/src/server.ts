@@ -1,0 +1,36 @@
+import { createServer, type IncomingMessage } from "node:http"
+import type { AddressInfo } from "node:net"
+import { resolve } from "node:path"
+
+import { serveWorkbench } from "./static.ts"
+
+export type HostOptions = {
+  /** The built Workbench: apps/web's dist/client. */
+  webDir: string
+}
+
+/**
+ * The Host's HTTP server: `/health`, and the built Workbench with a history
+ * fallback. Phase 1 has no Host API yet.
+ */
+export function createHostServer({ webDir }: HostOptions) {
+  const root = resolve(webDir)
+  const server = createServer((req, res) => {
+    const { port } = server.address() as AddressInfo
+    // Loopback only: a Host header that isn't ours is DNS rebinding.
+    if (!fromLoopback(req, port)) return void res.writeHead(421).end()
+    const { pathname } = new URL(req.url ?? "/", `http://127.0.0.1:${port}`)
+    if (req.method !== "GET" && req.method !== "HEAD")
+      return void res.writeHead(405).end()
+    if (pathname === "/health") {
+      res.writeHead(200, { "content-type": "application/json" })
+      return void res.end(JSON.stringify({ ok: true }))
+    }
+    serveWorkbench(root, pathname, res)
+  })
+  return server
+}
+
+const fromLoopback = (req: IncomingMessage, port: number) =>
+  req.headers.host === `127.0.0.1:${port}` ||
+  req.headers.host === `localhost:${port}`
