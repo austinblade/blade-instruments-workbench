@@ -20,7 +20,9 @@ its examples. The Rule is the requirement.
 _Avoid_: acceptance criterion
 
 **Seam**:
-Where a Scenario is proven, named by its one tag: `@host` or `@web`.
+Where a Scenario is proven, named by its one tag: `@host`, `@web` or
+`@desktop`. `@desktop` is for what Desktop does with Hosts and windows:
+real Electron over a real Host, as its own process, on the Fake Runtime.
 _Avoid_: layer, level, e2e
 
 **Pending**:

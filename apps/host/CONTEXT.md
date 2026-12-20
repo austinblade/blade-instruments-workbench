@@ -47,6 +47,22 @@ How a Client earns a Host's trust: a token the Host issues and the Client
 presents on every connection.
 _Avoid_: login, auth
 
+**Version**:
+Which build of the workbench a Host runs, as its health check reports it.
+Whoever starts a Host says it; Desktop says its own.
+_Avoid_: protocol version, build id
+
+**Host Record**:
+`host.json` in the State Dir: the running Host's pid, address and Version,
+written once it listens and taken away when it stops. How Desktop finds a
+Host to adopt.
+_Avoid_: lock file, pid file, daemon.json
+
+**Stop command**:
+The Host API command that stops a Host. A Host stops only by it, a signal,
+or (later) its idle policy; never because a window closed or Desktop quit.
+_Avoid_: shutdown, kill
+
 **State Dir**:
 Where a Host keeps everything that is the workbench's: Project Settings,
 Extension documents, the private agent directory, the Host record. It is
