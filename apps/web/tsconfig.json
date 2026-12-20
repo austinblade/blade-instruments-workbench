@@ -17,5 +17,9 @@
     "emitDeclarationOnly": false,
     "noEmit": true
   },
-  "include": ["${configDir}/src", "${configDir}/test"]
+  "include": ["${configDir}/src", "${configDir}/test"],
+  "references": [
+    { "path": "../../packages/host-api" },
+    { "path": "../../packages/host-client" }
+  ]
 }

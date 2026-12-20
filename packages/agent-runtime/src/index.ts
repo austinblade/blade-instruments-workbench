@@ -1,4 +1,10 @@
-// The Agent Runtime port, its Contract Suite and the Fake Runtime (adr/0003).
-// Phase 1 placeholder: the real interface arrives with the first Feature
-// that needs it (docs/plan.md).
-export const placeholder = "@workbench/agent-runtime"
+// The Agent Runtime port (adr/0003). Its Fake Runtime is
+// "@workbench/agent-runtime/fake", and its Contract Suite, which every
+// Adapter runs, is "@workbench/agent-runtime/contract".
+export type {
+  AgentEvent,
+  AgentRuntime,
+  Capabilities,
+  RuntimeSession,
+  Unsubscribe,
+} from "./port.ts"
