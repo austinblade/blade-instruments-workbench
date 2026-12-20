@@ -11,6 +11,7 @@
     { "path": "adapters/processes-node" },
     { "path": "apps/host" },
     { "path": "apps/web" },
+    { "path": "apps/desktop" },
     { "path": "scripts" }
   ]
 }

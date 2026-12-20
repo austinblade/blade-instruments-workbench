@@ -1,0 +1,19 @@
+{
+  "name": "@workbench/desktop",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/main.ts",
+  "scripts": {
+    "start": "electron .",
+    "smoke": "node scripts/smoke.ts"
+  },
+  "dependencies": {
+    "@workbench/desktop-bridge": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "electron": "45.8.2",
+    "playwright": "1.66.1"
+  }
+}

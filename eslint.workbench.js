@@ -284,6 +284,12 @@ export function workbench({ root }) {
         ],
       },
     },
+    {
+      // CommonJS, where something requires it (Electron's sandboxed preload).
+      files: ["**/*.cjs"],
+      languageOptions: { sourceType: "commonjs" },
+      rules: { "@typescript-eslint/no-require-imports": "off" },
+    },
   ]
 }
 
