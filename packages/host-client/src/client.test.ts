@@ -12,11 +12,14 @@ import { inMemoryTransport } from "./transport.ts"
 
 /**
  * A Host that knows one Session with a few Events, enough to see the
- * client catch up. It replays from any Position on its own Epoch.
+ * client catch up. It replays from any Position on its own Epoch. As the
+ * real Host does, a connection either follows the Session or doesn't:
+ * attaching twice is following once, and one detach ends it.
  */
 function tinyHost(epoch = "e1") {
   const events: LoggedEvent[] = []
   const sends = new Set<(m: HostMessage) => void>()
+  const following = new Set<(m: HostMessage) => void>()
   const host = {
     epoch,
     attaches: [] as ClientMessage["command"][],
@@ -28,7 +31,7 @@ function tinyHost(epoch = "e1") {
         event: { type: "message_text", messageId: "m", text },
       }
       events.push(event)
-      for (const send of sends) send({ type: "event", event })
+      for (const send of following) send({ type: "event", event })
     },
     endpoint: {
       connect(send) {
@@ -39,6 +42,8 @@ function tinyHost(epoch = "e1") {
             host.attaches.push(command)
             if (command.type === "list_sessions")
               return send({ type: "reply", id, result: { sessions: [] } })
+            if (command.type === "detach") following.delete(send)
+            if (command.type === "attach") following.add(send)
             if (command.type !== "attach")
               return send({ type: "reply", id, result: {} })
             const from = command.from
@@ -55,7 +60,10 @@ function tinyHost(epoch = "e1") {
                   }
             send({ type: "reply", id, result })
           },
-          close: () => void sends.delete(send),
+          close: () => {
+            sends.delete(send)
+            following.delete(send)
+          },
         }
       },
     } satisfies HostEndpoint,
@@ -112,6 +120,18 @@ test("a detached Session reattaches from the last Sequence it saw", async () => 
     from: { epoch: "e1", sequence: 1 },
   })
   expect(text(attachment)).toContain("one two")
+})
+
+test("a Session two parts of a window follow stays followed until both let go", async () => {
+  const host = tinyHost()
+  const client = new HostClient(inMemoryTransport(host.endpoint))
+  const first = await client.attach("s1")
+  const second = await client.attach("s1")
+  await first.detach()
+  host.add("live")
+  await expect.poll(() => text(second)).toContain("live")
+  await second.detach()
+  expect(host.attaches.filter((c) => c.type === "detach")).toHaveLength(1)
 })
 
 test("a closed Client stops reconnecting", async () => {

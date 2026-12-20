@@ -7,6 +7,7 @@ import {
   type ModelProvider,
   type ResultOf,
   type SessionSummary,
+  type Waiting,
   type SignIn,
   type SignInUsing,
 } from "@workbench/host-api"
@@ -51,7 +52,8 @@ export class HostClient {
   private markReady!: () => void
   private nextId = 0
   private readonly pending = new Map<number, Pending>()
-  private readonly attached = new Map<string, Attachment>()
+  /** Every Attachment following each Session; the Host sees one follow. */
+  private readonly attached = new Map<string, Set<Attachment>>()
   private readonly listeners = new Set<Listener>()
   private readonly transport: Transport
   private readonly retry: number[]
@@ -95,8 +97,22 @@ export class HostClient {
     return sessionId
   }
 
-  async prompt(sessionId: string, text: string) {
-    await this.request({ type: "prompt", sessionId, text })
+  /**
+   * Ask a Session's Agent something. While it works, the Prompt steers, or
+   * waits for the Run to settle if `waiting` is "queue".
+   */
+  async prompt(sessionId: string, text: string, waiting?: Waiting) {
+    await this.request({ type: "prompt", sessionId, text, waiting })
+  }
+
+  /** Remove a Waiting Prompt before it is delivered. */
+  async removePrompt(sessionId: string, promptId: string) {
+    await this.request({ type: "remove_prompt", sessionId, promptId })
+  }
+
+  /** Stop a Session's Run. Its Waiting Prompts come back, in order. */
+  async stopRun(sessionId: string) {
+    return (await this.request({ type: "stop_run", sessionId })).returned
   }
 
   async listSessions() {
@@ -157,7 +173,9 @@ export class HostClient {
     if (this.status === "closed") return
     if (this.status === "open")
       await Promise.allSettled(
-        [...this.attached.values()].map((attachment) => attachment.detach())
+        [...this.attached.values()]
+          .flatMap((set) => [...set])
+          .map((attachment) => attachment.detach())
       )
     this.status = "closed"
     this.link?.close()
@@ -170,13 +188,20 @@ export class HostClient {
 
   /** @internal */
   follow(attachment: Attachment) {
-    this.attached.set(attachment.sessionId, attachment)
+    const following = this.attached.get(attachment.sessionId) ?? new Set()
+    this.attached.set(attachment.sessionId, following.add(attachment))
   }
 
-  /** @internal */
+  /**
+   * @internal Whether `attachment` was the last to follow its Session, so
+   * the Host should hear it is no longer followed.
+   */
   unfollow(attachment: Attachment) {
-    if (this.attached.get(attachment.sessionId) === attachment)
-      this.attached.delete(attachment.sessionId)
+    const following = this.attached.get(attachment.sessionId)
+    if (!following?.delete(attachment)) return false
+    if (following.size > 0) return false
+    this.attached.delete(attachment.sessionId)
+    return true
   }
 
   // ---- The link -----------------------------------------------------------
@@ -236,9 +261,10 @@ export class HostClient {
         this.keepSignIn(message.signIn)
         return this.notify()
       case "event":
-        return this.attached
-          .get(message.event.sessionId)
-          ?.receive(message.event)
+        for (const attachment of this.attached.get(message.event.sessionId) ??
+          [])
+          attachment.receive(message.event)
+        return
       case "reply":
         return this.settle(message.id, (p) => {
           const parsed = Results[p.type].safeParse(message.result)
@@ -263,8 +289,8 @@ export class HostClient {
     this.notify()
     // Everything followed before the link was lost catches up again. If the
     // link is lost meanwhile, the next hello tries again.
-    for (const attachment of this.attached.values())
-      attachment.reattach().catch(() => {})
+    for (const following of this.attached.values())
+      for (const attachment of following) attachment.reattach().catch(() => {})
   }
 
   private keepSignIn(signIn: SignIn) {

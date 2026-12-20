@@ -19,7 +19,8 @@ export type Attaching = {
   }): Promise<CatchUp>
   request(command: { type: "detach"; sessionId: string }): Promise<object>
   follow(attachment: Attachment): void
-  unfollow(attachment: Attachment): void
+  /** Whether it was the last Attachment following its Session. */
+  unfollow(attachment: Attachment): boolean
 }
 
 /**
@@ -80,11 +81,15 @@ export class Attachment {
     for (const event of early) this.receive(event)
   }
 
-  /** Stop following. The Session keeps running on the Host. */
+  /**
+   * Stop following. The Session keeps running on the Host, and the Host
+   * keeps sending its Events while another Attachment follows it.
+   */
   async detach() {
+    if (!this.following) return
     this.following = false
-    this.client.unfollow(this)
-    if (this.client.status === "open")
+    const last = this.client.unfollow(this)
+    if (last && this.client.status === "open")
       await this.client.request({ type: "detach", sessionId: this.sessionId })
   }
 
