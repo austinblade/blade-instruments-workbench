@@ -8,7 +8,7 @@ import { hostApi } from "./host-api.ts"
 import { projectResolver } from "./projects.ts"
 import { createHostServer } from "./server.ts"
 import { pairingToken } from "./state-dir.ts"
-import { HOST_API_PATH } from "./websocket.ts"
+import { HOST_API_PATH, serveHostApi } from "./websocket.ts"
 
 export type StartOptions = {
   /** The State Dir: see state-dir.ts. */
@@ -48,10 +48,8 @@ export async function startHost(options: StartOptions): Promise<StartedHost> {
     resolveProject: projectResolver(options.home),
   })
   const token = pairingToken(options.stateDir)
-  const server = createHostServer({
-    webDir: options.webDir,
-    api: { endpoint, token },
-  })
+  const server = createHostServer({ webDir: options.webDir })
+  const sockets = serveHostApi(server, endpoint, token)
   await new Promise<void>((listening) =>
     server.listen(options.port ?? 0, "127.0.0.1", listening)
   )
@@ -63,8 +61,11 @@ export async function startHost(options: StartOptions): Promise<StartedHost> {
     token,
     apiUrl: `ws://127.0.0.1:${port}${HOST_API_PATH}?token=${token}`,
     workbenchUrl: `${origin}/#token=${token}`,
+    // Every Client is let go at once: an open socket would hold the
+    // server, and its Client would never learn the Host is gone.
     close: () =>
       new Promise<void>((closed) => {
+        for (const client of sockets.clients) client.terminate()
         server.closeAllConnections()
         server.close(() => closed())
       }),
