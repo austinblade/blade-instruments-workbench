@@ -3,6 +3,7 @@
   // bundler and has the DOM, not Node.
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
+    "rootDir": "${configDir}",
     "lib": ["ES2024", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "moduleResolution": "Bundler",
@@ -15,5 +16,6 @@
     // A leaf: nothing references it, so it only checks.
     "emitDeclarationOnly": false,
     "noEmit": true
-  }
+  },
+  "include": ["${configDir}/src", "${configDir}/test"]
 }

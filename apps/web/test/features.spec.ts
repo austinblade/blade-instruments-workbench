@@ -1,0 +1,17 @@
+import { test } from "vitest"
+
+import { runFeature } from "./features"
+
+/*
+ * Every Feature in features/, found rather than listed, so a new one runs
+ * without a line here. Each Feature's `@web` Scenarios run with every
+ * area's steps; add an area's set to the list when it arrives.
+ */
+const features = Object.keys(import.meta.glob("/features/**/*.feature")).sort()
+
+let any = false
+for (const path of features) if (await runFeature(path, [])) any = true
+
+// Vitest fails a file with no tests, but a catalogue with no `@web`
+// Scenario yet is not a failure.
+if (!any) test.skip("no @web Scenario in the catalogue yet", () => {})
