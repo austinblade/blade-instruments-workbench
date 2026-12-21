@@ -21,6 +21,9 @@ const HOST_ENTRY =
   process.env.WORKBENCH_HOST_ENTRY ??
   fileURLToPath(new URL("../../host/src/main.ts", import.meta.url))
 const HIDDEN = process.env.WORKBENCH_HIDE_WINDOWS === "1"
+// Centered vertically in the Workbench's 40px top bar on macOS.
+const TRAFFIC_LIGHTS = { x: 14, y: 14 }
+const CUSTOM_TITLE_BAR = process.platform === "darwin"
 
 let window: BrowserWindow | undefined
 
@@ -48,8 +51,13 @@ app.whenReady().then(async () => {
   window = new BrowserWindow({
     width: 1280,
     height: 800,
+    minWidth: 720,
+    minHeight: 480,
     title: "Workbench",
     show: !HIDDEN,
+    ...(CUSTOM_TITLE_BAR
+      ? { titleBarStyle: "hidden", trafficLightPosition: TRAFFIC_LIGHTS }
+      : {}),
     webPreferences: {
       preload: PRELOAD,
       contextIsolation: true,

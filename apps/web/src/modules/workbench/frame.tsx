@@ -135,23 +135,27 @@ function DocumentBar() {
   const showCanvas = !hidden.right && !open.right
   if (!showRail && !showCanvas) return null
   return (
-    <div className="flex h-10 shrink-0 items-center px-2">
+    <div className="app-drag flex h-10 shrink-0 items-center gap-1 px-2">
       {showRail && (
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Show the Rail"
-          onClick={() => toggle("left")}
-        >
-          <PanelLeftIcon />
-        </Button>
+        <>
+          <span aria-hidden className="w-16 shrink-0" />
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Show the Rail"
+            className="app-no-drag"
+            onClick={() => toggle("left")}
+          >
+            <PanelLeftIcon />
+          </Button>
+        </>
       )}
       {showCanvas && (
         <Button
           variant="ghost"
           size="icon-sm"
           aria-label="Show the Canvas"
-          className="ml-auto"
+          className="app-no-drag ml-auto"
           onClick={() => toggle("right")}
         >
           <PanelRightIcon />

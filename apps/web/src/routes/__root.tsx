@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-router"
 import type { ReactNode } from "react"
 
+import { THEME_BOOT_SCRIPT } from "@/modules/settings"
 import styles from "@/styles/app.css?url"
 
 // The root renders *into* the prerendered shell (adr/0002), so it must not
@@ -36,9 +37,10 @@ export const Route = createRootRoute({
 
 function Shell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
       </head>
       <body>
         {children}

@@ -5,3 +5,4 @@ export {
   useOpenSettings,
   useSettings,
 } from "./settings"
+export { THEME_BOOT_SCRIPT } from "./theme"

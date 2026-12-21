@@ -21,12 +21,13 @@ export function RailChrome() {
   const search = useSearchPalette()
   const { canBack, canForward, back, forward } = useHistoryNavigation()
   return (
-    <div className="flex h-10 shrink-0 items-center gap-1 px-2">
+    <div className="app-drag flex h-10 shrink-0 items-center gap-1 px-2">
       <span aria-hidden className="w-16 shrink-0" />
       <Button
         variant="ghost"
         size="icon-sm"
         aria-label="Hide the Rail"
+        className="app-no-drag"
         onClick={() => toggle("left")}
       >
         <PanelLeftIcon />
@@ -36,6 +37,7 @@ export function RailChrome() {
         variant="ghost"
         size="icon-sm"
         aria-label="Search"
+        className="app-no-drag"
         onClick={search.open}
       >
         <SearchIcon />
@@ -44,6 +46,7 @@ export function RailChrome() {
         variant="ghost"
         size="icon-sm"
         aria-label="Back"
+        className="app-no-drag"
         disabled={!canBack}
         onClick={back}
       >
@@ -53,6 +56,7 @@ export function RailChrome() {
         variant="ghost"
         size="icon-sm"
         aria-label="Forward"
+        className="app-no-drag"
         disabled={!canForward}
         onClick={forward}
       >

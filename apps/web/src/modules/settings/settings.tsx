@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 
 import { AccountsSection } from "./accounts"
+import { AppearanceSection, ThemeProvider } from "./appearance"
 import { SkillsSection } from "./skills"
 
 /*
@@ -52,12 +53,8 @@ const SECTIONS: Section[] = [
     title: "Appearance",
     blurb: "How the Workbench looks.",
     icon: <PaletteIcon />,
-    keywords: "theme light dark type",
-    body: () => (
-      <p className="text-small text-muted-foreground">
-        Light and dark, and the type, come later.
-      </p>
-    ),
+    keywords: "theme light dark system appearance",
+    body: () => <AppearanceSection />,
   },
   {
     id: "skills",
@@ -94,23 +91,26 @@ export const useSettings = () => useContext(SettingsContext)
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState<SectionId>()
   return (
-    <SettingsContext.Provider
-      value={{
-        open: (section) => setOpen(section ?? "accounts"),
-        close: () => setOpen(undefined),
-        toggle: () => setOpen((current) => (current ? undefined : "accounts")),
-        isOpen: open !== undefined,
-      }}
-    >
-      {children}
-      {open && (
-        <SettingsDialog
-          section={open}
-          onSection={setOpen}
-          onClose={() => setOpen(undefined)}
-        />
-      )}
-    </SettingsContext.Provider>
+    <ThemeProvider>
+      <SettingsContext.Provider
+        value={{
+          open: (section) => setOpen(section ?? "accounts"),
+          close: () => setOpen(undefined),
+          toggle: () =>
+            setOpen((current) => (current ? undefined : "accounts")),
+          isOpen: open !== undefined,
+        }}
+      >
+        {children}
+        {open && (
+          <SettingsDialog
+            section={open}
+            onSection={setOpen}
+            onClose={() => setOpen(undefined)}
+          />
+        )}
+      </SettingsContext.Provider>
+    </ThemeProvider>
   )
 }
 

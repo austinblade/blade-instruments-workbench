@@ -12,3 +12,11 @@
 @utility ligatures-none {
   font-variant-ligatures: none;
 }
+
+/* Electron's frameless title bar: bars drag the window, controls opt out. */
+@utility app-drag {
+  -webkit-app-region: drag;
+}
+@utility app-no-drag {
+  -webkit-app-region: no-drag;
+}

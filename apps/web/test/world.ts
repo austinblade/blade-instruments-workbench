@@ -46,6 +46,8 @@ export class World {
     window.open = this.open
     delete (navigator as { clipboard?: unknown }).clipboard
     window.localStorage.removeItem("workbench:canvas")
+    window.localStorage.removeItem("workbench:theme")
+    document.documentElement.classList.remove("dark")
     await this.workbench.stop()
     await this.client.close()
     await this.other?.workbench.stop()
