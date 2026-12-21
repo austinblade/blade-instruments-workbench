@@ -8,6 +8,7 @@ import { modelSteps } from "./steps/models"
 import { questionSteps } from "./steps/questions"
 import { sessionSteps } from "./steps/sessions"
 import { steeringSteps } from "./steps/steering"
+import { transcriptSteps } from "./steps/transcript"
 
 /*
  * Every Feature in features/, found rather than listed, so a new one runs
@@ -20,6 +21,8 @@ let any = false
 for (const path of features)
   if (
     await runFeature(path, [
+      // First: a few of its steps are more particular than others'.
+      transcriptSteps,
       sessionSteps,
       steeringSteps,
       accountSteps,

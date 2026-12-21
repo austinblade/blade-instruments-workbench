@@ -107,10 +107,13 @@ export async function smoke(runner: ProcessRunner, capture = false) {
     })
     return { events, settled: bounded(settled) }
   }
-  const textOf = (events: AgentEvent[]) =>
-    events
-      .flatMap((event) => (event.type === "message_text" ? [event.text] : []))
-      .join("")
+  const said =
+    (type: "message_text" | "thinking_text") => (events: AgentEvent[]) =>
+      events
+        .flatMap((event) => (event.type === type ? [event.text] : []))
+        .join("")
+  const textOf = said("message_text")
+  const thoughtOf = said("thinking_text")
 
   try {
     const idle = await runtime.open(directory)
@@ -269,6 +272,16 @@ export async function smoke(runner: ProcessRunner, capture = false) {
       reported.some((event) => event.type === "usage" && event.usage.cost === 0)
     )
 
+    scenario = "think"
+    const thinker = await runtime.open(directory, thinking)
+    model.next({ think: "The rows are built in export.ts", text: "Done." })
+    const thought = untilSettled(thinker.id)
+    await runtime.prompt(thinker.id, "Add a --json flag")
+    const thoughtEvents = await thought.settled
+    const kinds = thoughtEvents.map((event) => event.type)
+    assert.equal(thoughtOf(thoughtEvents), "The rows are built in export.ts")
+    assert.ok(kinds.indexOf("thinking_ended") < kinds.indexOf("message_text"))
+
     scenario = "refresh"
     assert.ok(
       !(await runtime.availableProviders(idle.id)).includes("anthropic")
@@ -306,9 +319,9 @@ export async function smoke(runner: ProcessRunner, capture = false) {
     )
     assert.deepEqual(runtime.pids, pids)
     assert.deepEqual(idleEvents, [])
-    assert.equal(model.requests.length, 12)
-    assert.equal(pids.length, 8)
-    assert.equal(children.size, 13)
+    assert.equal(model.requests.length, 13)
+    assert.equal(pids.length, 9)
+    assert.equal(children.size, 14)
 
     // The Host restarts: a new runtime resumes a Session pi wrote, and its
     // Agent remembers it (adr/0010).
@@ -368,7 +381,7 @@ export async function smoke(runner: ProcessRunner, capture = false) {
     }
   }
   console.log(
-    "Real pi: open, reply, tool, stop, a Question, steer, take back steers, choose a model, usage, API-key sign-in, refresh, resume, forget and clean shutdown passed"
+    "Real pi: open, reply, tool, stop, a Question, steer, take back steers, choose a model, usage, thinking, API-key sign-in, refresh, resume, forget and clean shutdown passed"
   )
 }
 

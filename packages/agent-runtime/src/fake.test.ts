@@ -12,6 +12,7 @@ agentRuntimeContract("the Fake Runtime", async () => {
     },
     directory: "/home/person/dev/tally",
     willReply: (text) => runtime.willReply([text]),
+    willThink: (thought, text) => runtime.willReply([{ think: thought }, text]),
     willKeepWorking: () => runtime.willReply(["Done."], { pause: "before" }),
     finishTurn: (text) => runtime.letReply([text]),
     willAsk: (title, choices) =>

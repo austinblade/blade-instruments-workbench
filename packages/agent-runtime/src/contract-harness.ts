@@ -13,6 +13,8 @@ export type ContractHarness = {
   directory: string
   /** The Agent answers the next Prompt with `text`, and settles. */
   willReply(text: string): void
+  /** The Agent thinks `thought` about the next Prompt, then replies `text`. */
+  willThink(thought: string, text: string): void
   /**
    * The Agent's next Run doesn't settle until it is stopped, or until
    * `finishTurn`.
@@ -69,6 +71,9 @@ export async function asked(events: AgentEvent[]) {
 
 export const messageIds = (events: AgentEvent[]) =>
   events.flatMap((e) => (e.type === "message_text" ? [e.messageId] : []))
+
+export const thoughtOf = (events: AgentEvent[]) =>
+  events.flatMap((e) => (e.type === "thinking_text" ? [e.text] : [])).join("")
 
 export const textOf = (events: AgentEvent[]) =>
   events.flatMap((e) => (e.type === "message_text" ? [e.text] : [])).join("")

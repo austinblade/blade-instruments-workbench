@@ -79,9 +79,13 @@ green.
    kept on the Host; Desktop, as a Client of its Host, notifies a
    Question or a finished Run unless it is in front, and badges the Dock
    with the Sessions waiting on you. A browser shows the Rail's marks only.
-4. **A readable Transcript:** markdown and highlighted code, thinking, a
-   renderer per tool (bash output, read, edit and write as diffs), folded
-   runs of Tool Calls, copy.
+4. **A readable Transcript**, in two Features:
+   - **Built:** Read a Transcript: Messages as markdown, code highlighted
+     by language and copied, the Agent's Thinking (pi's, now kept as
+     Events), copy a Message, follow the newest unless reading back.
+   - A renderer per tool (bash output, read, edit and write as diffs,
+     on Blade Instruments UI's Diff View, already installed), and folded
+     runs of Tool Calls.
 5. **A richer Composer:** images and files by paste or drop, `@` file
    mentions, slash commands and skills, prompt history. The workbench's own
    skills directory in the State Dir, since pi's agent directory is private

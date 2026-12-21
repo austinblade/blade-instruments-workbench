@@ -15,8 +15,11 @@ const isSettled = (l: Line) => l.record.type === "agent_settled"
 const isResponseTo = (id: unknown) => (l: Line) =>
   l.from === "pi" && l.record.type === "response" && l.record.id === id
 
-/** pi's records for a Prompt answered at once, with this reply's text. */
-function replying(command: Rec, reply: string): Rec[] {
+/**
+ * pi's records for a Prompt answered at once, with this reply's text, after
+ * thinking `think` if there is any.
+ */
+function replying(command: Rec, reply: string, think?: string): Rec[] {
   const lines = fixture("reply")
   const prompt = indexOf(lines, isCommand("prompt"))
   const records = piBetween(lines, prompt, indexOf(lines, isSettled, prompt))
@@ -31,26 +34,43 @@ function replying(command: Rec, reply: string): Rec[] {
     [said, String(command.message)],
     [captured, reply],
   ])
-  return saying(records, swaps, reply).map((record) =>
+  return saying(records, swaps, reply, think).map((record) =>
     record.type === "response" ? { ...record, id: command.id } : record
   )
 }
 
 /**
  * `records` with `swaps` made, and the model's streamed text as `reply`'s
- * words, however the capture streamed its own.
+ * words, however the capture streamed its own; first its thinking, as pi's
+ * json.md says a thinking block streams, if it thinks.
  */
-function saying(records: Rec[], swaps: Map<string, string>, reply: string) {
+function saying(
+  records: Rec[],
+  swaps: Map<string, string>,
+  reply: string,
+  think?: string
+) {
   let streamed = false
+  const words = (text: string) => text.match(/\S+\s*/g) ?? [text]
   return records.flatMap((record) => {
     const update = record.assistantMessageEvent as Rec | undefined
     if (update?.type !== "text_delta") return [swap(record, swaps)]
     if (streamed) return []
     streamed = true
-    return (reply.match(/\S+\s*/g) ?? [reply]).map((delta) => ({
-      ...record,
-      assistantMessageEvent: { ...update, delta },
-    }))
+    const as = (event: Rec) => ({ ...record, assistantMessageEvent: event })
+    const thinking = think
+      ? [
+          as({ type: "thinking_start", contentIndex: 0 }),
+          ...words(think).map((delta) =>
+            as({ type: "thinking_delta", contentIndex: 0, delta })
+          ),
+          as({ type: "thinking_end", contentIndex: 0, content: think }),
+        ]
+      : []
+    return [
+      ...thinking,
+      ...words(reply).map((delta) => as({ ...update, delta })),
+    ]
   })
 }
 
@@ -265,7 +285,7 @@ export function replay(
             error: "Agent is already processing",
           })
     const script = claim() ?? { reply: "Done." }
-    if ("reply" in script) return replying(command, script.reply)
+    if ("reply" in script) return replying(command, script.reply, script.think)
     if ("ask" in script) {
       const ask = asking(command, script.ask)
       dialog = ask.dialog

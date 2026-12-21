@@ -12,6 +12,7 @@ import { modelSteps } from "./steps/models.ts"
 import { questionSteps } from "./steps/questions.ts"
 import { sessionSteps } from "./steps/sessions.ts"
 import { steeringSteps } from "./steps/steering.ts"
+import { transcriptSteps } from "./steps/transcript.ts"
 
 /*
  * Every Feature in features/, found rather than listed, so a new one runs
@@ -33,6 +34,7 @@ for (const path of features)
       questionSteps,
       listingSteps,
       attentionSteps,
+      transcriptSteps,
     ])
   )
     any = true

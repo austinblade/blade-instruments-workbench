@@ -153,7 +153,12 @@ try {
   )
   assert.equal(
     (
-      await page.locator("[aria-label=Conversation] > li").last().textContent()
+      await page
+        .locator(
+          "[aria-label=Conversation] > [data-slot=message-scroller-item]"
+        )
+        .last()
+        .textContent()
     )?.trim(),
     "Stopped"
   )
@@ -178,7 +183,7 @@ try {
   host = await startPiHost(Number(new URL(host.origin).port))
   await settled(page)
   await page
-    .locator("[aria-label=Conversation] > li")
+    .locator("[aria-label=Conversation] > [data-slot=message-scroller-item]")
     .last()
     .getByText("Interrupted")
     .waitFor()
@@ -193,7 +198,10 @@ try {
   await shot(page, "5-resumed")
   // The reply is a Message of its own, not more of an earlier one.
   assert.equal(
-    await page.locator("[data-item=message]").first().textContent(),
+    await page
+      .locator("[data-item=message] [data-markdown]")
+      .first()
+      .textContent(),
     "Working"
   )
   const resumed = model.requests.at(-1)!

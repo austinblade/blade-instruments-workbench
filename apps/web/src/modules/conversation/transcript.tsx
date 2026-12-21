@@ -1,50 +1,72 @@
 import type { Conversation, ConversationItem } from "@workbench/host-api"
-import { useLayoutEffect, useRef } from "react"
+import { ArrowDownIcon } from "lucide-react"
 
 import { Marker, MarkerContent } from "@/components/ui/marker"
+import {
+  MessageScroller,
+  MessageScrollerButton,
+  MessageScrollerContent,
+  MessageScrollerItem,
+  MessageScrollerProvider,
+  MessageScrollerViewport,
+} from "@/components/ui/message-scroller"
 import { cn } from "@/lib/utils"
 
+import { CopyButton } from "./copy"
+import { Markdown } from "./markdown"
+import { Thinking } from "./thinking"
+
 /**
- * A Session's Conversation as it reads: my Prompts on the right, in a box;
- * the Agent's Messages as plain text; its Tool Calls as they run. A caret
- * while the Agent is working, and a quiet mark once the Run settles, or
- * where a person stopped it, or where a restart of the Host cut it off.
- * A Question the Agent asked stays, with its answer.
+ * A Session's Conversation as it reads: my Prompts on the right, in a box,
+ * as I typed them; the Agent's thinking, then its Messages as markdown;
+ * its Tool Calls as they run. A caret while the Agent is working, and a
+ * quiet mark once the Run settles, or where a person stopped it, or where
+ * a restart of the Host cut it off. A Question the Agent asked stays, with
+ * its answer. It follows the newest, unless I scroll up to read back.
  */
 export function Transcript({ conversation }: { conversation: Conversation }) {
-  const end = useFollowing(conversation)
   const working = conversation.status === "working"
   const going = conversation.status !== "idle"
-  const last = conversation.items.at(-1)?.kind
+  const { items } = conversation
+  const last = items.at(-1)?.kind
   const stopped = last === "stopped" || last === "interrupted"
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto">
-      <ol
-        aria-label="Conversation"
-        className="mx-auto flex w-full max-w-column flex-col gap-6 px-6 py-8"
-      >
-        {conversation.items.map((item, i) => (
-          <Item key={i} item={item} />
-        ))}
-        {working && (
-          <li aria-label="The Agent is working">
-            <span
-              data-caret
-              aria-hidden
-              className="block h-4 w-2 animate-pulse bg-ink"
-            />
-          </li>
-        )}
-        {!going && !stopped && conversation.items.length > 0 && (
-          <li>
-            <Marker variant="separator" data-settled className="text-faint">
-              <MarkerContent>Run settled</MarkerContent>
-            </Marker>
-          </li>
-        )}
-      </ol>
-      <div ref={end} />
-    </div>
+    <MessageScrollerProvider autoScroll>
+      <MessageScroller className="flex-1">
+        <MessageScrollerViewport className="p-0">
+          <MessageScrollerContent
+            aria-label="Conversation"
+            className="mx-auto w-full max-w-column px-6 py-8"
+          >
+            {items.map((item, i) => (
+              <MessageScrollerItem key={i}>
+                <Item item={item} writing={working && i === items.length - 1} />
+              </MessageScrollerItem>
+            ))}
+            {working && (
+              <MessageScrollerItem aria-label="The Agent is working">
+                <span
+                  data-caret
+                  aria-hidden
+                  className="block h-4 w-2 animate-pulse bg-ink"
+                />
+              </MessageScrollerItem>
+            )}
+            {!going && !stopped && items.length > 0 && (
+              <MessageScrollerItem>
+                <Marker variant="separator" data-settled className="text-faint">
+                  <MarkerContent>Run settled</MarkerContent>
+                </Marker>
+              </MessageScrollerItem>
+            )}
+          </MessageScrollerContent>
+        </MessageScrollerViewport>
+        <MessageScrollerButton data-latest variant="outline" size="sm">
+          <ArrowDownIcon />
+          Latest
+        </MessageScrollerButton>
+      </MessageScroller>
+    </MessageScrollerProvider>
   )
 }
 
@@ -55,44 +77,35 @@ const UNANSWERED = {
   ended: "No answer",
 } as const
 
-function Item({ item }: { item: ConversationItem }) {
+/** A mark across the Transcript, where a Run ended early. */
+function Mark({ kind, text }: { kind: string; text: string }) {
+  return (
+    <div data-item={kind}>
+      <Marker variant="separator" className="text-faint">
+        <MarkerContent>{text}</MarkerContent>
+      </Marker>
+    </div>
+  )
+}
+
+function Item({
+  item,
+  writing,
+}: {
+  item: ConversationItem
+  /** Whether the Agent is writing it still. */
+  writing: boolean
+}) {
   switch (item.kind) {
     case "prompt":
-      return (
-        <li
-          data-item="prompt"
-          data-steered={item.steered || undefined}
-          className="ml-12 flex flex-col items-end gap-1 self-end"
-        >
-          {item.steered && (
-            <span className="font-pixel text-pixel-label text-muted-foreground uppercase">
-              Steered
-            </span>
-          )}
-          <span className="border bg-paper-well px-4 py-3 whitespace-pre-wrap">
-            {item.text}
-          </span>
-        </li>
-      )
+      return <Prompt text={item.text} steered={item.steered} />
     case "stopped":
-      return (
-        <li data-item="stopped">
-          <Marker variant="separator" className="text-faint">
-            <MarkerContent>Stopped</MarkerContent>
-          </Marker>
-        </li>
-      )
+      return <Mark kind="stopped" text="Stopped" />
     case "interrupted":
-      return (
-        <li data-item="interrupted">
-          <Marker variant="separator" className="text-faint">
-            <MarkerContent>Interrupted</MarkerContent>
-          </Marker>
-        </li>
-      )
+      return <Mark kind="interrupted" text="Interrupted" />
     case "question":
       return (
-        <li
+        <div
           data-item="question"
           className="flex flex-wrap items-baseline gap-2 border-l pl-3 text-small text-muted-foreground"
         >
@@ -102,46 +115,78 @@ function Item({ item }: { item: ConversationItem }) {
           <span className="font-medium text-ink">
             {item.answer ?? UNANSWERED[item.unanswered ?? "dismissed"]}
           </span>
-        </li>
+        </div>
+      )
+    case "thinking":
+      return (
+        <div data-item="thinking">
+          <Thinking thought={item} />
+        </div>
       )
     case "message":
       return (
-        <li data-item="message" className="whitespace-pre-wrap">
-          {item.text}
-        </li>
+        <div data-item="message" className="group/message">
+          <Markdown text={item.text} />
+          {!writing && (
+            <div
+              data-actions
+              className="-ml-2 mt-2 flex opacity-0 group-hover/message:opacity-100 focus-within:opacity-100"
+            >
+              <CopyButton text={item.text} label="message" />
+            </div>
+          )}
+        </div>
       )
     case "tool_call":
-      return (
-        <li
-          data-item="tool-call"
-          data-state={item.state}
-          className={cn(
-            "border font-mono text-code",
-            item.state === "failed" && "border-destructive",
-            item.state === "stopped" && "text-muted-foreground"
-          )}
-        >
-          <div className="flex gap-2 px-3 py-2">
-            <span className="font-medium">{item.name}</span>
-            <span className="min-w-0 truncate text-muted-foreground">
-              {item.target}
-            </span>
-          </div>
-          {item.output && (
-            <pre className="border-t px-3 py-2 whitespace-pre-wrap text-muted-foreground">
-              {item.output}
-            </pre>
-          )}
-        </li>
-      )
+      return <ToolCall item={item} />
   }
 }
 
-/** Keeps the newest of the Conversation in view while it grows. */
-function useFollowing(conversation: Conversation) {
-  const end = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => {
-    end.current?.scrollIntoView({ block: "end" })
-  }, [conversation])
-  return end
+function Prompt({ text, steered }: { text: string; steered?: boolean }) {
+  return (
+    <div
+      data-item="prompt"
+      data-steered={steered || undefined}
+      className="ml-12 flex flex-col items-end gap-1"
+    >
+      {steered && (
+        <span className="font-pixel text-pixel-label text-muted-foreground uppercase">
+          Steered
+        </span>
+      )}
+      <span className="border bg-paper-well px-4 py-3 whitespace-pre-wrap">
+        {text}
+      </span>
+    </div>
+  )
+}
+
+function ToolCall({
+  item,
+}: {
+  item: Extract<ConversationItem, { kind: "tool_call" }>
+}) {
+  return (
+    <div
+      data-item="tool-call"
+      data-state={item.state}
+      className={cn(
+        "border font-mono text-code",
+        item.state === "failed" && "border-destructive",
+        item.state === "stopped" && "text-muted-foreground"
+      )}
+    >
+      <div className="flex gap-2 px-3 py-2">
+        <span className="font-medium">{item.name}</span>
+        <span className="min-w-0 truncate text-muted-foreground">
+          {item.target}
+        </span>
+      </div>
+      {item.output && (
+        <pre className="border-t px-3 py-2 whitespace-pre-wrap text-muted-foreground">
+          {item.output}
+        </pre>
+      )}
+    </div>
+  )
 }

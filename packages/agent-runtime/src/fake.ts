@@ -7,6 +7,7 @@ import type {
   Pause,
   Received,
   ReplyPart,
+  Run,
   Script,
 } from "./fake-script.ts"
 import type {
@@ -23,21 +24,9 @@ import type {
 /*
  * The Fake Runtime: an Adapter scripted in the workbench's words, for tests
  * and for a Host with no real runtime yet. It passes the Contract Suite like
- * any other Adapter.
- *
- *   fake.willReply(["I'll add the flag.", "Done."])        replies at once
- *   fake.willReply(["Done."], { pause: "before" })          when I let it
- *   fake.letReply()                                         and now I do
- *   fake.letReply(["Steered."])                             with this instead
- *
- * A steer waits until the Agent's next step: before the next part of its
- * reply, or before it settles. `received` is everything it read.
- *
- *   fake.willReply([{ ask: { title: "Run it?", kind: "yes_no" } }, "Ran."])
- *
- * asks a Question and waits for its answer, or for its time limit, before
- * the rest; `then` makes the rest from the answer. `answers` is what every
- * Question was answered with.
+ * any other Adapter. Its Agent replies as a test scripts it
+ * (fake-script.ts); `received` is everything it read, and `answers` what
+ * every Question was answered with.
  *
  * Each step of a Run is a model request, on whatever the Session runs on
  * at that moment: `requests` lists them. `offers` scripts a provider's
@@ -52,17 +41,6 @@ import type {
  * waiting, and when its Run settles if it is working, as a real Agent that
  * has to restart to see a new Credential does.
  */
-
-type Run = {
-  stopped: boolean
-  release?: () => void
-  /** What is left of its reply. */
-  rest: ReplyPart[]
-  /** Steers it hasn't read yet. */
-  steers: string[]
-  /** The Question it waits on, and how to give it its answer. */
-  asking?: { id: string; answer(answer: string | undefined): void }
-}
 
 type Kept = RuntimeSession & {
   model: ModelChoice | null
@@ -307,6 +285,7 @@ export class FakeRuntime implements AgentRuntime {
       if (part === undefined) break
       if (typeof part === "string")
         await this.write(session, `m${++messages}`, part)
+      else if ("think" in part) await this.think(session, part.think)
       else if ("ask" in part) await this.ask(session, run, part)
       else await this.useTool(session, `t${++tools}`, part)
       if (run.stopped) return
@@ -324,10 +303,34 @@ export class FakeRuntime implements AgentRuntime {
 
   private async write(session: Kept, id: string, text: string) {
     const messageId = `${session.id}-${this.instance}-${id}-${++this.ids}`
+    await this.stream(session, text, (word) => ({
+      type: "message_text",
+      messageId,
+      text: word,
+    }))
+  }
+
+  private async think(session: Kept, text: string) {
+    const thinkingId = `${session.id}-${this.instance}-k${++this.ids}`
+    await this.stream(session, text, (word) => ({
+      type: "thinking_text",
+      thinkingId,
+      text: word,
+    }))
+    if (!session.run?.stopped)
+      this.emit(session, { type: "thinking_ended", thinkingId })
+  }
+
+  /** `text` word by word, as `event` says each, until a Stop. */
+  private async stream(
+    session: Kept,
+    text: string,
+    event: (word: string) => AgentEvent
+  ) {
     for (const word of text.match(/\S+\s*/g) ?? [text]) {
       await sleep(this.options.wordDelay)
       if (session.run?.stopped) return
-      this.emit(session, { type: "message_text", messageId, text: word })
+      this.emit(session, event(word))
     }
   }
 

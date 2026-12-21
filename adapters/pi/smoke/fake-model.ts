@@ -7,13 +7,14 @@ import type { AddressInfo } from "node:net"
  * network and no credentials. It records every request it answers.
  *
  *   model.next({ text: "Done." })                      a reply, word by word
+ *   model.next({ think: "Hm.", text: "Done." })        thinking, then a reply
  *   model.next({ tool: "read", args: { path: "x" } })  a tool call
  *   model.next({ stall: true })                        streams, then waits
  *                                                      until the caller gives up
  */
 
 export type Turn =
-  | { text: string; wordDelay?: number }
+  | { text: string; think?: string; wordDelay?: number }
   | { tool: string; args: Record<string, unknown> }
   | { stall: true }
 
@@ -88,6 +89,10 @@ export async function startFakeModel() {
         })
         finish(res, chunk, id, body.model, "tool_calls")
         return
+      }
+      for (const word of turn.think?.match(/\S+\s*/g) ?? []) {
+        chunk({ reasoning_content: word })
+        await sleep(turn.wordDelay ?? 5)
       }
       for (const word of turn.text.match(/\S+\s*/g) ?? [turn.text]) {
         chunk({ content: word })

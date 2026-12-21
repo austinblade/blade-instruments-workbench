@@ -77,7 +77,21 @@ export class WorkbenchDriver {
       await this.project(project).locator("[data-session]").first().click()
       await this.session.waitFor()
     }
-    return this.session.locator("[data-item=message]").allTextContents()
+    return this.session
+      .locator("[data-item=message] [data-markdown]")
+      .allTextContents()
+  }
+
+  /** Open the Session the Rail calls `name`, under `project`. */
+  async openNamed(project: string, name: string) {
+    await this.sessionsUnder(project)
+    await this.project(project).locator(`[data-session-name="${name}"]`).click()
+    await this.session.waitFor()
+  }
+
+  /** Click the link `name` in the open Session's Transcript. */
+  async clickLink(name: string) {
+    await this.session.getByRole("link", { name }).click()
   }
 
   /** The name of the Session the Workbench has open, as the Rail marks it. */

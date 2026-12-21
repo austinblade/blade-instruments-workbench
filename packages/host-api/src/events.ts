@@ -56,6 +56,22 @@ const MessageText = z.object({
   messageId: z.string(),
   text: z.string(),
 })
+/**
+ * The Agent thought more, before it wrote or acted: `text` follows what it
+ * thought so far. `at` is when, as `opened`'s.
+ */
+const ThinkingText = z.object({
+  type: z.literal("thinking_text"),
+  thinkingId: z.string(),
+  text: z.string(),
+  at: z.number().optional(),
+})
+/** The Agent stopped thinking, at `at`, and went on. */
+const ThinkingEnded = z.object({
+  type: z.literal("thinking_ended"),
+  thinkingId: z.string(),
+  at: z.number().optional(),
+})
 /** The Agent started using a tool: its name and what it acts on. */
 const ToolCallStarted = z.object({
   type: z.literal("tool_call_started"),
@@ -155,6 +171,8 @@ export const Event = z.discriminatedUnion("type", [
   Steered,
   RunStarted,
   MessageText,
+  ThinkingText,
+  ThinkingEnded,
   ToolCallStarted,
   ToolCallEnded,
   RunSettled,

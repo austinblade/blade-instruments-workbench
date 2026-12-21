@@ -25,6 +25,18 @@ const MessageItem = z.object({
   id: z.string(),
   text: z.string(),
 })
+/**
+ * What the Agent thought, from `startedAt` until `endedAt`. It has `ended`
+ * with no `endedAt` when its Run settled first, or the times are unknown.
+ */
+const ThinkingItem = z.object({
+  kind: z.literal("thinking"),
+  id: z.string(),
+  text: z.string(),
+  startedAt: z.number().optional(),
+  endedAt: z.number().optional(),
+  ended: z.boolean().optional(),
+})
 const ToolCallItem = z.object({
   kind: z.literal("tool_call"),
   id: z.string(),
@@ -49,6 +61,7 @@ const InterruptedItem = z.object({ kind: z.literal("interrupted") })
 export const ConversationItem = z.discriminatedUnion("kind", [
   PromptItem,
   MessageItem,
+  ThinkingItem,
   ToolCallItem,
   QuestionItem,
   StoppedItem,
@@ -170,6 +183,22 @@ function foldWork(conversation: Conversation, event: Event): Conversation {
         : conversation
     case "message_text":
       return { ...conversation, items: withText(items, event) }
+    case "thinking_text":
+      return { ...conversation, items: withThought(items, event) }
+    case "thinking_ended":
+      return {
+        ...conversation,
+        items: items.map((item) =>
+          item.kind === "thinking" && item.id === event.thinkingId
+            ? {
+                ...item,
+                ...(event.at === undefined
+                  ? { ended: true }
+                  : { endedAt: event.at }),
+              }
+            : item
+        ),
+      }
     case "tool_call_started":
       return {
         ...conversation,
@@ -246,9 +275,11 @@ function settled(
   conversation: Conversation,
   { stopped, interrupted }: Extract<Event, { type: "run_settled" }>
 ): Conversation {
-  if (!stopped && !interrupted) return { ...conversation, status: "idle" }
+  const ended = conversation.items.map(thoughtEnded)
+  if (!stopped && !interrupted)
+    return { ...conversation, status: "idle", items: ended }
   const items: ConversationItem[] = [
-    ...conversation.items.map((item) =>
+    ...ended.map((item) =>
       item.kind === "tool_call" && item.state === "running"
         ? { ...item, state: "stopped" as const }
         : item
@@ -259,6 +290,36 @@ function settled(
     ? conversation.waiting.map((w) => ({ ...w, waiting: "queue" as const }))
     : conversation.waiting
   return { ...conversation, status: "idle", items, waiting }
+}
+
+/** Thinking still open once its Run settles has ended, when unknown. */
+const thoughtEnded = (item: ConversationItem): ConversationItem =>
+  item.kind === "thinking" && item.endedAt === undefined && !item.ended
+    ? { ...item, ended: true }
+    : item
+
+function withThought(
+  items: ConversationItem[],
+  { thinkingId, text, at }: Extract<Event, { type: "thinking_text" }>
+): ConversationItem[] {
+  const found = items.some(
+    (item) => item.kind === "thinking" && item.id === thinkingId
+  )
+  if (!found)
+    return [
+      ...items,
+      {
+        kind: "thinking",
+        id: thinkingId,
+        text,
+        ...(at === undefined ? {} : { startedAt: at }),
+      },
+    ]
+  return items.map((item) =>
+    item.kind === "thinking" && item.id === thinkingId
+      ? { ...item, text: item.text + text }
+      : item
+  )
 }
 
 function withText(

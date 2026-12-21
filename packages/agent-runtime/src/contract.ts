@@ -5,6 +5,7 @@ import { clampThinking, type ThinkingLevel } from "@workbench/host-api"
 import {
   messageIds,
   textOf,
+  thoughtOf,
   untilSettled,
   type ContractHarness,
 } from "./contract-harness.ts"
@@ -63,6 +64,21 @@ export function agentRuntimeContract(
       const events = await settled
       expect(events[0]).toEqual({ type: "run_started" })
       expect(events.at(-1)).toEqual({ type: "run_settled" })
+      expect(textOf(events)).toBe("Done.")
+    })
+
+    test("the Agent's thinking streams, and ends before it writes", async () => {
+      const { runtime, directory, willThink } = await start()
+      const { id } = await runtime.open(directory)
+      willThink("The rows are built in export.ts", "Done.")
+      const { settled } = untilSettled(runtime, id)
+      await runtime.prompt(id, "Add a --json flag")
+      const events = await settled
+      expect(thoughtOf(events)).toBe("The rows are built in export.ts")
+      const kinds = events.map((e) => e.type)
+      const ended = kinds.indexOf("thinking_ended")
+      expect(ended).toBeGreaterThan(kinds.indexOf("thinking_text"))
+      expect(ended).toBeLessThan(kinds.indexOf("message_text"))
       expect(textOf(events)).toBe("Done.")
     })
 

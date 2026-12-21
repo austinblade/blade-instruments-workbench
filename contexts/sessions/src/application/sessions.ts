@@ -164,11 +164,16 @@ export function createSessions({
     }
   }
 
-  /** What the Agent did. Once a Run settles, the next waiting starts. */
+  /**
+   * What the Agent did. Its thinking is timed by the Host's clock. Once a
+   * Run settles, the next waiting starts.
+   */
   const hear = (session: Session, event: Event) => {
     if (closed) return
     if (event.type === "question_asked")
       return questions.asked(session, event.question)
+    if (event.type === "thinking_text" || event.type === "thinking_ended")
+      return record(session, { ...event, at: clock.now() })
     if (event.type !== "run_settled") return record(session, event)
     void questions.end(session)
     const run = runs.get(session.id)!

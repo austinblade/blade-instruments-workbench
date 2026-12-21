@@ -92,6 +92,11 @@ export class FakeHost implements HostEndpoint {
     return id
   }
 
+  /** What happens in a Session, Event by Event, as its Agent did it. */
+  happen(sessionId: string, ...events: Event[]) {
+    for (const event of events) this.record(sessionId, event)
+  }
+
   /** Whether a Session's Run finished and no one has read it since. */
   unread(sessionId: string) {
     return this.find(sessionId).summary.unread

@@ -15,6 +15,7 @@ import { HostProvider } from "@/modules/connection"
 
 import { QuestionCard } from "./question-card"
 import { RailView } from "./rail-view"
+import { TranscriptView } from "./transcript-view"
 import { Route as AppRoute } from "@/routes/_app"
 import { Route as IndexRoute } from "@/routes/_app/index"
 import { Route as SessionRoute } from "@/routes/_app/sessions.$id"
@@ -81,6 +82,8 @@ export class WorkbenchDriver {
   /** The open Session's Document, once it has caught up. */
   /** The Question the open Session's Agent waits on. */
   readonly question = new QuestionCard(() => this.session())
+  /** The open Session's Transcript. */
+  readonly transcript = new TranscriptView(() => this.session())
   /** The Rail: its Projects and their Sessions. */
   readonly rail = new RailView(() => this.screen?.container ?? document)
 
@@ -118,7 +121,10 @@ export class WorkbenchDriver {
   get agentText() {
     return [
       ...(this.session()?.querySelectorAll("[data-item=message]") ?? []),
-    ].map((message) => message.textContent ?? "")
+    ].map(
+      (message) =>
+        message.querySelector("[data-markdown]")?.textContent?.trim() ?? ""
+    )
   }
 
   /** Write a Prompt and send it, as a person does. */
@@ -164,7 +170,7 @@ export class WorkbenchDriver {
   /** The last thing the Transcript shows, as it reads. */
   get transcriptEnd() {
     const items = this.session()?.querySelectorAll(
-      "[aria-label=Conversation] > li"
+      "[aria-label=Conversation] > [data-slot=message-scroller-item]"
     )
     return items?.[items.length - 1]?.textContent?.trim()
   }

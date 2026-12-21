@@ -10,6 +10,7 @@ import type { AgentEvent } from "@workbench/agent-runtime"
  *
  *   agent_start, or a prompt pi started      → run_started
  *   an assistant message's text deltas        → message_text
+ *   its thinking deltas, and thinking_end     → thinking_text, _ended
  *   tool_execution_start / _end               → tool_call_started / _ended
  *   a user message that is the oldest steer   → steered
  *   agent_settled                             → run_settled
@@ -29,6 +30,9 @@ const TARGETS = ["path", "file_path", "command", "pattern", "url", "query"]
 export class Translation {
   private running = false
   private messages = 0
+  private thoughts = 0
+  /** The thinking going on, if the Agent is thinking. */
+  private thinking: string | undefined
   /** The Message being written, and the text it has streamed so far. */
   private message: { id: string; streamed: string } | undefined
   private readonly dropped = new Set<string>()
@@ -80,7 +84,7 @@ export class Translation {
     this.running = false
     this.message = undefined
     this.steers.length = 0
-    return [{ type: "run_settled" }]
+    return [...this.thought(), { type: "run_settled" }]
   }
 
   /** The workbench's Events one of pi's session events means. */
@@ -144,11 +148,39 @@ export class Translation {
       { type: "message_update" }
     >["assistantMessageEvent"]
   ): AgentEvent[] {
-    if (update.type !== "text_delta")
-      return update.type.startsWith("thinking") ? this.drop("reasoning") : []
-    const message = this.current()
-    message.streamed += update.delta
-    return [{ type: "message_text", messageId: message.id, text: update.delta }]
+    switch (update.type) {
+      case "thinking_start":
+        return [...this.thought(), ...this.think()]
+      case "thinking_delta":
+        return this.think(update.delta)
+      case "thinking_end":
+        return this.thought()
+      case "text_delta": {
+        const message = this.current()
+        message.streamed += update.delta
+        return [
+          ...this.thought(),
+          { type: "message_text", messageId: message.id, text: update.delta },
+        ]
+      }
+      default:
+        return []
+    }
+  }
+
+  /** The Agent thinks `text` more, in the thinking going on or a new one. */
+  private think(text = ""): AgentEvent[] {
+    this.thinking ??= `${this.prefix}/k${++this.thoughts}`
+    return text
+      ? [{ type: "thinking_text", thinkingId: this.thinking, text }]
+      : []
+  }
+
+  /** The thinking going on, if any, has ended. */
+  private thought(): AgentEvent[] {
+    const thinkingId = this.thinking
+    this.thinking = undefined
+    return thinkingId ? [{ type: "thinking_ended", thinkingId }] : []
   }
 
   /**

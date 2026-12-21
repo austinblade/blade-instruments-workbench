@@ -14,12 +14,20 @@ export class World {
    */
   readonly opened: string[] = []
   private readonly open = window.open
+  /** What the Workbench put on the clipboard, last. */
+  clipboard: string | undefined
 
   constructor() {
     window.open = (url?: string | URL) => {
       this.opened.push(String(url))
       return null
     }
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: async (text: string) => void (this.clipboard = text),
+      },
+    })
   }
 
   readonly host = new FakeHost()
@@ -34,6 +42,7 @@ export class World {
 
   async end() {
     window.open = this.open
+    delete (navigator as { clipboard?: unknown }).clipboard
     await this.workbench.stop()
     await this.client.close()
     await this.other?.workbench.stop()

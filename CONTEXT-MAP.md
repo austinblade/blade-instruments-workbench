@@ -11,7 +11,7 @@ in code. The workbench owns its words. pi's words stay inside
 
 - [Sessions](contexts/sessions/CONTEXT.md): Session, Pinned Session,
   Archived Session, Delete, Agent, Prompt, Waiting Prompt, Stop, Interrupted, Asleep, Run, Model, Thinking Level, Default
-  Model, Usage, Message, Tool Call, Question, Event, Event Log,
+  Model, Usage, Message, Thinking, Tool Call, Question, Event, Event Log,
   Conversation, Status, Unread.
 
 ### Supporting

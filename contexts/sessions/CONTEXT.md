@@ -94,8 +94,14 @@ _Avoid_: stats, tokens, spend
 
 **Message**:
 A person's or the Agent's contribution to a Session, made of parts (text,
-reasoning, images).
+reasoning, images). The Agent's is markdown.
 _Avoid_: entry, bubble
+
+**Thinking**:
+What the Agent thought before it wrote or acted, as its model streamed
+it, timed by the Host from when it started to when it ended. Kept in the
+Event Log with the rest of the Conversation.
+_Avoid_: reasoning (pi's and the providers' word), chain of thought
 
 **Tool Call**:
 The Agent using a tool: its name, arguments, progress and result.

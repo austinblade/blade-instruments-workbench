@@ -16,7 +16,8 @@ import { join } from "node:path"
  */
 
 export type Script =
-  | { reply: string }
+  /** A reply, after thinking `think` if it says to. */
+  | { reply: string; think?: string }
   | { keepWorking: true }
   /** A tool asks the person to choose; the model then says the answer. */
   | { ask: { title: string; options: string[] } }

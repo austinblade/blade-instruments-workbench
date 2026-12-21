@@ -151,6 +151,7 @@ agentRuntimeContract("the composed pi adapter", async () => {
     },
     directory: root,
     willReply: (reply) => void queue.push({ reply }),
+    willThink: (think, reply) => void queue.push({ reply, think }),
     willKeepWorking: () => void queue.push({ keepWorking: true }),
     willAsk: (title, options) => void queue.push({ ask: { title, options } }),
     finishTurn: (text) => current!.finishTurn(text),

@@ -171,3 +171,52 @@ test("a Sign-in sends the person only to an http(s) page", () => {
   expect(step("https://sign-in.example.com/anthropic")).toBe(true)
   expect(step("javascript:alert(1)")).toBe(false)
 })
+
+const thinks = (text: string, at: number): Event => ({
+  type: "thinking_text",
+  thinkingId: "k1",
+  text,
+  at,
+})
+
+test("the Agent's thinking grows as it thinks, open until it ends", () => {
+  const conversation = foldEvents([
+    ...reply.slice(0, 2),
+    thinks("The rows are ", 1_000),
+    thinks("built in export.ts", 2_000),
+  ])
+  expect(conversation.items.at(-1)).toEqual({
+    kind: "thinking",
+    id: "k1",
+    text: "The rows are built in export.ts",
+    startedAt: 1_000,
+  })
+})
+
+test("thinking that ends says when, and comes before what the Agent wrote", () => {
+  const conversation = foldEvents([
+    ...reply.slice(0, 2),
+    thinks("The rows are built in export.ts", 1_000),
+    { type: "thinking_ended", thinkingId: "k1", at: 15_000 },
+    { type: "message_text", messageId: "m1", text: "Done." },
+  ])
+  expect(conversation.items.slice(1)).toEqual([
+    {
+      kind: "thinking",
+      id: "k1",
+      text: "The rows are built in export.ts",
+      startedAt: 1_000,
+      endedAt: 15_000,
+    },
+    { kind: "message", id: "m1", text: "Done." },
+  ])
+})
+
+test("thinking a Run settles on has ended, when unknown", () => {
+  const conversation = foldEvents([
+    ...reply.slice(0, 2),
+    thinks("The rows", 1_000),
+    { type: "run_settled", stopped: true },
+  ])
+  expect(conversation.items[1]).toMatchObject({ kind: "thinking", ended: true })
+})

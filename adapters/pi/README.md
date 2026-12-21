@@ -29,11 +29,15 @@ pi extensions into every child: the workbench's own, never a Project's.
 - `pnpm smoke` uses the pinned package with a synthetic temporary HOME,
   a synthetic API key, and a local fake model. It checks reply streaming,
   tools, stop, steering (and taking steers back), choosing a model
-  mid-Run, usage, a Question asked by a test extension (`smoke/asking.ts`)
+  mid-Run, usage, thinking (the local model streams `reasoning_content`),
+  a Question asked by a test extension (`smoke/asking.ts`)
   and answered, resuming a Session on a new runtime with its memory,
   forgetting a Session (its child and file gone), API-key sign-in and
   sign-out, refresh, and shutdown.
   The Node smoke's guard checks
   that its client connects only to the local model; it is not a sandbox.
+- The recorded replies have no thinking, so the stand-in streams it as
+  pi's `docs/json.md` says a thinking block does; the smoke proves pi
+  really does.
 - `pnpm smoke --capture` recaptures the eight wire fixtures. Dynamic IDs,
   paths and times are normalized, and system prompts are omitted.
