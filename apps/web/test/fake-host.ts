@@ -17,6 +17,7 @@ import {
 
 import { FakeAccounts } from "./fake-accounts"
 import { FakeAgent, type Script } from "./fake-agent"
+import { FakeFolders } from "./fake-folders"
 import { archive, listed, runListing, unlisted } from "./fake-listing"
 import { FakeModels } from "./fake-models"
 import { FakeSkills } from "./fake-skills"
@@ -63,19 +64,27 @@ export class FakeHost implements HostEndpoint {
   /** Its Skills, and each Project's. */
   readonly skills = new FakeSkills()
 
-  /** Each Project's files, by its folder. */
-  private readonly projectFiles = new Map<string, string[]>()
+  /** Each Project's files, folders and git branches on this fake Host. */
+  readonly folders = new FakeFolders(this.home)
+  /** Sessions opened via open_session with a first Prompt. */
+  readonly openedWith: { project: string; text: string; sessionId: string }[] =
+    []
 
   // ---- What a Scenario says ------------------------------------------------
 
   /** The Project at `path` holds `files`, in the order the Host ranks them. */
   holds(path: string, files: string[]) {
-    this.projectFiles.set(this.resolve(path), files)
+    this.folders.holds(path, files)
   }
 
-  /** A Project's folder as the Host reads it: `~` is the home. */
+  /** Set a Session's `activeAt` timestamp, for recent-Project ordering. */
+  setActiveAt(sessionId: string, activeAt: number) {
+    this.find(sessionId).summary.activeAt = activeAt
+    this.broadcast()
+  }
+
   private resolve(path: string) {
-    return path.replace(/^~(?=\/|$)/, this.home)
+    return this.folders.resolve(path)
   }
 
   /**
@@ -242,8 +251,24 @@ export class FakeHost implements HostEndpoint {
     following: Set<string>
   ): Promise<unknown> {
     switch (command.type) {
-      case "open_session":
-        return { sessionId: this.openSession(command.project, command.model) }
+      case "open_session": {
+        const resolved = this.folders.checkOpen(command.project)
+        const sessionId = this.openSession(command.project, command.model)
+        if (command.prompt) {
+          this.openedWith.push({
+            project: resolved,
+            text: command.prompt.text,
+            sessionId,
+          })
+          this.agent.prompt(
+            sessionId,
+            command.prompt.text,
+            undefined,
+            command.prompt.attachments
+          )
+        }
+        return { sessionId }
+      }
       case "choose_model":
         return { model: this.chooseModel(command.sessionId, command.model) }
       case "list_models":
@@ -265,47 +290,15 @@ export class FakeHost implements HostEndpoint {
         return {}
       default:
         return (
-          this.runPrompts(command) ??
+          this.folders.run(
+            command,
+            this.skills,
+            (id) => this.find(id).summary.project
+          ) ??
+          this.agent.run(command) ??
           runListing(command, this.listing) ??
           this.runQuestions(command, send)
         )
-    }
-  }
-
-  /** A person's Prompts and what they carry; undefined for any other command. */
-  private runPrompts(command: Command) {
-    switch (command.type) {
-      case "prompt":
-        this.agent.prompt(
-          command.sessionId,
-          command.text,
-          command.waiting,
-          command.attachments
-        )
-        return {}
-      case "find_files": {
-        const query = command.query.toLowerCase()
-        const files = this.projectFiles.get(this.resolve(command.project))
-        return { files: files?.filter((f) => f.includes(query)) ?? [] }
-      }
-      case "read_attachment":
-        return { data: this.agent.attachments.read(command.attachmentId) }
-      case "list_skills":
-        return {
-          skills: this.skills.offered(
-            this.find(command.sessionId).summary.project
-          ),
-        }
-      case "list_host_skills":
-        return { folder: this.skills.folder, skills: this.skills.hostSkills() }
-      case "remove_prompt":
-        this.record(command.sessionId, {
-          type: "prompt_removed",
-          promptId: command.promptId,
-        })
-        return {}
-      case "stop_run":
-        return { returned: this.agent.stop(command.sessionId) }
     }
   }
 

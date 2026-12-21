@@ -33,16 +33,14 @@ export class WorkbenchDriver {
     return project.locator("[data-session]").count()
   }
 
-  /** Open a Session in `path` from the Workbench, as a person does. */
+  /** Choose `path` (under `~`) on the front door, ready for its first Prompt. */
   async openSession(path: string) {
-    // The Rail's New Session, which is always there.
-    await this.page
-      .locator("[data-rail]")
-      .getByRole("button", { name: "New Session" })
-      .click()
-    await this.page.getByRole("textbox", { name: "Project" }).fill(path)
-    await this.page.getByRole("button", { name: "Open Session" }).click()
-    await this.session.waitFor()
+    await this.page.locator("[data-project-chip]").click()
+    await this.page.getByRole("button", { name: /Add a folder/ }).click()
+    for (const part of path.replace(/^~\//, "").split("/").filter(Boolean)) {
+      await this.page.locator(`[data-folder="${part}"]`).click()
+    }
+    await this.page.getByRole("button", { name: "Use this folder" }).click()
   }
 
   /** Open Settings at its section `title`, from the Rail's foot. */
@@ -80,10 +78,10 @@ export class WorkbenchDriver {
       .waitFor()
   }
 
-  /** Write a Prompt in the open Session and send it. */
+  /** Write a Prompt in the open Session (or front door) and send it. */
   async prompt(text: string) {
     await this.page.getByRole("textbox", { name: "Prompt" }).fill(text)
-    await this.page.getByRole("button", { name: /^Send/ }).click()
+    await this.page.getByRole("button", { name: /^(Send|Start)/ }).click()
   }
 
   /**

@@ -90,18 +90,15 @@ try {
   await page.keyboard.press("Escape")
   await page.getByRole("dialog").waitFor({ state: "hidden" })
 
-  // Open a Session in the Project.
-  await page
-    .getByRole("button", { name: /New Session/ })
-    .first()
-    .click()
-  await page.getByRole("textbox", { name: "Project" }).fill("~/dev/tally")
-  await page.getByRole("button", { name: "Open Session" }).click()
-  const session = page.locator("[data-document=session][data-status]")
-  await session.waitFor()
+  // Choose the Project on the front door via the folder browser.
+  await page.locator("[data-project-chip]").click()
+  await page.getByRole("button", { name: /Add a folder/ }).click()
+  await page.locator('[data-folder="dev"]').click()
+  await page.locator('[data-folder="tally"]').click()
+  await page.getByRole("button", { name: "Use this folder" }).click()
 
   // Choose the Model that thinks, from the picker, and how hard it thinks.
-  await page.locator("[data-model-picker='workbench-local/fake']").waitFor()
+  await page.locator("[data-model-picker]").waitFor()
   await page.locator("[data-model-picker]").click()
   await page
     .locator("[data-model-menu] [data-provider='workbench-local']")

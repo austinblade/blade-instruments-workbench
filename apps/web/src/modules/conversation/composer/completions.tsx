@@ -24,7 +24,7 @@ export function useCompletions({
   caret,
   write,
 }: {
-  sessionId: string
+  sessionId?: string
   project: string | undefined
   text: string
   caret: number
@@ -41,7 +41,13 @@ export function useCompletions({
     write(done.text, done.caret)
   }
   const files = useMention({ project, text, caret, choose: mentionFile })
-  const skills = useSkill({ sessionId, text, caret, choose: chooseSkill })
+  const skills = useSkill({
+    sessionId,
+    project,
+    text,
+    caret,
+    choose: chooseSkill,
+  })
   const listing = skills.open
     ? { id: "composer-skills", option: skillOptionId(skills.highlighted) }
     : files.files.length

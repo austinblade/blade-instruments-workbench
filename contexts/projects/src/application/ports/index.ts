@@ -20,3 +20,23 @@ export interface SkillFolders {
    */
   read(folder: string): Promise<SkillFile[]>
 }
+
+/** One folder on the Host, as the folder browser lists it. */
+export type ListedFolder = {
+  /** Absolute path of the folder being listed. */
+  path: string
+  /** Its parent folder, or null at the filesystem root. */
+  parent: string | null
+  /** The Host's home directory, so a Client can show ~. */
+  home: string
+  /** Visible subfolder names, sorted. */
+  folders: string[]
+}
+
+/** Folders on the Host, for choosing a Project and reading its branch. */
+export interface HostFolders {
+  /** List visible subfolders of `path`, or the Host's home when omitted. */
+  list(path?: string): Promise<ListedFolder>
+  /** The current git branch of `project`, or null if it is not a git repo. */
+  branch(project: string): Promise<string | null>
+}

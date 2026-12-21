@@ -25,6 +25,15 @@ export function hostSkillsIn(stateDir: string) {
         ...(problem ? { problem } : {}),
       }))
     },
+    /** The Skills a new Session in `project` would offer, by name. */
+    async forProject(project: string) {
+      const skills = await skillsFor(folders, folder, project)
+      return skills.map(({ name, description, from }) => ({
+        name,
+        description,
+        from,
+      }))
+    },
     catalog: {
       forProject: (project) => skillsFor(folders, folder, project),
     } satisfies SkillCatalog,

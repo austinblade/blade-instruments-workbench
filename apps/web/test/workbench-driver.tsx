@@ -114,7 +114,7 @@ export class WorkbenchDriver {
     return (
       this.sessionOpen ||
       this.setUpShown ||
-      document.querySelector("[data-document=empty]") !== null
+      document.querySelector("[data-document=front-door]") !== null
     )
   }
 

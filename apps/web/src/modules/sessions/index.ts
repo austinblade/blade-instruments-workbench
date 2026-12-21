@@ -1,3 +1,6 @@
-export { EmptyDocument } from "./empty-document"
-export { NewSessionProvider, useNewSession } from "./new-session"
+export {
+  NewSessionProvider,
+  useNewSession,
+  useRequestedSession,
+} from "./new-session"
 export { SessionsRail } from "./rail"

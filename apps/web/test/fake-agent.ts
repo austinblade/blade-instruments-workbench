@@ -1,4 +1,5 @@
 import type {
+  Command,
   Conversation,
   Event,
   NewAttachment,
@@ -37,6 +38,30 @@ export class FakeAgent {
 
   constructor(host: AgentHost) {
     this.host = host
+  }
+
+  /** Run a prompt/attachment/stop command; undefined for any other command. */
+  run(command: Command) {
+    switch (command.type) {
+      case "prompt":
+        this.prompt(
+          command.sessionId,
+          command.text,
+          command.waiting,
+          command.attachments
+        )
+        return {}
+      case "read_attachment":
+        return { data: this.attachments.read(command.attachmentId) }
+      case "remove_prompt":
+        this.host.record(command.sessionId, {
+          type: "prompt_removed",
+          promptId: command.promptId,
+        })
+        return {}
+      case "stop_run":
+        return { returned: this.stop(command.sessionId) }
+    }
   }
 
   /** The Agent's reply to the next Prompt, part by part. */

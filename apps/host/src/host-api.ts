@@ -5,7 +5,13 @@ import {
   type HostMessage,
 } from "@workbench/host-api"
 import type { Accounts } from "@workbench/accounts"
-import { findFiles, type ProjectFolder } from "@workbench/projects"
+import {
+  browseFolders,
+  findFiles,
+  projectBranch,
+  type HostFolders,
+  type ProjectFolder,
+} from "@workbench/projects"
 import type { Hold, Sessions } from "@workbench/sessions"
 
 import type { HostSkills } from "./skills.ts"
@@ -15,8 +21,10 @@ export type HostApiOptions = {
   accounts: Accounts
   /** Lists a Project's files, for finding one by name. */
   projectFolder: ProjectFolder
+  /** Browses folders on the Host and reads a Project's git branch. */
+  hostFolders: HostFolders
   /** The Host's own Skills, in its skills folder. */
-  skills: Pick<HostSkills, "folder" | "list">
+  skills: Pick<HostSkills, "folder" | "list" | "forProject">
   epoch: string
   /** A Project's folder as a Client named it, as an absolute path; or throw. */
   resolveProject(path: string): Promise<string>
@@ -128,8 +136,15 @@ const LISTING_COMMANDS = new Set<Command["type"]>([
   "read_session",
 ])
 
+const PROJECT_COMMANDS = new Set<Command["type"]>([
+  "find_files",
+  "list_project_skills",
+  "list_folders",
+  "project_branch",
+])
+
 function run(command: Command, context: Context) {
-  if (command.type === "find_files") return runProjects(command, context)
+  if (PROJECT_COMMANDS.has(command.type)) return runProjects(command, context)
   if (command.type === "list_skills")
     return context.sessions.skills(command.sessionId).then((skills) => ({
       skills,
@@ -227,14 +242,25 @@ async function runListing(command: Command, { sessions }: Context) {
   }
 }
 
-/** What a person asks of a Project's folder. */
-async function runProjects(
-  command: Extract<Command, { type: "find_files" }>,
-  context: Context
-) {
-  const project = await context.resolveProject(command.project)
-  return {
-    files: await findFiles(context.projectFolder, project, command.query),
+/** What a person asks of a Project's folder or the Host's folders. */
+async function runProjects(command: Command, context: Context) {
+  switch (command.type) {
+    case "find_files": {
+      const project = await context.resolveProject(command.project)
+      return {
+        files: await findFiles(context.projectFolder, project, command.query),
+      }
+    }
+    case "list_project_skills": {
+      const project = await context.resolveProject(command.project)
+      return { skills: await context.skills.forProject(project) }
+    }
+    case "list_folders":
+      return browseFolders(context.hostFolders, command.path)
+    case "project_branch": {
+      const project = await context.resolveProject(command.project)
+      return { branch: await projectBranch(context.hostFolders, project) }
+    }
   }
 }
 
@@ -243,7 +269,16 @@ async function runSessions(command: Command, context: Context) {
   switch (command.type) {
     case "open_session": {
       const project = await context.resolveProject(command.project)
-      return { sessionId: (await sessions.open(project, command.model)).id }
+      const opened = await sessions.open(project, command.model)
+      if (command.prompt) {
+        await sessions.prompt(
+          opened.id,
+          command.prompt.text,
+          undefined,
+          command.prompt.attachments
+        )
+      }
+      return { sessionId: opened.id }
     }
     case "choose_model":
       return {

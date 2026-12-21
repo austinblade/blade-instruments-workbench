@@ -100,8 +100,11 @@ green.
    - **Built:** Recall a Prompt: ↑ in an empty Composer, and ↓, through
      a Session's own Prompts, read from its Conversation, with what they
      carried.
-6. **A New Session front door:** a Project picker (the folder dialog in
-   Desktop) and recent Projects.
+6. **Built:** Start a Session (the New Session front door): a Composer
+   with a tray underneath for Project, read-only git branch, Model and
+   Thinking Level; recent Projects from Sessions, and an in-workbench
+   folder browser over the Host's disk (no path typing); nothing opens on
+   the Host until the first Prompt is sent.
 7. **Rework a conversation:** edit and resend, retry, fork (the
    conversation only); the Session menu: rename, clone, export.
 8. **Keyboard and search:** ⌘K across everything, ⌘N, ⌘B, ⌘,; the Rail's

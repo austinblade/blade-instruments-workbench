@@ -62,12 +62,19 @@ export type ReturnedPrompt = z.infer<typeof ReturnedPrompt>
 export const Command = z.discriminatedUnion("type", [
   /**
    * Open a Session in a Project: `project` is a folder on the Host. It runs
-   * on `model` if given, or else on the Default Model.
+   * on `model` if given, or else on the Default Model. With `prompt`, it
+   * sends the first Prompt in the same command.
    */
   z.object({
     type: z.literal("open_session"),
     project: z.string().min(1),
     model: ModelChoice.optional(),
+    prompt: z
+      .object({
+        text: z.string(),
+        attachments: z.array(NewAttachment).optional(),
+      })
+      .optional(),
   }),
   /** Run a Session on `model` from its Agent's next model request. */
   z.object({
@@ -190,8 +197,29 @@ export const Command = z.discriminatedUnion("type", [
    * the Project's winning a name both have.
    */
   z.object({ type: z.literal("list_skills"), sessionId: SessionId }),
+  /**
+   * The Skills a new Session in `project` would offer, by name, before a
+   * Session exists.
+   */
+  z.object({
+    type: z.literal("list_project_skills"),
+    project: z.string().min(1),
+  }),
   /** The Host's own skills folder, and every Skill in it. */
   z.object({ type: z.literal("list_host_skills") }),
+  /**
+   * The visible subfolders of `path` on the Host, or the Host's home when
+   * omitted, for choosing a Project.
+   */
+  z.object({
+    type: z.literal("list_folders"),
+    path: z.string().optional(),
+  }),
+  /** The current git branch of `project`, or null when not a git repo. */
+  z.object({
+    type: z.literal("project_branch"),
+    project: z.string().min(1),
+  }),
 ])
 export type Command = z.infer<typeof Command>
 export type CommandType = Command["type"]
@@ -229,11 +257,19 @@ export const Results = {
   /** Paths relative to the Project's folder, with forward slashes. */
   find_files: z.object({ files: z.array(z.string()) }),
   list_skills: z.object({ skills: z.array(Skill) }),
+  list_project_skills: z.object({ skills: z.array(Skill) }),
   /** `folder` is an absolute path on the Host. Skills are by name. */
   list_host_skills: z.object({
     folder: z.string(),
     skills: z.array(FolderSkill),
   }),
+  list_folders: z.object({
+    path: z.string(),
+    parent: z.string().nullable(),
+    home: z.string(),
+    folders: z.array(z.string()),
+  }),
+  project_branch: z.object({ branch: z.string().nullable() }),
 } satisfies Record<CommandType, z.ZodType>
 export type ResultOf<T extends CommandType> = z.infer<(typeof Results)[T]>
 

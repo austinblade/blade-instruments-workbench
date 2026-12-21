@@ -4,7 +4,7 @@ import type { AddressInfo } from "node:net"
 import { createAccounts } from "@workbench/accounts"
 import type { AgentRuntime } from "@workbench/agent-runtime"
 import { createProcessRunner } from "@workbench/processes-node"
-import { projectFiles } from "@workbench/project-files"
+import { hostFolders, projectFiles } from "@workbench/project-files"
 import { createSessions } from "@workbench/sessions"
 
 import { attachmentFiles } from "./attachment-files.ts"
@@ -75,10 +75,12 @@ export async function startHost(options: StartOptions): Promise<StartedHost> {
   })
   const accounts = createAccounts({ providers: options.runtime })
   let stop = () => {}
+  const runner = createProcessRunner()
   const endpoint = hostApi({
     sessions,
     accounts,
-    projectFolder: projectFiles({ runner: createProcessRunner() }),
+    projectFolder: projectFiles({ runner }),
+    hostFolders: hostFolders({ home: options.home, runner }),
     skills,
     epoch,
     resolveProject: projectResolver(options.home),

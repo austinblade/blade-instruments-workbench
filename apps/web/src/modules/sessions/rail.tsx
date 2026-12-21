@@ -85,7 +85,7 @@ export function SessionsRail() {
             variant="ghost"
             size="icon-sm"
             aria-label="Add a Project"
-            onClick={() => newSession()}
+            onClick={() => newSession(undefined, { browse: true })}
           >
             <FolderPlusIcon />
           </Button>

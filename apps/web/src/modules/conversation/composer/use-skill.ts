@@ -13,11 +13,13 @@ import { skillAt, skillsLike } from "./skills"
  */
 export function useSkill({
   sessionId,
+  project,
   text,
   caret,
   choose,
 }: {
-  sessionId: string
+  sessionId?: string
+  project?: string
   text: string
   caret: number
   choose: (name: string) => void
@@ -31,16 +33,24 @@ export function useSkill({
   const [closedOn, setClosedOn] = useState<string>()
 
   useEffect(() => {
+    setOffered(undefined)
     if (!naming) return
+    if (!sessionId && !project) {
+      setOffered([])
+      return
+    }
     let current = true
-    host.listSkills(sessionId).then(
+    const load = sessionId
+      ? host.listSkills(sessionId)
+      : host.listProjectSkills(project!)
+    load.then(
       (skills) => current && setOffered(skills),
       () => current && setOffered([])
     )
     return () => {
       current = false
     }
-  }, [host, sessionId, naming])
+  }, [host, sessionId, project, naming])
   useEffect(() => setHighlighted(0), [query])
 
   const open = naming && closedOn !== text && offered !== undefined

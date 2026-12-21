@@ -18,10 +18,12 @@ import { ThinkingPicker } from "./thinking-picker"
 export function ModelControls({
   sessionId,
   current,
+  choose,
   failed,
 }: {
-  sessionId: string
+  sessionId?: string
   current: ModelChoice | null
+  choose?: (choice: ModelChoice) => void
   failed: (message: string) => void
 }) {
   const host = useHost()
@@ -35,10 +37,16 @@ export function ModelControls({
   const providerName = (id: string) =>
     providers?.find((p) => p.id === id)?.name ?? id
 
-  const runOn = (choice: ModelChoice) =>
+  const runOn = (choice: ModelChoice) => {
+    if (choose) {
+      choose(choice)
+      return
+    }
+    if (!sessionId) return
     void host
       .chooseModel(sessionId, choice)
       .catch((error: Error) => failed(error.message))
+  }
 
   const chooseModel = (chosen: Model) =>
     runOn({

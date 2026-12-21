@@ -19,13 +19,19 @@ export abstract class HostCommands {
 
   /**
    * Open a Session in the Project at `project`, a folder on the Host, on
-   * `model` or else the Default Model.
+   * `model` or else the Default Model. With `prompt`, sends the first
+   * Prompt in the same command.
    */
-  async open(project: string, model?: ModelChoice) {
+  async open(
+    project: string,
+    model?: ModelChoice,
+    prompt?: { text: string; attachments?: NewAttachment[] }
+  ) {
     const { sessionId } = await this.request({
       type: "open_session",
       project,
       model,
+      ...(prompt ? { prompt } : {}),
     })
     return sessionId
   }
@@ -162,9 +168,27 @@ export abstract class HostCommands {
     return (await this.request({ type: "list_skills", sessionId })).skills
   }
 
+  /** The Skills a new Session in `project` would offer, by name. */
+  async listProjectSkills(project: string) {
+    return (await this.request({ type: "list_project_skills", project })).skills
+  }
+
   /** The Host's own skills folder, and every Skill in it, by name. */
   async listHostSkills() {
     return this.request({ type: "list_host_skills" })
+  }
+
+  /** Visible subfolders of `path` on the Host, or home when omitted. */
+  listFolders(path?: string) {
+    return this.request({
+      type: "list_folders",
+      ...(path ? { path } : {}),
+    })
+  }
+
+  /** The current git branch of `project`, or null when not a git repo. */
+  async projectBranch(project: string) {
+    return (await this.request({ type: "project_branch", project })).branch
   }
 
   /**

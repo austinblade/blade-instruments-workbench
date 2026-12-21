@@ -4,6 +4,7 @@ import { runFeature } from "./features"
 import { accountSteps } from "./steps/accounts"
 import { attachmentSteps } from "./steps/attachments"
 import { attentionSteps } from "./steps/attention"
+import { frontDoorSteps } from "./steps/front-door"
 import { listingSteps } from "./steps/listing"
 import { modelSteps } from "./steps/models"
 import { questionSteps } from "./steps/questions"
@@ -38,6 +39,7 @@ for (const path of features)
       attachmentSteps,
       skillSteps,
       recallSteps,
+      frontDoorSteps,
     ])
   )
     any = true
