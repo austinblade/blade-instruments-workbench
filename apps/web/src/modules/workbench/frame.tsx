@@ -1,4 +1,5 @@
-import { MessagesSquareIcon, PanelLeftIcon } from "lucide-react"
+import { useLocation } from "@tanstack/react-router"
+import { MessagesSquareIcon, PanelLeftIcon, PanelRightIcon } from "lucide-react"
 import { useMemo, type ReactNode } from "react"
 
 import { Button } from "@/components/ui/button"
@@ -13,15 +14,21 @@ import {
 } from "@/components/ui/workbench"
 import { Reconnecting } from "@/modules/connection"
 
+import {
+  CanvasRegistryProvider,
+  toWorkbenchViews,
+  useDocumentCanvasState,
+  useOptionalCanvasRegistry,
+} from "./canvas"
 import { RailChrome, RailFooter } from "./rail-chrome"
 import { SearchPaletteProvider } from "./search-palette"
 import { WorkbenchShortcuts } from "./shortcuts"
 
 /**
- * The Workbench: the Rail on the left and the Document in the middle
- * (apps/web/CONTEXT.md), drawn by Blade Instruments UI's Workbench. The
- * Rail is one View with no activity bar; the Canvas (Blade Instruments UI's
- * aside) has no Views yet, so it draws nothing.
+ * The Workbench: the Rail on the left, the Document in the middle, and the
+ * tabbed Canvas on the right (apps/web/CONTEXT.md), drawn by Blade Instruments
+ * UI's Workbench. When the active Document offers no Canvas Views, the Canvas
+ * stays hidden (`hideEmpty`).
  */
 export function WorkbenchFrame({
   rail,
@@ -30,6 +37,27 @@ export function WorkbenchFrame({
   rail: ReactNode
   children: ReactNode
 }) {
+  const existing = useOptionalCanvasRegistry()
+  const inner = <WorkbenchShell rail={rail}>{children}</WorkbenchShell>
+  return existing ? (
+    inner
+  ) : (
+    <CanvasRegistryProvider>{inner}</CanvasRegistryProvider>
+  )
+}
+
+function WorkbenchShell({
+  rail,
+  children,
+}: {
+  rail: ReactNode
+  children: ReactNode
+}) {
+  const pathname = useLocation({ select: (l) => l.pathname })
+  const registry = useOptionalCanvasRegistry()
+  const canvasViews = registry?.views ?? []
+  const docCanvas = useDocumentCanvasState(pathname)
+
   const views = useMemo(
     () => [
       {
@@ -46,11 +74,22 @@ export function WorkbenchFrame({
           </SidePanelContent>
         ),
       },
+      ...toWorkbenchViews(canvasViews),
     ],
-    [rail]
+    [rail, canvasViews]
   )
+
   return (
-    <WorkbenchProvider views={views} hideEmpty overlayBelow={768}>
+    <WorkbenchProvider
+      views={views}
+      mode={{ right: "tabs" }}
+      open={{ right: docCanvas.open }}
+      tabs={{ right: docCanvas.tabs }}
+      onOpenChange={docCanvas.onOpenChange}
+      onTabsChange={docCanvas.onTabsChange}
+      hideEmpty
+      overlayBelow={768}
+    >
       <SearchPaletteProvider>
         <WorkbenchShortcuts />
         <div className="flex h-dvh w-full overflow-hidden bg-background">
@@ -65,13 +104,19 @@ export function WorkbenchFrame({
             <WorkbenchHandle side="left" />
             <WorkbenchMain minSize={320}>
               <main className="flex h-full min-h-0 flex-col">
-                <ShowRail />
+                <DocumentBar />
                 <Reconnecting />
                 <div className="min-h-0 flex-1">{children}</div>
               </main>
             </WorkbenchMain>
             <WorkbenchHandle side="right" />
-            <WorkbenchPanel side="right" defaultSize={320} minSize={200} />
+            <WorkbenchPanel
+              side="right"
+              defaultSize={420}
+              minSize={240}
+              keepMounted
+              actions={<HideCanvas />}
+            />
           </ResizablePanelGroup>
         </div>
       </SearchPaletteProvider>
@@ -79,20 +124,55 @@ export function WorkbenchFrame({
   )
 }
 
-/** While the Rail is hidden, the way to bring it back. */
-function ShowRail() {
-  const { open, toggle } = useWorkbench()
-  if (open.left) return null
+/**
+ * Top bar of the Document when either the Rail or the Canvas needs a toggle
+ * button to bring it back. Renders nothing while the Rail is open and the
+ * Canvas is either open or has no Views.
+ */
+function DocumentBar() {
+  const { open, hidden, toggle } = useWorkbench()
+  const showRail = !open.left
+  const showCanvas = !hidden.right && !open.right
+  if (!showRail && !showCanvas) return null
   return (
     <div className="flex h-10 shrink-0 items-center px-2">
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        aria-label="Show the Rail"
-        onClick={() => toggle("left")}
-      >
-        <PanelLeftIcon />
-      </Button>
+      {showRail && (
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Show the Rail"
+          onClick={() => toggle("left")}
+        >
+          <PanelLeftIcon />
+        </Button>
+      )}
+      {showCanvas && (
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Show the Canvas"
+          className="ml-auto"
+          onClick={() => toggle("right")}
+        >
+          <PanelRightIcon />
+        </Button>
+      )}
     </div>
+  )
+}
+
+/** At the top-right of the Canvas tab strip, so the toggle stays in place. */
+function HideCanvas() {
+  const { open, toggle } = useWorkbench()
+  if (!open.right) return null
+  return (
+    <Button
+      variant="ghost"
+      size="icon-sm"
+      aria-label="Hide the Canvas"
+      onClick={() => toggle("right")}
+    >
+      <PanelRightIcon />
+    </Button>
   )
 }

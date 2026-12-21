@@ -115,8 +115,11 @@ green.
    and keyboard navigation); global shortcuts (`⌘K`, `⌘N`, `⌘B`, `⌘,`,
    `⌘[`, `⌘]`); Rail chrome Search, Back, and Forward buttons wired to
    navigation history.
-9. **The Canvas:** the right side and its Tabs, in the core, so the Changes
-   can open there.
+9. **Built:** The Canvas: the right side and its Tabs in `tabs` mode, with
+   an inline `+` searchable tab picker popover, quiet empty state, maximize
+   (`Esc` to restore), per-Document Tab and open-state persistence, `⌥⌘B`
+   and Search palette toggling, and `useCanvas()`/`useCanvasView()` View
+   registration (`hideEmpty` keeps it hidden until a Document offers Views).
 10. **Source control:** the Changes (diffs, stage, discard), a Worktree per
     Session, commit, and finishing back to the Base Branch.
 11. **Terminal:** a dock of terminals, and a Project's run configurations.

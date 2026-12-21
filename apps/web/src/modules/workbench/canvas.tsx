@@ -1,0 +1,187 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react"
+
+import {
+  useWorkbench,
+  type WorkbenchSide,
+  type WorkbenchTabs,
+  type WorkbenchView,
+} from "@/components/ui/workbench"
+
+import {
+  canvasStateFor,
+  loadCanvasStates,
+  saveCanvasStates,
+  type DocumentCanvasState,
+} from "./canvas-storage"
+
+/** A View a Document or Extension offers to the Canvas. */
+export type CanvasView = {
+  readonly id: string
+  readonly label: string
+  readonly icon: ReactNode
+  readonly badge?: number | boolean
+  readonly badgeLabel?: string
+  readonly shortcut?: string
+  readonly content: ReactNode
+}
+
+type CanvasRegistryValue = {
+  readonly views: readonly CanvasView[]
+  readonly register: (view: CanvasView) => void
+  readonly unregister: (id: string) => void
+}
+
+const CanvasRegistryContext = createContext<CanvasRegistryValue | null>(null)
+
+/**
+ * Holds the Canvas Views offered by the active Document (or by an outer
+ * provider, such as `@web` test fixtures). Descendants register Views with
+ * `useCanvasView`.
+ */
+export function CanvasRegistryProvider({
+  views: provided = [],
+  children,
+}: {
+  readonly views?: readonly CanvasView[]
+  readonly children: ReactNode
+}) {
+  const [registered, setRegistered] = useState<readonly CanvasView[]>([])
+
+  const register = useCallback((view: CanvasView) => {
+    setRegistered((prev) => {
+      const idx = prev.findIndex((v) => v.id === view.id)
+      if (idx === -1) return [...prev, view]
+      const next = [...prev]
+      next[idx] = view
+      return next
+    })
+  }, [])
+
+  const unregister = useCallback((id: string) => {
+    setRegistered((prev) => prev.filter((v) => v.id !== id))
+  }, [])
+
+  const views = useMemo(() => {
+    if (provided.length === 0) return registered
+    const seen = new Set(provided.map((v) => v.id))
+    return [...provided, ...registered.filter((v) => !seen.has(v.id))]
+  }, [provided, registered])
+
+  const value = useMemo(
+    () => ({ views, register, unregister }),
+    [views, register, unregister]
+  )
+
+  return (
+    <CanvasRegistryContext.Provider value={value}>
+      {children}
+    </CanvasRegistryContext.Provider>
+  )
+}
+
+export function useOptionalCanvasRegistry() {
+  return useContext(CanvasRegistryContext)
+}
+
+/**
+ * Offer a View to the Canvas while the calling component is mounted. Pass
+ * `null` to withhold it.
+ */
+export function useCanvasView(view: CanvasView | null) {
+  const registry = useContext(CanvasRegistryContext)
+  const id = view?.id
+  useEffect(() => {
+    if (!registry || !view) return
+    registry.register(view)
+  }, [registry, view])
+  useEffect(() => {
+    if (!registry || !id) return
+    return () => registry.unregister(id)
+  }, [registry, id])
+}
+
+/** Control the right-side Canvas from inside the Workbench. */
+export function useCanvas() {
+  const wb = useWorkbench()
+  return {
+    open: wb.open.right,
+    hasViews: !wb.hidden.right,
+    tabs: wb.tabs.right,
+    activeTab: wb.view.right || undefined,
+    maximized: wb.maximized === "right",
+    setOpen: (next: boolean) => wb.setOpen("right", next),
+    toggle: () => wb.toggle("right"),
+    show: (id: string) => wb.show(id),
+    closeTab: (id: string) => wb.closeTab(id),
+    setMaximized: (next: boolean) => wb.setMaximized(next ? "right" : null),
+  }
+}
+
+export function toWorkbenchViews(
+  views: readonly CanvasView[]
+): WorkbenchView[] {
+  return views.map((v) => ({
+    id: v.id,
+    label: v.label,
+    icon: v.icon,
+    badge: v.badge,
+    badgeLabel: v.badgeLabel,
+    shortcut: v.shortcut,
+    defaultSide: "right",
+    content: v.content,
+  }))
+}
+
+/**
+ * Per-Document Canvas state (open/closed, open Tabs, active Tab) persisted
+ * in `localStorage`, keyed by the active Document's path.
+ */
+export function useDocumentCanvasState(documentKey: string) {
+  const [states, setStates] = useState<Record<string, DocumentCanvasState>>(
+    () => loadCanvasStates()
+  )
+  const current = canvasStateFor(states, documentKey)
+
+  const update = useCallback(
+    (updater: (prev: DocumentCanvasState) => DocumentCanvasState) => {
+      setStates((prev) => {
+        const nextForDoc = updater(canvasStateFor(prev, documentKey))
+        const next = { ...prev, [documentKey]: nextForDoc }
+        saveCanvasStates(next)
+        return next
+      })
+    },
+    [documentKey]
+  )
+
+  const onOpenChange = useCallback(
+    (side: WorkbenchSide, open: boolean) => {
+      if (side !== "right") return
+      update((prev) => ({ ...prev, open }))
+    },
+    [update]
+  )
+
+  const onTabsChange = useCallback(
+    (side: WorkbenchSide, tabs: WorkbenchTabs) => {
+      if (side !== "right") return
+      update((prev) => ({ ...prev, tabs }))
+    },
+    [update]
+  )
+
+  return {
+    open: current.open,
+    tabs: current.tabs,
+    onOpenChange,
+    onTabsChange,
+  }
+}

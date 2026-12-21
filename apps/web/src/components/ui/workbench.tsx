@@ -12,15 +12,9 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from '@/components/ui/context-menu'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuShortcut,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Kbd } from '@/components/ui/kbd'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { ResizableHandle, ResizablePanel } from '@/components/ui/resizable'
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
@@ -723,10 +717,16 @@ type WorkbenchViewsProps = {
 
 function WorkbenchViews({ side, keepMounted, empty, actions }: WorkbenchViewsProps) {
   const { views, layout, mode, tabs, view, group } = useWorkbenchContext()
+  const [pickerOpen, setPickerOpen] = React.useState(false)
   if (mode[side] === 'tabs' && layout[side].length > 0)
     return (
       <>
-        <WorkbenchTabStrip side={side} actions={actions} />
+        <WorkbenchTabStrip
+          side={side}
+          actions={actions}
+          pickerOpen={pickerOpen}
+          onPickerOpenChange={setPickerOpen}
+        />
         {view[side] ? (
           <div
             role="tabpanel"
@@ -736,7 +736,7 @@ function WorkbenchViews({ side, keepMounted, empty, actions }: WorkbenchViewsPro
             <ShowingView ids={tabs[side]} showing={view[side]} keepMounted={keepMounted} />
           </div>
         ) : (
-          <WorkbenchLauncher side={side} />
+          <WorkbenchEmptyTabs onOpenPicker={() => setPickerOpen(true)} />
         )}
       </>
     )
@@ -997,14 +997,24 @@ function ViewBadge({ badge }: Pick<WorkbenchView, 'badge'>) {
 }
 
 /**
- * A tabs side's top row: its open tabs, then a + that lists every view on the
- * side and a ⤢ that maximizes it. Tabs drag to reorder; right-click one for
+ * A tabs side's top row: its open tabs followed inline by a searchable +
+ * picker that lists offered views and open tabs, then ⤢ to maximize and any
+ * caller actions at the far right. Tabs drag to reorder; right-click one for
  * the same from the keyboard, and to move it to the other side.
  */
-function WorkbenchTabStrip({ side, actions }: { side: WorkbenchSide; actions?: React.ReactNode }) {
+function WorkbenchTabStrip({
+  side,
+  actions,
+  pickerOpen,
+  onPickerOpenChange,
+}: {
+  side: WorkbenchSide
+  actions?: React.ReactNode
+  pickerOpen: boolean
+  onPickerOpenChange: (open: boolean) => void
+}) {
   const {
     views,
-    layout,
     tabs,
     view,
     overlay,
@@ -1043,147 +1053,122 @@ function WorkbenchTabStrip({ side, actions }: { side: WorkbenchSide; actions?: R
 
   const focusTab = (id: string) => listRef.current?.ownerDocument.getElementById(tabId(group, side, id))?.focus()
 
-  const launcherItems = layout[side].map((id) => {
-    const item = views.find((candidate) => candidate.id === id)
-    if (!item) return null
-    return (
-      <DropdownMenuItem key={id} data-view={id} onSelect={() => show(id)}>
-        {item.icon}
-        <span className="flex-1 truncate">{item.label}</span>
-        <ViewBadge badge={item.badge} />
-        {item.shortcut && <DropdownMenuShortcut>{item.shortcut}</DropdownMenuShortcut>}
-      </DropdownMenuItem>
-    )
-  })
-
   return (
-    <div data-slot="workbench-tabs" data-side={side} className="flex h-10 shrink-0 items-stretch border-b">
-      <div
-        ref={listRef}
-        role="tablist"
-        aria-label={side === 'left' ? 'Primary views' : 'Secondary views'}
-        data-drop-target={drop ? '' : undefined}
-        className="relative flex min-w-0 flex-1 overflow-x-auto"
-        onKeyDown={(event) => {
-          const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key]
-          if (!step || !view[side]) return
-          event.preventDefault()
-          const next = ids[(ids.indexOf(view[side]) + step + ids.length) % ids.length]
-          show(next)
-          focusTab(next)
-        }}
-        onDragOver={(event) => {
-          if (!event.dataTransfer.types.includes(dragType)) return
-          event.preventDefault()
-          event.dataTransfer.dropEffect = 'move'
-          const next = dropTarget(event)
-          if (next?.index !== drop?.index || next?.left !== drop?.left) setDrop(next)
-        }}
-        onDragLeave={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget as Node)) setDrop(undefined)
-        }}
-        onDrop={(event) => {
-          const id = event.dataTransfer.getData(dragType)
-          setDrop(undefined)
-          if (!id) return
-          event.preventDefault()
-          const target = dropTarget(event)
-          if (target) moveTab(id, target.index)
-        }}
-      >
-        {ids.map((id, index) => {
-          const item = views.find((candidate) => candidate.id === id)
-          if (!item) return null
-          const selected = id === view[side]
-          return (
-            <ContextMenu key={id}>
-              <ContextMenuTrigger asChild>
-                <div
-                  data-slot="workbench-tab"
-                  data-state={selected ? 'active' : 'inactive'}
-                  data-dragging={dragging === id || undefined}
-                  draggable
-                  onDragStart={(event) => {
-                    event.dataTransfer.setData(dragType, id)
-                    event.dataTransfer.effectAllowed = 'move'
-                    setDragging(id)
-                  }}
-                  onDragEnd={() => setDragging(undefined)}
-                  // A middle click closes, as in a browser.
-                  onAuxClick={(event) => {
-                    if (event.button === 1) closeTab(id)
-                  }}
-                  className="group/tab relative flex max-w-48 shrink-0 items-center text-muted-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-primary after:opacity-0 hover:text-foreground data-dragging:opacity-40 data-[state=active]:text-foreground data-[state=active]:after:opacity-100"
-                >
-                  <button
-                    type="button"
-                    role="tab"
-                    id={tabId(group, side, id)}
-                    aria-selected={selected}
-                    aria-label={badgedLabel(item)}
-                    tabIndex={selected ? 0 : -1}
-                    onClick={() => show(id)}
-                    // Inside the strip, which scrolls and so clips an outline drawn outside.
-                    className="flex h-full min-w-0 items-center gap-2 pr-1 pl-3 text-small font-medium focus-visible:-outline-offset-1 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+    <div data-slot="workbench-tabs" data-side={side} className="flex h-10 shrink-0 items-center gap-1 border-b px-2">
+      <div className="flex min-w-0 flex-1 items-center gap-1">
+        <div
+          ref={listRef}
+          role="tablist"
+          aria-label={side === 'left' ? 'Primary views' : 'Secondary views'}
+          data-drop-target={drop ? '' : undefined}
+          className="relative flex min-w-0 items-center gap-1 overflow-x-auto"
+          onKeyDown={(event) => {
+            const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key]
+            if (!step || !view[side]) return
+            event.preventDefault()
+            const next = ids[(ids.indexOf(view[side]) + step + ids.length) % ids.length]
+            show(next)
+            focusTab(next)
+          }}
+          onDragOver={(event) => {
+            if (!event.dataTransfer.types.includes(dragType)) return
+            event.preventDefault()
+            event.dataTransfer.dropEffect = 'move'
+            const next = dropTarget(event)
+            if (next?.index !== drop?.index || next?.left !== drop?.left) setDrop(next)
+          }}
+          onDragLeave={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget as Node)) setDrop(undefined)
+          }}
+          onDrop={(event) => {
+            const id = event.dataTransfer.getData(dragType)
+            setDrop(undefined)
+            if (!id) return
+            event.preventDefault()
+            const target = dropTarget(event)
+            if (target) moveTab(id, target.index)
+          }}
+        >
+          {ids.map((id, index) => {
+            const item = views.find((candidate) => candidate.id === id)
+            if (!item) return null
+            const selected = id === view[side]
+            return (
+              <ContextMenu key={id}>
+                <ContextMenuTrigger asChild>
+                  <div
+                    data-slot="workbench-tab"
+                    data-state={selected ? 'active' : 'inactive'}
+                    data-dragging={dragging === id || undefined}
+                    draggable
+                    onDragStart={(event) => {
+                      event.dataTransfer.setData(dragType, id)
+                      event.dataTransfer.effectAllowed = 'move'
+                      setDragging(id)
+                    }}
+                    onDragEnd={() => setDragging(undefined)}
+                    // A middle click closes, as in a browser.
+                    onAuxClick={(event) => {
+                      if (event.button === 1) closeTab(id)
+                    }}
+                    className="group/tab relative flex h-7 max-w-44 shrink-0 items-center border border-transparent text-muted-foreground hover:bg-sidebar-accent hover:text-foreground data-dragging:opacity-40 data-[state=active]:border-border data-[state=active]:bg-sidebar-accent data-[state=active]:text-foreground"
                   >
-                    {item.icon}
-                    <span className="truncate">{item.label}</span>
-                    <ViewBadge badge={item.badge} />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`Close ${item.label}`}
-                    tabIndex={-1}
-                    onClick={() => closeTab(id)}
-                    className="mr-2 flex size-6 shrink-0 items-center justify-center opacity-0 group-hover/tab:opacity-100 group-data-[state=active]/tab:opacity-100 hover:bg-sidebar-accent [&_svg]:size-3"
-                  >
-                    <XIcon />
-                  </button>
-                </div>
-              </ContextMenuTrigger>
-              <ContextMenuContent>
-                <ContextMenuItem onSelect={() => closeTab(id)}>Close</ContextMenuItem>
-                <ContextMenuItem disabled={ids.length === 1} onSelect={() => closeOtherTabs(id)}>
-                  Close others
-                </ContextMenuItem>
-                <ContextMenuSeparator />
-                <ContextMenuItem disabled={index === 0} onSelect={() => moveTab(id, index - 1)}>
-                  Move left
-                </ContextMenuItem>
-                <ContextMenuItem disabled={index === ids.length - 1} onSelect={() => moveTab(id, index + 1)}>
-                  Move right
-                </ContextMenuItem>
-                <ContextMenuSeparator />
-                <ContextMenuItem onSelect={() => move(id, other, Infinity)}>Move to {SIDE_NAME[other]}</ContextMenuItem>
-              </ContextMenuContent>
-            </ContextMenu>
-          )
-        })}
-        {drop && (
-          <div
-            aria-hidden
-            // The line sits between two tabs, so it is placed by measurement.
-            ref={place({ left: `${drop.left}px` })}
-            className="pointer-events-none absolute inset-y-2 w-px -translate-x-1/2 bg-primary"
-          />
-        )}
+                    <button
+                      type="button"
+                      role="tab"
+                      id={tabId(group, side, id)}
+                      aria-selected={selected}
+                      aria-label={badgedLabel(item)}
+                      tabIndex={selected ? 0 : -1}
+                      onClick={() => show(id)}
+                      // Inside the strip, which scrolls and so clips an outline drawn outside.
+                      className="flex h-full min-w-0 items-center gap-2 pr-1 pl-2 text-small font-medium focus-visible:-outline-offset-1 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+                    >
+                      {item.icon}
+                      <span className="truncate">{item.label}</span>
+                      <ViewBadge badge={item.badge} />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Close ${item.label}`}
+                      tabIndex={-1}
+                      onClick={() => closeTab(id)}
+                      className="mr-1 flex size-5 shrink-0 items-center justify-center opacity-0 group-hover/tab:opacity-100 group-data-[state=active]/tab:opacity-100 hover:bg-background [&_svg]:size-3"
+                    >
+                      <XIcon />
+                    </button>
+                  </div>
+                </ContextMenuTrigger>
+                <ContextMenuContent>
+                  <ContextMenuItem onSelect={() => closeTab(id)}>Close</ContextMenuItem>
+                  <ContextMenuItem disabled={ids.length === 1} onSelect={() => closeOtherTabs(id)}>
+                    Close others
+                  </ContextMenuItem>
+                  <ContextMenuSeparator />
+                  <ContextMenuItem disabled={index === 0} onSelect={() => moveTab(id, index - 1)}>
+                    Move left
+                  </ContextMenuItem>
+                  <ContextMenuItem disabled={index === ids.length - 1} onSelect={() => moveTab(id, index + 1)}>
+                    Move right
+                  </ContextMenuItem>
+                  <ContextMenuSeparator />
+                  <ContextMenuItem onSelect={() => move(id, other, Infinity)}>Move to {SIDE_NAME[other]}</ContextMenuItem>
+                </ContextMenuContent>
+              </ContextMenu>
+            )
+          })}
+          {drop && (
+            <div
+              aria-hidden
+              // The line sits between two tabs, so it is placed by measurement.
+              ref={place({ left: `${drop.left}px` })}
+              className="pointer-events-none absolute inset-y-1 w-px -translate-x-1/2 bg-primary"
+            />
+          )}
+        </div>
+        <WorkbenchTabPicker side={side} open={pickerOpen} onOpenChange={onPickerOpenChange} />
       </div>
-      <div className="flex shrink-0 items-center gap-px px-2">
-        <DropdownMenu>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon-sm" aria-label="Open a view">
-                  <PlusIcon />
-                </Button>
-              </DropdownMenuTrigger>
-            </TooltipTrigger>
-            <TooltipContent>Open a view</TooltipContent>
-          </Tooltip>
-          <DropdownMenuContent align="end" className="w-56">
-            {launcherItems}
-          </DropdownMenuContent>
-        </DropdownMenu>
+      <div className="flex shrink-0 items-center gap-px">
         {/* Only a docked right side: collapsing the main column hands its
             width to the panel after it. */}
         {side === 'right' && !overlay && (
@@ -1199,7 +1184,11 @@ function WorkbenchTabStrip({ side, actions }: { side: WorkbenchSide; actions?: R
                 {maximized === side ? <Minimize2Icon /> : <Maximize2Icon />}
               </Button>
             </TooltipTrigger>
-            <TooltipContent>
+            <TooltipContent
+              onEscapeKeyDown={() => {
+                if (maximized === side) setMaximized(null)
+              }}
+            >
               {maximized === side ? 'Restore' : 'Maximize'}
               {maximized === side && <Kbd>Esc</Kbd>}
             </TooltipContent>
@@ -1211,38 +1200,144 @@ function WorkbenchTabStrip({ side, actions }: { side: WorkbenchSide; actions?: R
   )
 }
 
-/**
- * A tabs side's body with no tab open: every view on the side, with its icon,
- * badge and shortcut. Choosing one opens it as a tab.
- */
-function WorkbenchLauncher({ side }: { side: WorkbenchSide }) {
-  const { views, layout, show } = useWorkbenchContext()
+function WorkbenchTabPicker({
+  side,
+  open,
+  onOpenChange,
+}: {
+  side: WorkbenchSide
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
+  const { views, layout, tabs, view, maximized, show, setMaximized } = useWorkbenchContext()
+  const [query, setQuery] = React.useState('')
+  const trimmed = query.trim().toLowerCase()
+  const matches = (item: WorkbenchView) => !trimmed || item.label.toLowerCase().includes(trimmed)
+
+  const addable = layout[side]
+    .map((id) => views.find((candidate) => candidate.id === id))
+    .filter((item): item is WorkbenchView => item !== undefined && matches(item))
+  const openTabs = tabs[side]
+    .map((id) => views.find((candidate) => candidate.id === id))
+    .filter((item): item is WorkbenchView => item !== undefined && matches(item))
+
+  const choose = (id: string) => {
+    show(id)
+    setQuery('')
+    onOpenChange(false)
+  }
+
   return (
-    <nav
-      data-slot="workbench-launcher"
-      aria-label="Open a view"
-      className="flex min-h-0 flex-1 flex-col gap-px overflow-y-auto p-2"
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) setQuery('')
+        onOpenChange(next)
+      }}
     >
-      {layout[side].map((id) => {
-        const item = views.find((candidate) => candidate.id === id)
-        if (!item) return null
-        return (
-          <button
-            key={id}
-            type="button"
-            data-view={id}
-            aria-label={badgedLabel(item)}
-            onClick={() => show(id)}
-            className="flex h-8 w-full shrink-0 items-center gap-3 px-2 text-small hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:-outline-offset-1 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&>svg]:text-muted-foreground"
-          >
-            {item.icon}
-            <span className="flex-1 truncate text-left">{item.label}</span>
-            <ViewBadge badge={item.badge} />
-            {item.shortcut && <Kbd>{item.shortcut}</Kbd>}
-          </button>
-        )
-      })}
-    </nav>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <PopoverTrigger asChild>
+            <Button variant="ghost" size="icon-sm" aria-label="Open a view" className="shrink-0">
+              <PlusIcon />
+            </Button>
+          </PopoverTrigger>
+        </TooltipTrigger>
+        <TooltipContent
+          onEscapeKeyDown={() => {
+            if (maximized === side) setMaximized(null)
+          }}
+        >
+          Open a view
+        </TooltipContent>
+      </Tooltip>
+      <PopoverContent
+        data-slot="workbench-tab-picker"
+        align="start"
+        collisionPadding={8}
+        className="w-64 gap-0 p-0"
+      >
+        <input
+          type="text"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Search tabs"
+          aria-label="Search tabs"
+          className="h-9 w-full border-b bg-transparent px-3 text-small text-foreground outline-none placeholder:text-muted-foreground"
+        />
+        <div className="max-h-72 overflow-y-auto py-1">
+          {addable.length === 0 && openTabs.length === 0 ? (
+            <p className="px-3 py-4 text-small text-muted-foreground">No matching tabs</p>
+          ) : (
+            <>
+              {addable.length > 0 && (
+                <div role="group" aria-label="Add">
+                  <div className="px-3 py-1 font-mono text-pixel-label text-muted-foreground">Add</div>
+                  {addable.map((item) => (
+                    <button
+                      key={`add-${item.id}`}
+                      type="button"
+                      data-view={item.id}
+                      aria-label={badgedLabel(item)}
+                      onClick={() => choose(item.id)}
+                      className="flex h-8 w-full items-center gap-2 px-3 text-left text-small text-foreground hover:bg-sidebar-accent focus-visible:-outline-offset-1 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&>svg]:text-muted-foreground"
+                    >
+                      {item.icon}
+                      <span className="flex-1 truncate">{item.label}</span>
+                      <ViewBadge badge={item.badge} />
+                      {item.shortcut && <Kbd>{item.shortcut}</Kbd>}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {openTabs.length > 0 && (
+                <div role="group" aria-label="Open tabs" className={addable.length > 0 ? 'mt-1' : undefined}>
+                  <div className="px-3 py-1 font-mono text-pixel-label text-muted-foreground">Open tabs</div>
+                  {openTabs.map((item) => (
+                    <button
+                      key={`open-${item.id}`}
+                      type="button"
+                      data-open-view={item.id}
+                      aria-label={badgedLabel(item)}
+                      onClick={() => choose(item.id)}
+                      className={cn(
+                        "flex h-8 w-full items-center gap-2 px-3 text-left text-small text-foreground hover:bg-sidebar-accent focus-visible:-outline-offset-1 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&>svg]:text-muted-foreground",
+                        item.id === view[side] && 'bg-sidebar-accent',
+                      )}
+                    >
+                      {item.icon}
+                      <span className="flex-1 truncate">{item.label}</span>
+                      {item.id === view[side] && (
+                        <span className="font-mono text-pixel-label text-muted-foreground">open</span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </PopoverContent>
+    </Popover>
+  )
+}
+
+/**
+ * A tabs side's body with no tab open: a quiet prompt that opens the tab
+ * picker.
+ */
+function WorkbenchEmptyTabs({ onOpenPicker }: { onOpenPicker: () => void }) {
+  return (
+    <div
+      data-slot="workbench-tabs-empty"
+      className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-6 text-center"
+    >
+      <p className="text-small text-muted-foreground">No tabs open.</p>
+      <Button variant="outline" size="sm" onClick={onOpenPicker}>
+        <PlusIcon />
+        Open a tab
+      </Button>
+    </div>
   )
 }
 

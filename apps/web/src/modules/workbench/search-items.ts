@@ -34,6 +34,7 @@ export type PaletteSources = {
   readonly openSession: (id: string) => void
   readonly startInProject: (path?: string) => void
   readonly toggleRail: () => void
+  readonly toggleCanvas?: () => void
   readonly openSettings: () => void
   readonly back: () => void
   readonly forward: () => void
@@ -91,6 +92,18 @@ export function buildSearchItems(sources: PaletteSources): {
       shortcut: "⌘B",
       run: () => sources.toggleRail(),
     },
+    ...(sources.toggleCanvas
+      ? [
+          {
+            id: "action:toggle-canvas",
+            title: "Toggle Canvas",
+            detail: "Show or hide the Canvas",
+            kind: "Action" as const,
+            shortcut: "⌥⌘B",
+            run: () => sources.toggleCanvas!(),
+          },
+        ]
+      : []),
     {
       id: "action:settings",
       title: "Settings",

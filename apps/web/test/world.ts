@@ -45,6 +45,7 @@ export class World {
   async end() {
     window.open = this.open
     delete (navigator as { clipboard?: unknown }).clipboard
+    window.localStorage.removeItem("workbench:canvas")
     await this.workbench.stop()
     await this.client.close()
     await this.other?.workbench.stop()

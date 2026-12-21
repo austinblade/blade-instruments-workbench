@@ -1,10 +1,4 @@
-import {
-  RouterProvider,
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-} from "@tanstack/react-router"
+import { RouterProvider } from "@tanstack/react-router"
 import type { HostClient } from "@workbench/host-client"
 // `pure`: vitest-cucumber runs each step as a test, and the main entry
 // unmounts between tests. A Scenario's Workbench lives until `stop`.
@@ -13,15 +7,17 @@ import { page, userEvent } from "vitest/browser"
 
 import { HostProvider } from "@/modules/connection"
 
+import {
+  CanvasFixtureStore,
+  FixtureCanvas,
+  createTestApp,
+} from "./canvas-fixtures"
 import { ComposerView } from "./composer-view"
 import { QuestionCard } from "./question-card"
 import { RailView } from "./rail-view"
 import { SettingsView } from "./settings-view"
 import { ToolCallsView } from "./tool-calls-view"
 import { TranscriptView } from "./transcript-view"
-import { Route as AppRoute } from "@/routes/_app"
-import { Route as IndexRoute } from "@/routes/_app/index"
-import { Route as SessionRoute } from "@/routes/_app/sessions.$id"
 
 /*
  * The Workbench as a `@web` Scenario uses it (adr/0006): its own layout and
@@ -31,44 +27,20 @@ import { Route as SessionRoute } from "@/routes/_app/sessions.$id"
  * told by sight; never by class or markup.
  */
 
-function createApp(path: string) {
-  const root = createRootRoute()
-  const layout = createRoute({
-    getParentRoute: () => root,
-    id: "_app",
-    component: AppRoute.options.component,
-  })
-  const routeTree = root.addChildren([
-    layout.addChildren([
-      createRoute({
-        getParentRoute: () => layout,
-        path: "/",
-        component: IndexRoute.options.component,
-      }),
-      createRoute({
-        getParentRoute: () => layout,
-        path: "/sessions/$id",
-        component: SessionRoute.options.component,
-      }),
-    ]),
-  ])
-  return createRouter({
-    routeTree,
-    history: createMemoryHistory({ initialEntries: [path] }),
-  })
-}
-
 export class WorkbenchDriver {
   private screen: RenderResult | undefined
-  private router: ReturnType<typeof createApp> | undefined
+  private router: ReturnType<typeof createTestApp> | undefined
+  private readonly canvasStore = new CanvasFixtureStore()
 
   /** The Workbench, opened at `path`, as a Client of `client`'s Host. */
   async start(client: HostClient, path = "/") {
-    const router = createApp(path)
+    const router = createTestApp(path)
     this.router = router
     this.screen = await render(
       <HostProvider client={client}>
-        <RouterProvider router={router} />
+        <FixtureCanvas store={this.canvasStore}>
+          <RouterProvider router={router} />
+        </FixtureCanvas>
       </HostProvider>
     )
   }
@@ -82,6 +54,18 @@ export class WorkbenchDriver {
   async stop() {
     await this.screen?.unmount()
     this.screen = this.router = undefined
+  }
+
+  /** Offer fixture Canvas Views for `@web` Canvas Scenarios. */
+  setCanvasViews(names: readonly string[]) {
+    this.canvasStore.set(names)
+  }
+
+  /** Unmount and remount the Workbench at its current path. */
+  async reload(client: HostClient) {
+    const path = this.pathname || "/"
+    await this.stop()
+    await this.start(client, path)
   }
 
   /** The Question the open Session's Agent waits on. */

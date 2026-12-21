@@ -130,7 +130,8 @@ export const attachmentSteps: Steps = (step) => {
   })
 
   step("I press Escape", async () => {
-    await poll(() => composer().filesOffered).toBeDefined()
+    if (document.activeElement?.matches("textarea[aria-label=Prompt]"))
+      await poll(() => composer().filesOffered).toBeDefined()
     await world().workbench.press("{Escape}")
   })
 

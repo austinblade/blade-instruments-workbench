@@ -78,7 +78,7 @@ function SearchPaletteDialog({ onClose }: { onClose: () => void }) {
   const sessions = useSessions()
   const navigate = useNavigate()
   const startNewSession = useNewSession()
-  const { toggle: togglePanel } = useWorkbench()
+  const { toggle: togglePanel, hidden } = useWorkbench()
   const settings = useSettings()
   const history = useHistoryNavigation()
 
@@ -98,13 +98,22 @@ function SearchPaletteDialog({ onClose }: { onClose: () => void }) {
           void navigate({ to: "/sessions/$id", params: { id } }),
         startInProject: (path) => startNewSession(path),
         toggleRail: () => togglePanel("left"),
+        toggleCanvas: hidden.right ? undefined : () => togglePanel("right"),
         openSettings: () => settings.open(),
         back: history.back,
         forward: history.forward,
         canBack: history.canBack,
         canForward: history.canForward,
       }),
-    [sessions, navigate, startNewSession, togglePanel, settings, history]
+    [
+      sessions,
+      navigate,
+      startNewSession,
+      togglePanel,
+      hidden.right,
+      settings,
+      history,
+    ]
   )
 
   const groups = useMemo(
