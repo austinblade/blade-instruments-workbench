@@ -80,6 +80,13 @@ export class WorkbenchDriver {
     return this.session.locator("[data-item=message]").allTextContents()
   }
 
+  /** The name of the Session the Workbench has open, as the Rail marks it. */
+  async openSessionName() {
+    const open = this.page.locator("[data-rail] [aria-current=page]").first()
+    if (!(await open.count())) return undefined
+    return open.getAttribute("data-session-name")
+  }
+
   /** The open Session's Document, once it has caught up. */
   private get session() {
     return this.page.locator("[data-document=session][data-status]")

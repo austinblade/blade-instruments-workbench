@@ -1,4 +1,5 @@
 import type {
+  Command,
   HostMessage,
   ModelProvider,
   SignIn,
@@ -87,6 +88,26 @@ export class FakeAccounts {
   }
 
   // ---- The Host API --------------------------------------------------------
+
+  /** The Accounts commands, or undefined for any other. */
+  run(command: Command, send: Send) {
+    switch (command.type) {
+      case "list_providers":
+        return { providers: this.list }
+      case "sign_in":
+        return { signIn: this.signIn(command.provider, command.using, send) }
+      case "answer_sign_in":
+        this.answer(command.signInId, command.code)
+        return {}
+      case "cancel_sign_in":
+        this.cancel(command.signInId)
+        return {}
+      case "sign_out":
+        this.signOut(command.provider)
+        return {}
+    }
+    return undefined
+  }
 
   signIn(provider: string, using: SignInUsing, send: Send): SignIn {
     const found = this.find(provider)

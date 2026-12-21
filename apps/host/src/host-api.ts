@@ -117,6 +117,7 @@ const LISTING_COMMANDS = new Set<Command["type"]>([
   "delete_session",
   "archive_project",
   "delete_project",
+  "read_session",
 ])
 
 function run(command: Command, context: Context) {
@@ -192,6 +193,9 @@ async function runListing(command: Command, { sessions }: Context) {
       return {}
     case "delete_project":
       await sessions.deleteProject(command.project)
+      return {}
+    case "read_session":
+      sessions.read(command.sessionId)
       return {}
   }
 }

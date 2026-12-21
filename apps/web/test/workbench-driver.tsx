@@ -82,7 +82,7 @@ export class WorkbenchDriver {
   /** The Question the open Session's Agent waits on. */
   readonly question = new QuestionCard(() => this.session())
   /** The Rail: its Projects and their Sessions. */
-  readonly rail = new RailView()
+  readonly rail = new RailView(() => this.screen?.container ?? document)
 
   private session() {
     return document.querySelector<HTMLElement>(

@@ -75,8 +75,10 @@ green.
    active first; square Status marks; Pinned; a menu to stop, rename,
    archive and delete; a filter that also finds archived Sessions. Unread
    comes with Attention.
-3. **Attention:** notifications and the dock badge when a Session needs
-   you or finishes; read tracking.
+3. **Built:** Know when a Session needs me: unread Sessions in the Rail,
+   kept on the Host; Desktop, as a Client of its Host, notifies a
+   Question or a finished Run unless it is in front, and badges the Dock
+   with the Sessions waiting on you. A browser shows the Rail's marks only.
 4. **A readable Transcript:** markdown and highlighted code, thinking, a
    renderer per tool (bash output, read, edit and write as diffs), folded
    runs of Tool Calls, copy.

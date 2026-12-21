@@ -25,6 +25,8 @@ export class World {
   readonly host = new FakeHost()
   readonly client = new HostClient(inMemoryTransport(this.host))
   readonly workbench = new WorkbenchDriver()
+  /** A second window, in Scenarios with two: its own Client and Workbench. */
+  other: { client: HostClient; workbench: WorkbenchDriver } | undefined
   /** The Session a Scenario is about: the last one it gave. */
   sessionId: string | undefined
   /** What a Given said that a later step needs: a provider, my Model. */
@@ -34,6 +36,8 @@ export class World {
     window.open = this.open
     await this.workbench.stop()
     await this.client.close()
+    await this.other?.workbench.stop()
+    await this.other?.client.close()
   }
 }
 

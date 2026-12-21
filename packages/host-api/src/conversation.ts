@@ -92,6 +92,7 @@ const PROMPT_EVENTS = new Set<Event["type"]>([
   "renamed",
   "pinned",
   "archived",
+  "read",
   "prompted",
   "prompt_waiting",
   "prompt_removed",
@@ -115,6 +116,7 @@ function foldPrompt(conversation: Conversation, event: Event): Conversation {
     case "renamed":
     case "pinned":
     case "archived":
+    case "read":
       return conversation
     case "prompted":
       return {

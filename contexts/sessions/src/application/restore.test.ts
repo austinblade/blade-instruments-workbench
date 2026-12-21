@@ -64,6 +64,8 @@ test("a new Host has every Session as it was, and starts no Agent", async () => 
       pinned: false,
       archived: false,
       activeAt: 0,
+      unread: true,
+      question: null,
     },
   ])
   expect(conversationOf(sessions, id).items).toMatchObject([

@@ -29,6 +29,8 @@ export type LocalHost = {
   pid: number
   /** The Workbench's address on it, paired: what a window loads. */
   workbench: string
+  /** The Host API's address on it, paired: what a Client connects to. */
+  api: string
   /** Whether it was running already, rather than started now. */
   adopted: boolean
 }
@@ -131,6 +133,7 @@ function paired(stateDir: string, host: Running, adopted: boolean) {
     origin: host.origin,
     pid: host.pid,
     workbench: `${host.origin}/#token=${token}`,
+    api: `${host.origin.replace(/^http/, "ws")}/api/host?token=${token}`,
     adopted,
   } satisfies LocalHost
 }

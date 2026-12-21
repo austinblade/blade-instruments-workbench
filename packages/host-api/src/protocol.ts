@@ -26,6 +26,10 @@ export const SessionSummary = z.object({
   archived: z.boolean(),
   /** When it was opened or last prompted, in ms since the epoch; 0 if unknown. */
   activeAt: z.number(),
+  /** Its Run finished on its own, and no one has read it since. */
+  unread: z.boolean(),
+  /** What the Question its Agent waits on asks, if it waits on one. */
+  question: z.string().nullable(),
 })
 export type SessionSummary = z.infer<typeof SessionSummary>
 
@@ -121,6 +125,8 @@ export const Command = z.discriminatedUnion("type", [
   z.object({ type: z.literal("archive_project"), project: z.string().min(1) }),
   /** Delete every Session in a Project. Its folder is never touched. */
   z.object({ type: z.literal("delete_project"), project: z.string().min(1) }),
+  /** A person read a Session: what its Agent finished is no longer unread. */
+  z.object({ type: z.literal("read_session"), sessionId: SessionId }),
   /** Follow a Session, from the last Position seen if there is one. */
   z.object({
     type: z.literal("attach"),
@@ -176,6 +182,7 @@ export const Results = {
   delete_session: z.object({}),
   archive_project: z.object({}),
   delete_project: z.object({}),
+  read_session: z.object({}),
   attach: CatchUp,
   detach: z.object({}),
   stop_host: z.object({}),

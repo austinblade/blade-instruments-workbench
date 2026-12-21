@@ -48,6 +48,12 @@ export function createListing({ find, all, record, stop, drop }: ListingNeeds) {
       if (session.archived) record(session, { type: "archived", archived })
     },
 
+    /** A person read a Session: what it finished is no longer unread. */
+    read(id: string) {
+      const session = find(id)
+      if (session.unread) record(session, { type: "read" })
+    },
+
     /** Delete a Session for good, stopping its Agent. */
     delete(id: string) {
       return drop(find(id))

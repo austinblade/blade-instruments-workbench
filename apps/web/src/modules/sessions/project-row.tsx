@@ -20,7 +20,8 @@ import { ROW_BUTTON, SessionRow } from "./session-row"
 
 /**
  * A Project in the Rail: its folder's name, which folds and unfolds it,
- * and its Sessions. Folded, it says how many it holds. Its menu, also on
+ * and its Sessions. Folded, it says how many it holds, and whether one is
+ * unread. Its menu, also on
  * right-click, opens a Session in it, or archives or deletes them all.
  */
 export function ProjectRow({
@@ -78,6 +79,13 @@ export function ProjectRow({
             <span data-count className="font-mono text-small text-faint">
               {sessions.length}
             </span>
+          )}
+          {!expanded && sessions.some((s) => s.unread) && (
+            <span
+              data-unread
+              aria-label="Unread"
+              className="size-2 bg-celadon"
+            />
           )}
         </Button>
         <DropdownMenu open={menu} onOpenChange={setMenu}>

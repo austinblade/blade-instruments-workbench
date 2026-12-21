@@ -141,6 +141,12 @@ const Archived = z.object({
   archived: z.boolean(),
 })
 
+/**
+ * A person read the Session: they had it open, in front of them, with its
+ * Run settled. What it finished is no longer unread.
+ */
+const Read = z.object({ type: z.literal("read") })
+
 export const Event = z.discriminatedUnion("type", [
   Opened,
   Prompted,
@@ -159,6 +165,7 @@ export const Event = z.discriminatedUnion("type", [
   Renamed,
   Pinned,
   Archived,
+  Read,
 ])
 export type Event = z.infer<typeof Event>
 

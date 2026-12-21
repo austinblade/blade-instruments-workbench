@@ -84,6 +84,19 @@ export class FakeHost implements HostEndpoint {
     return id
   }
 
+  /** A Session in `path`, named `name`, whose Agent works until let reply. */
+  workingSession(path: string, name: string) {
+    const id = this.openSession(path)
+    this.willReply(["Done."], "before")
+    this.prompt(id, name)
+    return id
+  }
+
+  /** Whether a Session's Run finished and no one has read it since. */
+  unread(sessionId: string) {
+    return this.find(sessionId).summary.unread
+  }
+
   /** What the Rail calls a Session. */
   nameOf(sessionId: string) {
     return this.find(sessionId).summary.name ?? ""
@@ -262,27 +275,7 @@ export class FakeHost implements HostEndpoint {
         )
         return {}
       default:
-        return this.runAccounts(command, send)
-    }
-  }
-
-  private runAccounts(command: Command, send: (message: HostMessage) => void) {
-    switch (command.type) {
-      case "list_providers":
-        return { providers: this.accounts.list }
-      case "sign_in":
-        return {
-          signIn: this.accounts.signIn(command.provider, command.using, send),
-        }
-      case "answer_sign_in":
-        this.accounts.answer(command.signInId, command.code)
-        return {}
-      case "cancel_sign_in":
-        this.accounts.cancel(command.signInId)
-        return {}
-      case "sign_out":
-        this.accounts.signOut(command.provider)
-        return {}
+        return this.accounts.run(command, send)
     }
   }
 
@@ -368,6 +361,7 @@ export class FakeHost implements HostEndpoint {
     kept.conversation = foldEvent(kept.conversation, event)
     listed(kept.summary, event, ++this.now)
     kept.summary.status = kept.conversation.status
+    kept.summary.question = kept.conversation.question?.title ?? null
     for (const send of this.followers.get(sessionId) ?? [])
       send({ type: "event", event: logged })
     if (event.type !== "message_text") this.broadcast()

@@ -6,7 +6,10 @@ The Electron app around the Workbench (adr/0002).
 
 **Desktop**:
 The Electron app. It starts or adopts a local Host, keeps the Connections
-and opens windows. It never runs a Session.
+and opens windows. As a Client of its Host, it notifies the person when a
+Session asks a Question or finishes, unless one of its windows is in
+front, and counts the Sessions waiting on them on the Dock's badge. It
+never runs a Session.
 _Avoid_: shell (in names), main, app
 
 **Connection**:
@@ -16,7 +19,8 @@ _Avoid_: server, remote, account
 
 **Desktop Bridge**:
 The native abilities Desktop lends the Workbench through its preload: the
-browser view, pickers, notifications and the badge. A browser has none.
+browser view and pickers. A browser has none. Notifications and the badge
+are Desktop's own, not lent.
 _Avoid_: IPC, native API, preload (the mechanism)
 
 **Adopt**:

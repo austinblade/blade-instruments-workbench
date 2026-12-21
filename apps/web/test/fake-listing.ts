@@ -2,7 +2,8 @@ import type { Command, Event, SessionSummary } from "@workbench/host-api"
 
 /*
  * How the FakeHost keeps its Sessions as the Rail lists them, as the real
- * Host's sessions context does: names, pins, archives and deletions.
+ * Host's sessions context does: names, pins, archives, deletions, and
+ * what is unread.
  */
 
 /** What the listing needs of the FakeHost. */
@@ -39,6 +40,10 @@ export function runListing(command: Command, host: ListingHost) {
           if (command.type === "archive_project") archive(host, id, true)
           else host.remove(id)
       return {}
+    case "read_session":
+      if (host.summary(command.sessionId).unread)
+        host.record(command.sessionId, { type: "read" })
+      return {}
   }
   return undefined
 }
@@ -59,8 +64,8 @@ export function archive(
 
 /** A Session just opened, before its `opened` Event is listed. */
 export function unlisted(id: string, project: string): SessionSummary {
-  const at = { pinned: false, archived: false, activeAt: 0 }
-  return { id, project, name: null, status: "idle", ...at }
+  const at = { pinned: false, archived: false, activeAt: 0, unread: false }
+  return { id, project, name: null, status: "idle", question: null, ...at }
 }
 
 /** What `event` changes in how a Session is listed; `now` is the Host's clock. */
@@ -81,5 +86,11 @@ export function listed(summary: SessionSummary, event: Event, now: number) {
       return
     case "archived":
       summary.archived = event.archived
+      return
+    case "run_settled":
+      summary.unread ||= !event.stopped && !event.interrupted
+      return
+    case "read":
+      summary.unread = false
   }
 }

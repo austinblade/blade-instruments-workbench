@@ -45,6 +45,10 @@ export class World {
   host: { pid: number; origin: string } | undefined
   /** The Project of the Session a Scenario is about, as it named it. */
   sessionIn: string | undefined
+  /** The Session a Scenario is about, by id. */
+  sessionId: string | undefined
+  /** A Client of the running Host, as another window would be. */
+  private someClient: HostClient | undefined
 
   private get env() {
     return {
@@ -64,13 +68,34 @@ export class World {
       env: this.env,
     })
     // The person's own browser: Desktop hands it pages through shell.
-    await this.desktop.evaluate(({ shell }) => {
-      const opened: string[] = []
-      Object.assign(globalThis, { openedExternally: opened })
-      shell.openExternal = async (url: string) => {
-        opened.push(url)
+    // And the system's: what it notifies, its Dock's badge, and whether a
+    // window of Desktop's is in front (windows open hidden, so never).
+    await this.desktop.evaluate(
+      ({ app, shell, BrowserWindow, Notification }) => {
+        const opened: string[] = []
+        const system = { notified: [] as Electron.Notification[], badge: 0 }
+        const front = { inFront: false, broughtForward: false }
+        Object.assign(globalThis, { openedExternally: opened, system, front })
+        shell.openExternal = async (url: string) => {
+          opened.push(url)
+        }
+        Notification.prototype.show = function (this: Electron.Notification) {
+          system.notified.push(this)
+        }
+        app.setBadgeCount = (count?: number) => {
+          system.badge = count ?? 0
+          return true
+        }
+        BrowserWindow.getFocusedWindow = () =>
+          front.inFront ? (BrowserWindow.getAllWindows()[0] ?? null) : null
+        BrowserWindow.prototype.show = function () {
+          front.broughtForward = true
+        }
+        BrowserWindow.prototype.focus = function () {
+          front.broughtForward = true
+        }
       }
-    })
+    )
     const page = await this.desktop.firstWindow()
     this.workbenchDriver = new WorkbenchDriver(page)
     const running = await this.runningHost()
@@ -86,6 +111,67 @@ export class World {
             .openedExternally
       )) ?? []
     )
+  }
+
+  /** Whether a window of Desktop's is in front of the person. */
+  async putInFront(inFront: boolean) {
+    await this.desktop!.evaluate((_, inFront) => {
+      ;(globalThis as unknown as Front).front.inFront = inFront
+    }, inFront)
+  }
+
+  /** Whether Desktop brought its window forward. */
+  async broughtForward() {
+    return this.desktop!.evaluate(
+      () => (globalThis as unknown as Front).front.broughtForward
+    )
+  }
+
+  /** What Desktop has notified, oldest first: each one's title and body. */
+  async notified() {
+    return (
+      (await this.desktop?.evaluate(() =>
+        (globalThis as unknown as System).system.notified.map(
+          ({ title, body }) => ({ title, body })
+        )
+      )) ?? []
+    )
+  }
+
+  /** Click Desktop's latest notification, as a person does. */
+  async clickNotification() {
+    await this.desktop!.evaluate(() =>
+      (globalThis as unknown as System).system.notified.at(-1)!.emit("click")
+    )
+  }
+
+  /** The count on Desktop's Dock icon: 0 is none. */
+  async badge() {
+    return this.desktop!.evaluate(
+      () => (globalThis as unknown as System).system.badge
+    )
+  }
+
+  /** A Client of the running Host, as another window would be. */
+  async client() {
+    if (this.someClient) return this.someClient
+    const record = await this.runningHost()
+    if (!record) throw new Error("No Host is running")
+    const { token } = this.readState<{ token: string }>("pairing.json")!
+    const url = `${record.origin.replace(/^http/, "ws")}/api/host?token=${token}`
+    return (this.someClient = new HostClient(webSocketTransport(url)))
+  }
+
+  /**
+   * A Session in `path`, named by its first Prompt `name`, whose Agent
+   * replies with `parts`.
+   */
+  async promptSession(path: string, name: string, parts: ReplyPart[]) {
+    const client = await this.client()
+    this.sessionId = await client.open(this.project(path))
+    await this.agent.willReply(parts, "none")
+    await client.prompt(this.sessionId, name)
+    return this.sessionId
   }
 
   /** Quit Desktop as a person does, and wait until it has gone. */
@@ -200,7 +286,7 @@ export class World {
       return (await res.json()) as { waiting?: boolean }
     }
     return {
-      willReply: (parts: string[], pause: "before" | "between") =>
+      willReply: (parts: ReplyPart[], pause: "none" | "before" | "between") =>
         control("POST", "/will-reply", { parts, pause }),
       waiting: async () => (await control("GET", "/waiting")).waiting,
       letReply: () => control("POST", "/let-reply"),
@@ -209,6 +295,7 @@ export class World {
 
   /** Quit Desktop, stop every Host this Scenario saw, and clean up. */
   async end() {
+    await this.someClient?.close()
     await this.quitDesktop().catch(() => {})
     const recorded = this.readState<{ pid: number }>("host.json")
     if (recorded) this.hosts.add(recorded.pid)
@@ -216,6 +303,18 @@ export class World {
     rmSync(this.root, { recursive: true, force: true })
   }
 }
+
+/**
+ * A part of the scripted Agent's reply (agent-runtime's ReplyPart, as JSON
+ * carries it): its text, or a Question it asks.
+ */
+type ReplyPart = string | { ask: { title: string; kind: "yes_no" } }
+
+/** What a Scenario keeps of the system in Desktop's main process. */
+type System = {
+  system: { notified: Electron.Notification[]; badge: number }
+}
+type Front = { front: { inFront: boolean; broughtForward: boolean } }
 
 /** Whether `pid` is a running process. */
 function isAlive(pid: number) {

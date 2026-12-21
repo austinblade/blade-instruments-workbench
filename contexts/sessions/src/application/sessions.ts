@@ -57,6 +57,7 @@ const LISTED = new Set<Event["type"]>([
   "renamed",
   "pinned",
   "archived",
+  "read",
 ])
 
 /**

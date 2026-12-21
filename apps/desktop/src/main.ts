@@ -1,5 +1,6 @@
 // Desktop's main process (adr/0001, 0002): adopt the local Host or start
-// one, hold the window to its origin, and load the Workbench from it. It
+// one, hold the window to its origin, and load the Workbench from it; and,
+// as a Client of that Host, tell the person when a Session needs them. It
 // never runs a Session, and never stops the Host: quitting leaves it running
 // for next time.
 //
@@ -13,6 +14,7 @@ import { codeVersion, stateDirFrom } from "@workbench/local-host"
 
 import { openLocalHost } from "./host.ts"
 import { lockTo } from "./lockdown.ts"
+import { watchForAttention } from "./notifying.ts"
 
 const PRELOAD = fileURLToPath(new URL("./preload.cjs", import.meta.url))
 const HOST_ENTRY =
@@ -58,6 +60,8 @@ app.whenReady().then(async () => {
       backgroundThrottling: !HIDDEN,
     },
   })
+  const watching = await watchForAttention({ window, ...host })
+  app.on("will-quit", () => void watching.close())
   await window.loadURL(host.workbench)
 }, fail)
 

@@ -51,6 +51,7 @@ export function SessionRow({
     <li
       data-session-row={session.name ?? ""}
       data-status={session.status}
+      data-unread={session.unread || undefined}
       className="group"
       onContextMenu={(event) => {
         event.preventDefault()
@@ -72,26 +73,7 @@ export function SessionRow({
             (selected || menu) && "bg-paper-well"
           )}
         >
-          <Link
-            to="/sessions/$id"
-            params={{ id: session.id }}
-            data-session={session.id}
-            data-session-name={session.name ?? ""}
-            aria-current={selected ? "page" : undefined}
-            title={name}
-            className={cn(
-              "flex h-full min-w-0 flex-1 items-center gap-2 px-2 text-small",
-              !session.name && "text-muted-foreground"
-            )}
-          >
-            <StatusMark status={session.status} open={selected} />
-            <span className="min-w-0 flex-1 truncate">{name}</span>
-            {where && (
-              <span className="shrink-0 text-small text-muted-foreground">
-                {where}
-              </span>
-            )}
-          </Link>
+          <SessionLink session={session} selected={selected} where={where} />
           {!session.archived && (
             <Button
               variant="ghost"
@@ -123,6 +105,49 @@ export function SessionRow({
         onClose={() => setDeleting(null)}
       />
     </li>
+  )
+}
+
+/**
+ * A Session's Status and name, which open it; its Project's name too, when
+ * the row is apart from it. An unread one stands out.
+ */
+function SessionLink({
+  session,
+  selected,
+  where,
+}: {
+  session: SessionSummary
+  selected: boolean
+  where?: string
+}) {
+  const name = session.name ?? "New Session"
+  return (
+    <Link
+      to="/sessions/$id"
+      params={{ id: session.id }}
+      data-session={session.id}
+      data-session-name={session.name ?? ""}
+      aria-current={selected ? "page" : undefined}
+      title={name}
+      className={cn(
+        "flex h-full min-w-0 flex-1 items-center gap-2 px-2 text-small",
+        !session.name && "text-muted-foreground",
+        session.unread && "font-medium"
+      )}
+    >
+      <StatusMark
+        status={session.status}
+        open={selected}
+        unread={session.unread}
+      />
+      <span className="min-w-0 flex-1 truncate">{name}</span>
+      {where && (
+        <span className="shrink-0 text-small text-muted-foreground">
+          {where}
+        </span>
+      )}
+    </Link>
   )
 }
 

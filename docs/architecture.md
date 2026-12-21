@@ -42,9 +42,10 @@ flowchart LR
     a signal) and replaces. The Host it starts is detached, and quitting
     Desktop leaves it running;
   - keeps the **Connections** (local, or remote by address and pairing token);
-  - opens windows;
+  - opens windows, and, as a Client of its Host, notifies the person and
+    sets the Dock's badge when a Session needs them;
   - lends the Workbench native abilities through the **Desktop Bridge**:
-    the browser view, pickers, notifications and the dock badge.
+    the browser view and pickers.
 
   It never runs a Session (adr/0002).
 - **Workbench** (`apps/web`): TanStack Start in SPA mode, served by the

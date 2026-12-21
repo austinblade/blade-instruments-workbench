@@ -21,7 +21,12 @@ export class Session {
   private state: Conversation = emptyConversation
   private firstPrompt: string | null = null
   private given: string | null = null
-  private listing = { pinned: false, archived: false, activeAt: 0 }
+  private listing = {
+    pinned: false,
+    archived: false,
+    activeAt: 0,
+    unread: false,
+  }
   readonly id: string
   /** The Project's folder, as an absolute path. */
   readonly project: string
@@ -75,9 +80,14 @@ export class Session {
     return this.listing.archived
   }
 
+  get unread() {
+    return this.listing.unread
+  }
+
   summary(): SessionSummary {
     const { id, project, name, status } = this
-    return { id, project, name, status, ...this.listing }
+    const question = this.question?.title ?? null
+    return { id, project, name, status, question, ...this.listing }
   }
 
   /** What `event` changes in how the Rail lists it. */
@@ -99,6 +109,14 @@ export class Session {
         return
       case "archived":
         listing.archived = event.archived
+        return
+      // A Run that finished on its own is news; one a person stopped, or
+      // the Host's restart interrupted, isn't.
+      case "run_settled":
+        listing.unread ||= !event.stopped && !event.interrupted
+        return
+      case "read":
+        listing.unread = false
     }
   }
 

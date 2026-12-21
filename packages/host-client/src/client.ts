@@ -186,6 +186,11 @@ export class HostClient {
     await this.request({ type: "delete_project", project })
   }
 
+  /** Say a person read a Session: what it finished is no longer unread. */
+  async readSession(sessionId: string) {
+    await this.request({ type: "read_session", sessionId })
+  }
+
   async listProviders() {
     return (await this.request({ type: "list_providers" })).providers
   }

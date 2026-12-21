@@ -130,7 +130,13 @@ sends. Every Session has one; it is never a name for the Session.
 _Avoid_: history, chat
 
 **Status**:
-What a Session needs from a person, derived from its Events and never
-stored. It is **working**, **blocked** (a Question is waiting), **unread**
-(settled since the person last looked) or **idle**.
+What a Session's Agent is doing, derived from its Events and never
+stored. It is **working**, **blocked** (a Question is waiting) or **idle**.
 _Avoid_: state, attention
+
+**Unread**:
+A Session whose Run finished on its own since a person last **read** it:
+had it open, its Run settled, in a window in front of them. A Run they
+stopped, or a restart interrupted, leaves nothing unread. Every Client
+agrees, and it is kept across restarts.
+_Avoid_: new, unseen, review

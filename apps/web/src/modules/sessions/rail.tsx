@@ -20,6 +20,7 @@ import { useNewSession } from "./new-session"
 import { ProjectRow } from "./project-row"
 import { byProject, listing, nameOf, pinned } from "./rail-list"
 import { useSessionActions, type SessionActions } from "./session-actions"
+import { useReadingOpen } from "./reading"
 import { SessionRow } from "./session-row"
 
 const HEADING = "font-pixel text-pixel-label text-muted-foreground uppercase"
@@ -38,7 +39,9 @@ export function SessionsRail() {
   const [query, setQuery] = useState<string | null>(null)
   const filtering = query !== null
   const { listed, archived } = listing(sessions, query)
-  const openProject = sessions.find((s) => s.id === openId)?.project
+  const open = sessions.find((s) => s.id === openId)
+  const openProject = open?.project
+  useReadingOpen(open)
   const kept = (path: string) =>
     sessions.filter((s) => s.project === path).length
 

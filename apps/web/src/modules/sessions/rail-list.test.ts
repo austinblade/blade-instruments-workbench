@@ -15,6 +15,8 @@ const session = (
   pinned: false,
   archived: false,
   activeAt: 0,
+  unread: false,
+  question: null,
   ...more,
 })
 
