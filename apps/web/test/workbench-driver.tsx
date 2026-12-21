@@ -16,6 +16,7 @@ import { HostProvider } from "@/modules/connection"
 import { ComposerView } from "./composer-view"
 import { QuestionCard } from "./question-card"
 import { RailView } from "./rail-view"
+import { SettingsView } from "./settings-view"
 import { ToolCallsView } from "./tool-calls-view"
 import { TranscriptView } from "./transcript-view"
 import { Route as AppRoute } from "@/routes/_app"
@@ -302,6 +303,18 @@ export class WorkbenchDriver {
   async openSettingsFromRail() {
     await userEvent.click(
       this.screen!.getByRole("button", { name: "Settings", exact: true })
+    )
+  }
+
+  /** Skills in Settings, and the buttons there and above the Composer. */
+  readonly settings = new SettingsView()
+
+  /** Open Settings' section `title`, with Settings open. */
+  async openSettingsSection(title: string) {
+    await userEvent.click(
+      this.screen!.getByRole("navigation", {
+        name: "Settings sections",
+      }).getByRole("button", { name: title })
     )
   }
 

@@ -20,7 +20,7 @@ in code. The workbench owns its words. pi's words stay inside
 - [Accounts](contexts/accounts/CONTEXT.md): Model Provider, Account,
   Sign-in, Method, Credential.
 - [Projects](contexts/projects/CONTEXT.md): Project, Project Settings,
-  Project File.
+  Project File, Skill.
 - [Source control](contexts/source-control/CONTEXT.md): Changes, Commit,
   Worktree, Base Branch.
 - [Terminals](contexts/terminals/CONTEXT.md): Terminal, Run Configuration.

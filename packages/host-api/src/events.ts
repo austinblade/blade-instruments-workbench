@@ -30,6 +30,8 @@ const Prompted = z.object({
   type: z.literal("prompted"),
   text: z.string(),
   attachments: z.array(Attachment).optional(),
+  /** The Skill the Prompt asked the Agent to follow, named by `/name`. */
+  skill: z.string().optional(),
   promptId: z.string().optional(),
   at: z.number().optional(),
 })

@@ -92,9 +92,11 @@ green.
      or +, kept in the State Dir with their Prompt; `@` mentions of a
      Project's files (git's, or a walk of its folder), found by the
      projects context, its first package.
-   - Use a skill: the `/` menu, from the workbench's own skills directory
-     in the State Dir (pi's agent directory is private, adr/0004) and the
-     Project's `.agents/skills`.
+   - **Built:** Use a skill: `/` at the start of a Prompt lists the
+     Session's Skills, from the Host's skills folder in the State Dir
+     (pi's agent directory is private, adr/0004) and the Project's
+     `.agents/skills`, taken as its Agent starts; Skills in Settings, and
+     Show in Finder through the Desktop Bridge.
    - Recall a Prompt: ↑ and ↓ through a Session's own Prompts.
 6. **A New Session front door:** a Project picker (the folder dialog in
    Desktop) and recent Projects.

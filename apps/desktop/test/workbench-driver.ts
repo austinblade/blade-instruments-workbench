@@ -45,6 +45,25 @@ export class WorkbenchDriver {
     await this.session.waitFor()
   }
 
+  /** Open Settings at its section `title`, from the Rail's foot. */
+  async openSettingsAt(title: string) {
+    await this.page
+      .getByRole("button", { name: "Settings", exact: true })
+      .click()
+    await this.page
+      .getByRole("navigation", { name: "Settings sections" })
+      .getByRole("button", { name: title })
+      .click()
+  }
+
+  /** Press the button in Settings that reads `text`. */
+  async chooseInSettings(text: string) {
+    await this.page
+      .getByRole("dialog", { name: "Settings" })
+      .getByRole("button", { name: text, exact: true })
+      .click()
+  }
+
   /** Start signing in to the provider `name` through the browser, in Settings. */
   async signInThroughBrowser(name: string) {
     // From the Rail's foot, which is always there.

@@ -134,8 +134,12 @@ export const attachmentSteps: Steps = (step) => {
     await world().workbench.press("{Escape}")
   })
 
-  step("I choose {string} from the Composer's +", (item: string) =>
-    composer().add(item)
+  step(
+    [
+      "I choose {string} from the Composer's +",
+      "I choose {string} from the Composer's + menu",
+    ],
+    (item: string) => composer().add(item)
   )
 
   step("I paste the image {string} into the Composer", (name: string) => {

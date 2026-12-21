@@ -1,6 +1,7 @@
 import type { Event, ModelChoice } from "@workbench/host-api"
 
 import type { Session } from "../domain/index.ts"
+import { forRuntime, type Offering } from "./offering.ts"
 import type { Agents } from "./ports/index.ts"
 import { CannotResume } from "./errors.ts"
 
@@ -10,20 +11,34 @@ export type WakingNeeds = {
   /** Hear the Session's Agent from now on. */
   listen(session: Session): void
   record(session: Session, event: Event): void
+  /** The Skills each Session offers, taken again as its Agent resumes. */
+  offering: Offering
 }
 
 /**
  * Sessions asleep: kept by an earlier Host, their Agents not resumed yet
  * (adr/0010). Each wakes the first time it is used, once however many ask.
  */
-export function createWaking({ agents, listen, record }: WakingNeeds) {
+export function createWaking({
+  agents,
+  listen,
+  record,
+  offering,
+}: WakingNeeds) {
   const asleep = new Set<string>()
   const waking = new Map<string, Promise<void>>()
 
   const resume = async (session: Session) => {
     try {
       const model = session.model ?? undefined
-      const resumed = await agents.resume(session.id, session.project, model)
+      const offered = await offering.forProject(session.project)
+      const resumed = await agents.resume(
+        session.id,
+        session.project,
+        model,
+        forRuntime(offered)
+      )
+      offering.keep(session, offered)
       listen(session)
       asleep.delete(session.id)
       if (resumed.model && !sameChoice(resumed.model, session.model))

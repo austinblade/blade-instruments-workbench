@@ -73,11 +73,21 @@ export class World {
     await this.desktop.evaluate(
       ({ app, shell, BrowserWindow, Notification }) => {
         const opened: string[] = []
+        const shown: string[] = []
         const system = { notified: [] as Electron.Notification[], badge: 0 }
         const front = { inFront: false, broughtForward: false }
-        Object.assign(globalThis, { openedExternally: opened, system, front })
+        Object.assign(globalThis, {
+          openedExternally: opened,
+          shownFolders: shown,
+          system,
+          front,
+        })
         shell.openExternal = async (url: string) => {
           opened.push(url)
+        }
+        shell.openPath = async (path: string) => {
+          shown.push(path)
+          return ""
         }
         Notification.prototype.show = function (this: Electron.Notification) {
           system.notified.push(this)
@@ -109,6 +119,15 @@ export class World {
         () =>
           (globalThis as unknown as { openedExternally: string[] })
             .openedExternally
+      )) ?? []
+    )
+  }
+
+  /** The folders Desktop has shown in the system's file manager. */
+  async shownFolders() {
+    return (
+      (await this.desktop?.evaluate(
+        () => (globalThis as unknown as { shownFolders: string[] }).shownFolders
       )) ?? []
     )
   }

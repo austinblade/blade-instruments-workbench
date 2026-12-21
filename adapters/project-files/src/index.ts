@@ -1,3 +1,5 @@
-// The projects context's ProjectFolder port over a Project's folder on
-// disk: git says which files it keeps, or else the folder is walked.
+// The projects context's ports over the disk: a Project's folder, where
+// git says which files it keeps or else the folder is walked; and skills
+// folders, each Skill a folder with a SKILL.md.
 export { projectFiles, type ProjectFilesOptions } from "./project-files.ts"
+export { skillFolders } from "./skill-folders.ts"

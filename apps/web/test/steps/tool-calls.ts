@@ -243,8 +243,11 @@ export const toolCallSteps: Steps = (step) => {
     }
   )
 
+  // "it": the Tool Call a Scenario last named, or else what Settings shows.
   step("it says {string}", async (text: string) => {
-    await poll(() => toolCall(world().it!)?.line).toContain(text)
+    const { it, workbench } = world()
+    if (it) await poll(() => toolCall(it)?.line).toContain(text)
+    else await poll(() => workbench.settings.skillsText).toContain(text)
   })
 
   step(

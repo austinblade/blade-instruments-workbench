@@ -8,6 +8,7 @@ import { listingSteps } from "./steps/listing"
 import { modelSteps } from "./steps/models"
 import { questionSteps } from "./steps/questions"
 import { sessionSteps } from "./steps/sessions"
+import { skillSteps } from "./steps/skills"
 import { steeringSteps } from "./steps/steering"
 import { toolCallSteps } from "./steps/tool-calls"
 import { transcriptSteps } from "./steps/transcript"
@@ -34,6 +35,7 @@ for (const path of features)
       listingSteps,
       attentionSteps,
       attachmentSteps,
+      skillSteps,
     ])
   )
     any = true

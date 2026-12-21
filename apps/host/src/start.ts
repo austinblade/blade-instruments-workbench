@@ -13,6 +13,7 @@ import { eventLogFiles } from "./event-logs.ts"
 import { hostApi } from "./host-api.ts"
 import { projectResolver } from "./projects.ts"
 import { createHostServer } from "./server.ts"
+import { hostSkillsIn } from "./skills.ts"
 import { pairingToken } from "@workbench/local-host"
 import { HOST_API_PATH, serveHostApi } from "./websocket.ts"
 
@@ -48,13 +49,15 @@ export type StartedHost = {
 
 /**
  * The composition root: the sessions and accounts contexts on the chosen
- * Agent Runtime, a Project's files through git or its folder, the Host API
+ * Agent Runtime, a Project's files through git or its folder, the Skills
+ * in the State Dir's skills folder and each Project's, the Host API
  * over them, and the server that carries it and
  * the Workbench. A new Epoch each time: the Sessions kept in the State Dir
  * come back, but their Sequences start again (adr/0001, adr/0010).
  */
 export async function startHost(options: StartOptions): Promise<StartedHost> {
   const epoch = randomUUID().slice(0, 8)
+  const skills = hostSkillsIn(options.stateDir)
   const sessions = createSessions({
     agents: options.runtime,
     clock: {
@@ -67,6 +70,7 @@ export async function startHost(options: StartOptions): Promise<StartedHost> {
     defaults: defaultModelFile(options.stateDir),
     store: eventLogFiles(options.stateDir),
     attachments: attachmentFiles(options.stateDir),
+    skills: skills.catalog,
     epoch,
   })
   const accounts = createAccounts({ providers: options.runtime })
@@ -75,6 +79,7 @@ export async function startHost(options: StartOptions): Promise<StartedHost> {
     sessions,
     accounts,
     projectFolder: projectFiles({ runner: createProcessRunner() }),
+    skills,
     epoch,
     resolveProject: projectResolver(options.home),
     stop: () => stop(),

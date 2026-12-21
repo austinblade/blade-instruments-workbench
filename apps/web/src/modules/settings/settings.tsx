@@ -1,4 +1,9 @@
-import { PaletteIcon, SettingsIcon, UsersRoundIcon } from "lucide-react"
+import {
+  BookOpenIcon,
+  PaletteIcon,
+  SettingsIcon,
+  UsersRoundIcon,
+} from "lucide-react"
 import { createContext, useContext, useState, type ReactNode } from "react"
 
 import { Button } from "@/components/ui/button"
@@ -12,6 +17,7 @@ import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 
 import { AccountsSection } from "./accounts"
+import { SkillsSection } from "./skills"
 
 /*
  * Settings (apps/web/CONTEXT.md): a large modal over the Document, its
@@ -19,7 +25,7 @@ import { AccountsSection } from "./accounts"
  * rest under its own header. The Document underneath stays as it was.
  */
 
-type SectionId = "accounts" | "appearance"
+export type SectionId = "accounts" | "appearance" | "skills"
 
 type Section = {
   id: SectionId
@@ -52,6 +58,15 @@ const SECTIONS: Section[] = [
         Light and dark, and the type, come later.
       </p>
     ),
+  },
+  {
+    id: "skills",
+    title: "Skills",
+    blurb:
+      "Ways of working the Agent can follow. Type / in the Composer to use one.",
+    icon: <BookOpenIcon />,
+    keywords: "skill skills slash commands SKILL.md agents",
+    body: () => <SkillsSection />,
   },
 ]
 
@@ -137,7 +152,8 @@ function SettingsDialog({
           />
           <nav
             aria-label="Settings sections"
-            className="flex flex-row gap-1 sm:flex-col"
+            // Narrow, the sections run in a row that scrolls.
+            className="flex flex-row gap-1 overflow-x-auto sm:flex-col"
           >
             {listed.map((s) => (
               <Button

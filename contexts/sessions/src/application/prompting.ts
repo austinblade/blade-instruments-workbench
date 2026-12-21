@@ -9,6 +9,7 @@ import {
 
 import type { Session } from "../domain/index.ts"
 import { EmptyPrompt, NotWaiting, TooLarge } from "./errors.ts"
+import type { Offering } from "./offering.ts"
 import type { Agents, AttachmentStore, Clock } from "./ports/index.ts"
 
 /** What isn't an Event about a Session's Run: whether one is going or starting, and whether a person is stopping it. */
@@ -24,6 +25,8 @@ export type PromptingNeeds = {
   record(session: Session, event: Event): void
   /** Wake a Session kept asleep, before its Agent is used. */
   awake(session: Session): Promise<void> | undefined
+  /** Which Skill a Prompt names, of those its Session offers. */
+  offering: Pick<Offering, "named">
   /** End the Question the Session's Agent waits on, if it waits on one. */
   endQuestion(session: Session): Promise<void>
 }
@@ -65,10 +68,12 @@ export function createPrompting(needs: PromptingNeeds) {
     await needs.awake(session)
     const run = runs.get(session.id)!
     run.going = true
+    const skill = needs.offering.named(session, text)
     record(session, {
       type: "prompted",
       text,
       ...carrying(kept),
+      ...(skill ? { skill } : {}),
       promptId,
       at: clock.now(),
     })

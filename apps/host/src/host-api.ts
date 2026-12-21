@@ -8,11 +8,15 @@ import type { Accounts } from "@workbench/accounts"
 import { findFiles, type ProjectFolder } from "@workbench/projects"
 import type { Hold, Sessions } from "@workbench/sessions"
 
+import type { HostSkills } from "./skills.ts"
+
 export type HostApiOptions = {
   sessions: Sessions
   accounts: Accounts
   /** Lists a Project's files, for finding one by name. */
   projectFolder: ProjectFolder
+  /** The Host's own Skills, in its skills folder. */
+  skills: Pick<HostSkills, "folder" | "list">
   epoch: string
   /** A Project's folder as a Client named it, as an absolute path; or throw. */
   resolveProject(path: string): Promise<string>
@@ -126,6 +130,15 @@ const LISTING_COMMANDS = new Set<Command["type"]>([
 
 function run(command: Command, context: Context) {
   if (command.type === "find_files") return runProjects(command, context)
+  if (command.type === "list_skills")
+    return context.sessions.skills(command.sessionId).then((skills) => ({
+      skills,
+    }))
+  if (command.type === "list_host_skills")
+    return context.skills.list().then((skills) => ({
+      folder: context.skills.folder,
+      skills,
+    }))
   if (ACCOUNT_COMMANDS.has(command.type)) return runAccounts(command, context)
   if (RUN_COMMANDS.has(command.type)) return runRun(command, context)
   if (LISTING_COMMANDS.has(command.type)) return runListing(command, context)

@@ -19,6 +19,7 @@
   },
   "include": ["${configDir}/src", "${configDir}/test"],
   "references": [
+    { "path": "../../packages/desktop-bridge" },
     { "path": "../../packages/host-api" },
     { "path": "../../packages/host-client" }
   ]

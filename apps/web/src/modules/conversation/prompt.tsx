@@ -19,18 +19,31 @@ function Typed({ text }: { text: string }) {
   )
 }
 
-/** A Prompt I sent, as I typed it, with what it carried under it. */
+/** The Skill a Prompt named at its start, standing out as a mention does. */
+const Named = ({ skill }: { skill: string }) => (
+  <span data-skill className="font-mono text-small text-indigo">
+    /{skill}
+  </span>
+)
+
+/**
+ * A Prompt I sent, as I typed it, with what it carried under it. The
+ * Skill it asked the Agent to follow stands out at its start.
+ */
 export function Prompt({
   sessionId,
   text,
   attachments,
+  skill,
   steered,
 }: {
   sessionId: string
   text: string
   attachments?: Attachment[]
+  skill?: string
   steered?: boolean
 }) {
+  const named = skill && text.startsWith(`/${skill}`) ? skill : undefined
   return (
     <div
       data-item="prompt"
@@ -45,7 +58,8 @@ export function Prompt({
       <div className="flex flex-col gap-3 border bg-paper-well px-4 py-3">
         {text && (
           <span data-prompt-text className="whitespace-pre-wrap">
-            <Typed text={text} />
+            {named && <Named skill={named} />}
+            <Typed text={named ? text.slice(named.length + 1) : text} />
           </span>
         )}
         {attachments && (

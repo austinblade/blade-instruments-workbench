@@ -103,6 +103,34 @@ export class ComposerView {
     return true
   }
 
+  private get skills() {
+    return this.root()?.querySelector<HTMLElement>(
+      "form[aria-label=Composer] [role=listbox][aria-label=Skills]"
+    )
+  }
+
+  /**
+   * The Skills the Skills list offers, in order: each one's name, where it
+   * comes from and what it does. Undefined if the list is closed.
+   */
+  get skillsOffered() {
+    const skills = this.skills
+    if (!skills) return undefined
+    return [...skills.querySelectorAll<HTMLElement>("[role=option]")].map(
+      (option) => ({
+        name: option.dataset.skill,
+        from: option.querySelector("[data-skill-from]")?.textContent,
+        description: option.querySelector("[data-skill-description]")
+          ?.textContent,
+      })
+    )
+  }
+
+  /** What the Skills list says when it offers none, if it is open. */
+  get skillsSay() {
+    return this.skills?.querySelector("p")?.textContent ?? undefined
+  }
+
   /** Type into the Composer's field, key by key, as a person does. */
   async type(text: string) {
     await userEvent.click(page.elementLocator(this.field))

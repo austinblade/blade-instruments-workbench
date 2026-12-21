@@ -6,6 +6,9 @@ const { contextBridge, ipcRenderer } = require("electron")
 
 if (ipcRenderer.sendSync("bridge:hello") === true) {
   /** @type {import("@workbench/desktop-bridge").DesktopBridge} */
-  const bridge = { version: 1 }
+  const bridge = {
+    version: 1,
+    showFolder: (path) => ipcRenderer.invoke("bridge:show-folder", path),
+  }
   contextBridge.exposeInMainWorld("desktopBridge", bridge)
 }

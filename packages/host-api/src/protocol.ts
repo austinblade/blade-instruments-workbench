@@ -2,9 +2,10 @@ import { z } from "zod"
 
 import { ModelProvider, SignIn, SignInUsing } from "./accounts.ts"
 import { Attachment, NewAttachment } from "./attachments.ts"
-import { Conversation, Status } from "./conversation.ts"
+import { Conversation, Status } from "./conversation-items.ts"
 import { LoggedEvent, Position, SessionId, Waiting } from "./events.ts"
 import { Model, ModelChoice } from "./models.ts"
+import { FolderSkill, Skill } from "./skills.ts"
 
 /*
  * What a Client and a Host say to each other over one connection
@@ -184,6 +185,13 @@ export const Command = z.discriminatedUnion("type", [
     project: z.string().min(1),
     query: z.string(),
   }),
+  /**
+   * The Skills a Session offers, by name: the Host's and its Project's,
+   * the Project's winning a name both have.
+   */
+  z.object({ type: z.literal("list_skills"), sessionId: SessionId }),
+  /** The Host's own skills folder, and every Skill in it. */
+  z.object({ type: z.literal("list_host_skills") }),
 ])
 export type Command = z.infer<typeof Command>
 export type CommandType = Command["type"]
@@ -220,6 +228,12 @@ export const Results = {
   sign_out: z.object({}),
   /** Paths relative to the Project's folder, with forward slashes. */
   find_files: z.object({ files: z.array(z.string()) }),
+  list_skills: z.object({ skills: z.array(Skill) }),
+  /** `folder` is an absolute path on the Host. Skills are by name. */
+  list_host_skills: z.object({
+    folder: z.string(),
+    skills: z.array(FolderSkill),
+  }),
 } satisfies Record<CommandType, z.ZodType>
 export type ResultOf<T extends CommandType> = z.infer<(typeof Results)[T]>
 

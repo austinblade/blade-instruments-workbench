@@ -6,6 +6,7 @@ export {
   NewAttachment,
   TEXT_ATTACHMENT_LIMIT,
 } from "./attachments.ts"
+export { FolderSkill, Skill, SkillProblem, SkillSource } from "./skills.ts"
 export {
   ModelProvider,
   SignIn,
@@ -43,9 +44,8 @@ export {
   Status,
   WaitingPrompt,
   emptyConversation,
-  foldEvent,
-  foldEvents,
-} from "./conversation.ts"
+} from "./conversation-items.ts"
+export { foldEvent, foldEvents } from "./conversation.ts"
 export {
   CatchUp,
   ClientMessage,

@@ -211,6 +211,9 @@ importers:
       '@tanstack/react-start':
         specifier: 1.170.1
         version: 1.170.1(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.5.1)(vite@8.4.4(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.0))
+      '@workbench/desktop-bridge':
+        specifier: workspace:*
+        version: link:../../packages/desktop-bridge
       '@workbench/host-api':
         specifier: workspace:*
         version: link:../../packages/host-api
@@ -300,7 +303,11 @@ importers:
         specifier: workspace:*
         version: link:../../packages/host-api
 
-  contexts/projects: {}
+  contexts/projects:
+    dependencies:
+      '@workbench/host-api':
+        specifier: workspace:*
+        version: link:../../packages/host-api
 
   contexts/sandbox: {}
 

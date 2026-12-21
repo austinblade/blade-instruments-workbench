@@ -16,10 +16,17 @@ import type {
   Clock,
   DefaultModelStore,
   SessionStore,
+  SkillCatalog,
 } from "./ports/index.ts"
-import { forgetful, memoryAttachments, memoryDefaults } from "./ports/memory.ts"
+import {
+  forgetful,
+  memoryAttachments,
+  memoryDefaults,
+  noSkills,
+} from "./ports/memory.ts"
 import { UnknownSession } from "./errors.ts"
 import { createListing } from "./listing.ts"
+import { createOffering, forRuntime } from "./offering.ts"
 import { createPrompting, type Run } from "./prompting.ts"
 import { createQuestions } from "./questions.ts"
 import { createWaking } from "./waking.ts"
@@ -34,6 +41,8 @@ export type SessionsOptions = {
   store?: SessionStore
   /** Where what Prompts carry is kept; for this Host only if absent. */
   attachments?: AttachmentStore
+  /** Which Skills a Session offers; none if absent. */
+  skills?: SkillCatalog
   /** This run of the Host: every Sequence it numbers is within it. */
   epoch: string
   /** How many of each Session's latest Events are kept for replay. */
@@ -85,6 +94,7 @@ export function createSessions({
   defaults = memoryDefaults(),
   store = forgetful(),
   attachments = memoryAttachments(),
+  skills = noSkills(),
   epoch,
   replayWindow = 1000,
 }: SessionsOptions) {
@@ -138,7 +148,8 @@ export function createSessions({
   const listen = (session: Session) =>
     agents.events(session.id, (event) => hear(session, event))
 
-  const waking = createWaking({ agents, listen, record })
+  const offering = createOffering(skills)
+  const waking = createWaking({ agents, listen, record, offering })
   const awake = waking.awake
   const prompting = createPrompting({
     agents,
@@ -148,6 +159,7 @@ export function createSessions({
     find,
     record,
     awake,
+    offering,
     endQuestion: (session) => questions.end(session),
   })
 
@@ -173,16 +185,25 @@ export function createSessions({
     prompting.next(session)
   }
 
-  /** Open on the Default Model, or the Agent Runtime's own if it's gone. */
-  const openOnDefault = async (project: string) => {
-    const model = defaults.read()
-    if (model)
+  /**
+   * Open on `model`; or else on the Default Model, or the Agent Runtime's
+   * own if it's gone. Its Agent is offered `offered`.
+   */
+  const openOn = async (
+    project: string,
+    model: ModelChoice | undefined,
+    offered: Parameters<typeof forRuntime>[0]
+  ) => {
+    const skills = forRuntime(offered)
+    if (model) return agents.open(project, model, skills)
+    const preferred = defaults.read()
+    if (preferred)
       try {
-        return await agents.open(project, model)
+        return await agents.open(project, preferred, skills)
       } catch {
         // Its provider was signed out, or no longer offers it.
       }
-    return agents.open(project)
+    return agents.open(project, undefined, skills)
   }
 
   /** A Session leaves the Host for good, and its Agent with it. */
@@ -215,10 +236,10 @@ export function createSessions({
      * `model`; or else on the Default Model, if it is still offered.
      */
     async open(project: string, model?: ModelChoice): Promise<SessionSummary> {
-      const opened = model
-        ? await agents.open(project, model)
-        : await openOnDefault(project)
+      const offered = await offering.forProject(project)
+      const opened = await openOn(project, model, offered)
       const session = add(opened.id, project)
+      offering.keep(session, offered)
       record(session, { type: "opened", project, at: clock.now() })
       if (opened.model)
         record(session, { type: "model_chosen", model: opened.model })
@@ -231,6 +252,9 @@ export function createSessions({
     removePrompt: prompting.removePrompt,
     stopRun: prompting.stopRun,
     readAttachment: prompting.readAttachment,
+
+    /** The Skills a Session offers, by name. */
+    skills: async (id: string) => offering.of(find(id)),
 
     /**
      * Run a Session on `model` from its Agent's next model request. Says

@@ -1,0 +1,69 @@
+import type { Skill } from "@workbench/host-api"
+import { useEffect, useState, type KeyboardEvent } from "react"
+
+import { useHost } from "@/modules/connection"
+
+import { listKey } from "./list-keys"
+import { skillAt, skillsLike } from "./skills"
+
+/**
+ * The Skill I am naming at the start of a Prompt, if I am: the Session's
+ * Skills it could be, and which is highlighted. Escape closes the list
+ * until I type again.
+ */
+export function useSkill({
+  sessionId,
+  text,
+  caret,
+  choose,
+}: {
+  sessionId: string
+  text: string
+  caret: number
+  choose: (name: string) => void
+}) {
+  const host = useHost()
+  const query = skillAt(text, caret)
+  const naming = query !== undefined
+  const [offered, setOffered] = useState<Skill[]>()
+  const [highlighted, setHighlighted] = useState(0)
+  /** The text Escape closed the list on. */
+  const [closedOn, setClosedOn] = useState<string>()
+
+  useEffect(() => {
+    if (!naming) return
+    let current = true
+    host.listSkills(sessionId).then(
+      (skills) => current && setOffered(skills),
+      () => current && setOffered([])
+    )
+    return () => {
+      current = false
+    }
+  }, [host, sessionId, naming])
+  useEffect(() => setHighlighted(0), [query])
+
+  const open = naming && closedOn !== text && offered !== undefined
+  const skills = open ? skillsLike(offered, query) : []
+
+  return {
+    /** Whether the list is open: empty if the Session offers no Skills. */
+    open: open && (skills.length > 0 || offered.length === 0),
+    skills,
+    highlighted,
+    highlight: setHighlighted,
+    /** Handle a key while the list is open: whether it was the list's. */
+    keyDown(event: KeyboardEvent) {
+      return (
+        open &&
+        listKey(event, {
+          count: skills.length,
+          highlighted,
+          highlight: setHighlighted,
+          choose: (at) => choose(skills[at]!.name),
+          close: () => setClosedOn(text),
+        })
+      )
+    },
+  }
+}

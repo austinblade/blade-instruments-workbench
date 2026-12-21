@@ -4,6 +4,7 @@ import type {
   AttachmentStore,
   DefaultModelStore,
   SessionStore,
+  SkillCatalog,
 } from "./index.ts"
 
 // The ports kept in memory, for this run of the Host only: what the use
@@ -44,4 +45,9 @@ export function memoryAttachments(): AttachmentStore {
     },
     remove: (sessionId) => void kept.delete(sessionId),
   }
+}
+
+/** No Skills for any Session. */
+export function noSkills(): SkillCatalog {
+  return { forProject: async () => [] }
 }

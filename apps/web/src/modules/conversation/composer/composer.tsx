@@ -22,10 +22,8 @@ import { ModelControls } from "../model-controls"
 import { AddMenu } from "./add-menu"
 import { draftFrom, sent } from "./attaching"
 import { useDropZone } from "./drop-zone"
-import { FilesList, fileOptionId } from "./files-list"
-import { mention } from "./mentions"
+import { Completions, useCompletions } from "./completions"
 import { useDrafts, type Drafts } from "./use-drafts"
-import { useMention } from "./use-mention"
 
 /**
  * Where I write a Prompt, attach to it, and choose what it runs on. While
@@ -123,12 +121,13 @@ export function Composer({
       caret + typed.length
     )
 
-  /** Finish the mention I am writing as the file at `path`. */
-  const mentionFile = (path: string) => {
-    const done = mention(text, caret, path)
-    write(done.text, done.caret)
-  }
-  const files = useMention({ project, text, caret, choose: mentionFile })
+  const completions = useCompletions({
+    sessionId,
+    project,
+    text,
+    caret,
+    write,
+  })
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault()
@@ -165,14 +164,7 @@ export function Composer({
       className="flex flex-col gap-2"
     >
       <div className="relative">
-        {files.files.length > 0 && (
-          <FilesList
-            files={files.files}
-            highlighted={files.highlighted}
-            highlight={files.highlight}
-            choose={mentionFile}
-          />
-        )}
+        <Completions completions={completions} project={project} />
         <InputGroup
           data-dropping={drop.over || undefined}
           className="data-dropping:border-dashed data-dropping:border-ring data-dropping:bg-paper-well"
@@ -184,16 +176,13 @@ export function Composer({
             placeholder={working ? "Steer the Agent…" : "Ask the Agent…"}
             rows={3}
             value={text}
-            aria-controls={files.files.length ? "composer-files" : undefined}
-            aria-activedescendant={
-              files.files.length ? fileOptionId(files.highlighted) : undefined
-            }
+            {...completions.field}
             onChange={(event) => {
               setText(event.target.value)
               setCaret(event.target.selectionStart)
             }}
             onSelect={(event) => setCaret(event.currentTarget.selectionStart)}
-            onKeyDown={(event) => void files.keyDown(event)}
+            onKeyDown={(event) => void completions.keyDown(event)}
             onPaste={onPaste}
           />
         </InputGroup>
@@ -203,6 +192,7 @@ export function Composer({
           images={runsOn?.images ?? true}
           attach={(files) => void drafts.add(files)}
           mention={() => insert("@")}
+          skill={() => write(text.startsWith("/") ? text : `/${text}`, 1)}
         />
         <ModelControls
           sessionId={sessionId}

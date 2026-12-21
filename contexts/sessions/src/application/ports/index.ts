@@ -6,6 +6,7 @@ import type {
   Event,
   ModelChoice,
   NewAttachment,
+  Skill,
 } from "@workbench/host-api"
 
 /**
@@ -51,4 +52,13 @@ export type AttachmentStore = {
   read(sessionId: string, attachmentId: string): string
   /** Forget every Attachment of a Session, when it is deleted. */
   remove(sessionId: string): void
+}
+
+/** A Skill a Session offers, and where its SKILL.md is. */
+export type SessionSkill = Skill & { readonly path: string }
+
+/** Which Skills a Session offers, by where it works. */
+export type SkillCatalog = {
+  /** The Skills a Session in `project`, an absolute path, offers now. */
+  forProject(project: string): Promise<readonly SessionSkill[]>
 }

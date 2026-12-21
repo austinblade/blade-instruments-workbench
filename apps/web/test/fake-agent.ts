@@ -20,6 +20,8 @@ export type Script = { parts: string[]; pause: "none" | "before" | "between" }
 export type AgentHost = {
   record(sessionId: string, event: Event): void
   conversation(sessionId: string): Conversation
+  /** The Skill `text` names, of those the Session offers, if it names one. */
+  skillOf(sessionId: string, text: string): string | undefined
 }
 
 /** A Session's Run going, which a Stop ends; where it waits, if it does. */
@@ -78,7 +80,13 @@ export class FakeAgent {
     const script = this.scripts.shift() ?? { parts: ["Done."], pause: "none" }
     const run: Run = { stopped: false }
     this.runs.set(sessionId, run)
-    this.host.record(sessionId, { type: "prompted", text, ...attachments })
+    const skill = this.host.skillOf(sessionId, text)
+    this.host.record(sessionId, {
+      type: "prompted",
+      text,
+      ...attachments,
+      ...(skill ? { skill } : {}),
+    })
     this.host.record(sessionId, { type: "run_started" })
     void this.reply(sessionId, run, script)
   }

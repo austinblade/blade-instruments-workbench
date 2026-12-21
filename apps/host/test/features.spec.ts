@@ -13,6 +13,7 @@ import { modelSteps } from "./steps/models.ts"
 import { projectSteps } from "./steps/projects.ts"
 import { questionSteps } from "./steps/questions.ts"
 import { sessionSteps } from "./steps/sessions.ts"
+import { skillSteps } from "./steps/skills.ts"
 import { steeringSteps } from "./steps/steering.ts"
 import { toolCallSteps } from "./steps/tool-calls.ts"
 import { transcriptSteps } from "./steps/transcript.ts"
@@ -41,6 +42,7 @@ for (const path of features)
       toolCallSteps,
       attachmentSteps,
       projectSteps,
+      skillSteps,
     ])
   )
     any = true

@@ -122,6 +122,7 @@ function Item({
           sessionId={sessionId}
           text={item.text}
           attachments={item.attachments}
+          skill={item.skill}
           steered={item.steered}
         />
       )

@@ -45,11 +45,13 @@ export const questionSteps: Steps = (step) => {
     w.host.answer(w.sessionId!, answer)
   })
 
-  // An answer to the Question, or a file from the Composer's Files list.
+  // An answer to the Question, a file from the Composer's Files list, or
+  // a button in Settings or above the Composer.
   step("I choose {string}", async (choice: string) => {
     const { workbench } = world()
-    if (!(await workbench.composer.chooseFile(choice)))
-      await workbench.question.choose(choice)
+    if (await workbench.composer.chooseFile(choice)) return
+    if (await workbench.settings.choose(choice)) return
+    await workbench.question.choose(choice)
   })
 
   // ---- Then ----------------------------------------------------------------

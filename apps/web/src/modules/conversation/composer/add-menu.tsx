@@ -12,18 +12,22 @@ import {
 
 /**
  * The Composer's +: the ways to add to a Prompt, for whoever doesn't know
- * the keys. Images go only to a model that sees them.
+ * the keys: attach files, mention one, or name a Skill. Images go only to
+ * a model that sees them.
  */
 export function AddMenu({
   images,
   attach,
   mention,
+  skill,
 }: {
   /** Whether the model sees images. */
   images: boolean
   attach: (files: File[]) => void
   /** Start a mention of a file in the Project, as typing @ does. */
   mention: () => void
+  /** Start naming a Skill, as typing / at the start does. */
+  skill: () => void
 }) {
   const picker = useRef<HTMLInputElement>(null)
   return (
@@ -62,6 +66,10 @@ export function AddMenu({
           <DropdownMenuItem onSelect={mention}>
             A file in this Project
             <DropdownMenuShortcut aria-hidden>@</DropdownMenuShortcut>
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={skill}>
+            A skill
+            <DropdownMenuShortcut aria-hidden>/</DropdownMenuShortcut>
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

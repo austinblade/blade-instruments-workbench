@@ -6,6 +6,7 @@ import { test } from "vitest"
 import { runFeature } from "./features.ts"
 import { attentionSteps } from "./steps/attention.ts"
 import { desktopSteps } from "./steps/desktop.ts"
+import { skillSteps } from "./steps/skills.ts"
 import { transcriptSteps } from "./steps/transcript.ts"
 
 /*
@@ -23,6 +24,7 @@ for (const path of features)
       desktopSteps,
       attentionSteps,
       transcriptSteps,
+      skillSteps,
     ])
   )
     any = true

@@ -76,6 +76,12 @@ export class TranscriptView {
     }))
   }
 
+  /** The Skill the last Prompt named, as it stands out; undefined if none. */
+  get skill() {
+    const prompt = this.all("[data-item=prompt]").at(-1)
+    return prompt?.querySelector("[data-skill]")?.textContent ?? undefined
+  }
+
   /** The mentions of files in the last Prompt, as they stand out. */
   get mentions() {
     const prompt = this.all("[data-item=prompt]").at(-1)

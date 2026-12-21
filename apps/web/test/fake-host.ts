@@ -19,6 +19,7 @@ import { FakeAccounts } from "./fake-accounts"
 import { FakeAgent, type Script } from "./fake-agent"
 import { archive, listed, runListing, unlisted } from "./fake-listing"
 import { FakeModels } from "./fake-models"
+import { FakeSkills } from "./fake-skills"
 
 /*
  * A Host for the `@web` Seam: it speaks the Host API, typed by host-api and
@@ -53,7 +54,14 @@ export class FakeHost implements HostEndpoint {
   readonly agent = new FakeAgent({
     record: (sessionId, event) => this.record(sessionId, event),
     conversation: (sessionId) => this.find(sessionId).conversation,
+    skillOf: (sessionId, text) =>
+      this.skills
+        .offered(this.find(sessionId).summary.project)
+        .find((s) => text === `/${s.name}` || text.startsWith(`/${s.name} `))
+        ?.name,
   })
+  /** Its Skills, and each Project's. */
+  readonly skills = new FakeSkills()
 
   /** Each Project's files, by its folder. */
   private readonly projectFiles = new Map<string, string[]>()
@@ -282,6 +290,14 @@ export class FakeHost implements HostEndpoint {
       }
       case "read_attachment":
         return { data: this.agent.attachments.read(command.attachmentId) }
+      case "list_skills":
+        return {
+          skills: this.skills.offered(
+            this.find(command.sessionId).summary.project
+          ),
+        }
+      case "list_host_skills":
+        return { folder: this.skills.folder, skills: this.skills.hostSkills() }
       case "remove_prompt":
         this.record(command.sessionId, {
           type: "prompt_removed",

@@ -20,5 +20,7 @@ export type {
   AttachmentStore,
   Clock,
   DefaultModelStore,
+  SessionSkill,
   SessionStore,
+  SkillCatalog,
 } from "./ports/index.ts"

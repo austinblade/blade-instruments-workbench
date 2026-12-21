@@ -2,6 +2,7 @@ import { useEffect, useState, type KeyboardEvent } from "react"
 
 import { useHost } from "@/modules/connection"
 
+import { listKey } from "./list-keys"
 import { mentionAt } from "./mentions"
 
 /** How long typing rests before the Project is searched. */
@@ -52,8 +53,6 @@ export function useMention({
 
   const open = query !== undefined && closedOn !== text && found.length > 0
   const files = open ? found : []
-  const move = (by: number) =>
-    setHighlighted((at) => (at + by + files.length) % files.length)
 
   return {
     files,
@@ -61,16 +60,16 @@ export function useMention({
     highlight: setHighlighted,
     /** Handle a key while the list is open: whether it was the list's. */
     keyDown(event: KeyboardEvent) {
-      if (!open) return false
-      if (event.key === "ArrowDown") move(1)
-      else if (event.key === "ArrowUp") move(-1)
-      else if (event.key === "Enter" || event.key === "Tab")
-        choose(files[highlighted]!)
-      else if (event.key === "Escape") setClosedOn(text)
-      else return false
-      event.preventDefault()
-      event.stopPropagation()
-      return true
+      return (
+        open &&
+        listKey(event, {
+          count: files.length,
+          highlighted,
+          highlight: setHighlighted,
+          choose: (at) => choose(files[at]!),
+          close: () => setClosedOn(text),
+        })
+      )
     },
   }
 }

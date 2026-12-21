@@ -157,6 +157,16 @@ export abstract class HostCommands {
     return (await this.request({ type: "find_files", project, query })).files
   }
 
+  /** The Skills a Session offers, by name. */
+  async listSkills(sessionId: string) {
+    return (await this.request({ type: "list_skills", sessionId })).skills
+  }
+
+  /** The Host's own skills folder, and every Skill in it, by name. */
+  async listHostSkills() {
+    return this.request({ type: "list_host_skills" })
+  }
+
   /**
    * Stop the Host (the Stop command). It answers before it goes, and then
    * the link is lost: `close()` this Client after.

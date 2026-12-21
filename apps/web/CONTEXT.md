@@ -57,7 +57,7 @@ _Avoid_: pane, window
 
 **Settings**:
 The modal with the Workbench's preferences, a section at a time: Accounts,
-Appearance. It opens over the Document from the Rail's foot, and the
+Appearance, Skills. It opens over the Document from the Rail's foot, and the
 Document stays as it was.
 _Avoid_: preferences page, config
 

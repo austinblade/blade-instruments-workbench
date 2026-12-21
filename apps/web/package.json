@@ -16,6 +16,7 @@
     "@shadcn/react": "0.3.1",
     "@tanstack/react-router": "1.171.0",
     "@tanstack/react-start": "1.170.1",
+    "@workbench/desktop-bridge": "workspace:*",
     "@workbench/host-api": "workspace:*",
     "@workbench/host-client": "workspace:*",
     "class-variance-authority": "0.7.1",
