@@ -3,6 +3,7 @@ import { expect, test } from "vitest"
 import { agentRuntimeContract } from "./contract.ts"
 import { FakeRuntime } from "./fake.ts"
 import type { AgentEvent, SignInStep } from "./port.ts"
+import { skillNamed } from "./skills.ts"
 
 agentRuntimeContract("the Fake Runtime", async () => {
   let runtime = new FakeRuntime()
@@ -28,6 +29,12 @@ agentRuntimeContract("the Fake Runtime", async () => {
       runtime = new FakeRuntime()
       return runtime
     },
+    offered: (id) => (runtime.offered.get(id) ?? []).map((s) => s.path),
+    read: () =>
+      runtime.received.map(({ sessionId, text }) => {
+        const named = skillNamed(text, runtime.offered.get(sessionId) ?? [])
+        return named ? { skill: named.skill, text: named.rest } : { text }
+      }),
   }
 })
 
@@ -117,4 +124,45 @@ test("it knows 43 Model Providers, the popular five first", async () => {
     "Google",
     "OpenRouter",
   ])
+})
+
+const tdd = { name: "tdd", path: "/state/skills/tdd/SKILL.md" }
+
+test("it records the Skills each Session was offered, open or resumed", async () => {
+  const runtime = new FakeRuntime()
+  const { id } = await runtime.open("/home/person/dev/tally", undefined, [tdd])
+  await runtime.resume("elsewhere", "/home/person/dev/ledger")
+  expect(runtime.offered.get(id)).toEqual([tdd])
+  expect(runtime.offered.get("elsewhere")).toEqual([])
+})
+
+test("resuming a Session it has open keeps the Skills it has", async () => {
+  const runtime = new FakeRuntime()
+  const { id } = await runtime.open("/home/person/dev/tally", undefined, [tdd])
+  await runtime.resume(id, "/home/person/dev/tally", undefined, [])
+  expect(runtime.offered.get(id)).toEqual([tdd])
+})
+
+test("a Prompt or steer that names a Skill records it, and keeps what I wrote", async () => {
+  const runtime = new FakeRuntime()
+  const { id } = await runtime.open("/home/person/dev/tally", undefined, [tdd])
+  runtime.willReply(["Done."], { pause: "before" })
+  await runtime.prompt(id, "/tdd add a --json flag")
+  await runtime.steer(id, "/tdd and a --csv one")
+  runtime.letReply()
+  await expect.poll(() => runtime.received).toHaveLength(2)
+  expect(runtime.received.map(({ text, skill }) => ({ text, skill }))).toEqual([
+    { text: "/tdd add a --json flag", skill: "tdd" },
+    { text: "/tdd and a --csv one", skill: "tdd" },
+  ])
+})
+
+test("a / that names none of the Session's Skills is read as written", async () => {
+  const runtime = new FakeRuntime()
+  const { id } = await runtime.open("/home/person/dev/tally", undefined, [tdd])
+  const other = await runtime.open("/home/person/dev/ledger")
+  await runtime.prompt(id, "/usr/bin has no git")
+  await runtime.prompt(other.id, "/tdd add a flag")
+  expect(runtime.received.map((r) => r.skill)).toEqual([undefined, undefined])
+  expect(runtime.received[0]!.text).toBe("/usr/bin has no git")
 })

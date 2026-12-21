@@ -42,6 +42,13 @@ export type ContractHarness = {
    * the Host restarts. `runtime` is the new one from then on.
    */
   restarted(): Promise<AgentRuntime>
+  /** The SKILL.md of each Skill a Session's Agent is offered, in order. */
+  offered(sessionId: string): string[]
+  /**
+   * What each Prompt asked of the Agent, in order: the Skill it is to
+   * follow, if it named one, and the text it reads.
+   */
+  read(): { skill?: string; text: string }[]
   dispose?(): Promise<void>
 }
 

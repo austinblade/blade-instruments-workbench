@@ -90,6 +90,9 @@ export type Received = {
   /** What it carried, if anything. */
   attachments: readonly PromptAttachment[]
   as: "prompt" | "steer"
+  /** The Skill it asked the Agent to follow, if it named one; `text` is
+   * still all the person wrote. */
+  skill?: string
 }
 
 /** What the Agent was told when it asked `title`; `undefined` for nothing. */

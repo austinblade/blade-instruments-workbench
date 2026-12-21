@@ -10,6 +10,7 @@ import {
   type ContractHarness,
 } from "./contract-harness.ts"
 import { questionsContract } from "./contract-questions.ts"
+import { skillsContract } from "./contract-skills.ts"
 import type {
   AgentEvent,
   AgentRuntime,
@@ -215,6 +216,7 @@ export function agentRuntimeContract(
   })
 
   questionsContract(name, setup)
+  skillsContract(name, setup)
 
   describe(`${name} keeps Accounts as the Contract Suite says`, () => {
     let harness: ContractHarness

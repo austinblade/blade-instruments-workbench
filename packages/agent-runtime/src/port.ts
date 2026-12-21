@@ -35,6 +35,12 @@ export type RuntimeSession = {
   readonly directory: string
 }
 
+/**
+ * A Skill a Session's Agent can follow: its name, and its SKILL.md, as an
+ * absolute path.
+ */
+export type RuntimeSkill = { readonly name: string; readonly path: string }
+
 /** Which optional operations this Agent Runtime supports. */
 export type Capabilities = {
   /** Steering a Run: `steer` and `takeBackSteers`. */
@@ -118,24 +124,35 @@ export interface AgentRuntime {
    * Open a Session whose Agent works in `directory`, on `model` if given or
    * else the Agent Runtime's own choice. `model` says what it runs on, if
    * anything can be: its Thinking Level is one the Model supports.
+   *
+   * Its Agent is offered exactly `skills`, and no others: none from the
+   * person's home folder, nor from anywhere else it might look.
    */
   open(
     directory: string,
-    model?: ModelChoice
+    model?: ModelChoice,
+    skills?: readonly RuntimeSkill[]
   ): Promise<RuntimeSession & { model: ModelChoice | null }>
   /**
    * Reopen a Session this Agent Runtime opened before, perhaps before a
    * restart, with its Agent's memory of it (adr/0010); on `model` if given.
-   * A Session it has open comes back as it is. Rejects if it can't.
+   * Its Agent is offered exactly `skills`, as `open` says. A Session it has
+   * open comes back as it is, with the Skills it has. Rejects if it can't.
    */
   resume(
     sessionId: string,
     directory: string,
-    model?: ModelChoice
+    model?: ModelChoice,
+    skills?: readonly RuntimeSkill[]
   ): Promise<RuntimeSession & { model: ModelChoice | null }>
   /**
    * Ask a Session's Agent something. Resolves once the Agent has taken it
    * up, not when it settles: what it does arrives as Events.
+   *
+   * Text that starts with `/name`, followed by a space or the end, where
+   * `name` is one of the Session's Skills, asks the Agent to follow that
+   * Skill with the rest of the text (`skillNamed`). Any other text, such as
+   * `/usr/bin has no git`, goes as written.
    */
   prompt(
     sessionId: string,
@@ -145,7 +162,8 @@ export interface AgentRuntime {
   /**
    * Steer a Session's Run: the Agent reads `text` after its current tool
    * call, says so with a `steered` Event, and goes on within the Run.
-   * Refused if no Run is going, or if `capabilities.steer` is false.
+   * Refused if no Run is going, or if `capabilities.steer` is false. A
+   * steer can name a Skill as a Prompt can.
    */
   steer(
     sessionId: string,
