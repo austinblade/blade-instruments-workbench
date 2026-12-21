@@ -1,6 +1,13 @@
 import { z } from "zod"
 
-import { Question, Unanswered, Waiting, type Event } from "./events.ts"
+import {
+  FileChange,
+  Question,
+  ToolKind,
+  Unanswered,
+  Waiting,
+  type Event,
+} from "./events.ts"
 import { ModelChoice, Usage } from "./models.ts"
 
 /*
@@ -37,15 +44,27 @@ const ThinkingItem = z.object({
   endedAt: z.number().optional(),
   ended: z.boolean().optional(),
 })
+/**
+ * A Tool Call: what it is and acts on, its output so far or at the end,
+ * the change it made, a command's exit code; when it started and ended by
+ * the Host's clock, and how long the tool itself `took`, if known.
+ */
 const ToolCallItem = z.object({
   kind: z.literal("tool_call"),
   id: z.string(),
   name: z.string(),
+  tool: ToolKind,
   target: z.string(),
   output: z.string().optional(),
+  change: FileChange.optional(),
+  exitCode: z.number().optional(),
+  startedAt: z.number().optional(),
+  endedAt: z.number().optional(),
+  took: z.number().optional(),
   /** `stopped`: it was still running when the Run was stopped or cut off. */
   state: z.enum(["running", "done", "failed", "stopped"]),
 })
+export type ToolCallItem = z.infer<typeof ToolCallItem>
 /** A Question that closed, and its answer or why it has none. */
 const QuestionItem = z.object({
   kind: z.literal("question"),
@@ -200,32 +219,9 @@ function foldWork(conversation: Conversation, event: Event): Conversation {
         ),
       }
     case "tool_call_started":
-      return {
-        ...conversation,
-        items: [
-          ...items,
-          {
-            kind: "tool_call",
-            id: event.toolCallId,
-            name: event.name,
-            target: event.target,
-            state: "running",
-          },
-        ],
-      }
+    case "tool_call_output":
     case "tool_call_ended":
-      return {
-        ...conversation,
-        items: items.map((item) =>
-          item.kind === "tool_call" && item.id === event.toolCallId
-            ? {
-                ...item,
-                output: event.output,
-                state: event.failed ? "failed" : "done",
-              }
-            : item
-        ),
-      }
+      return { ...conversation, items: withToolCall(items, event) }
     default:
       return conversation
   }
@@ -236,6 +232,46 @@ export const foldEvents = (
   events: readonly Event[],
   from: Conversation = emptyConversation
 ) => events.reduce(foldEvent, from)
+
+type ToolCallEvent = Extract<
+  Event,
+  { type: "tool_call_started" | "tool_call_output" | "tool_call_ended" }
+>
+
+/** `items` with a Tool Call started, or its output or end. */
+function withToolCall(
+  items: ConversationItem[],
+  event: ToolCallEvent
+): ConversationItem[] {
+  if (event.type === "tool_call_started")
+    return [
+      ...items,
+      {
+        kind: "tool_call",
+        id: event.toolCallId,
+        name: event.name,
+        tool: event.kind ?? "other",
+        target: event.target,
+        startedAt: event.at,
+        state: "running",
+      },
+    ]
+  return items.map((item) => {
+    if (item.kind !== "tool_call" || item.id !== event.toolCallId) return item
+    if (event.type === "tool_call_output")
+      return item.state === "running" ? { ...item, output: event.output } : item
+    const { output, change, exitCode, took, at } = event
+    return {
+      ...item,
+      output,
+      change,
+      exitCode,
+      took,
+      endedAt: at,
+      state: event.failed ? "failed" : "done",
+    }
+  })
+}
 
 /** The conversation once its Question, if any, closes as `how` says. */
 function closed(

@@ -1,5 +1,6 @@
 import { FakeAccounts, type FakeAccountsOptions } from "./fake-accounts.ts"
 import { FakeModels, type FakeModel } from "./fake-models.ts"
+import { useTool } from "./fake-tools.ts"
 import type {
   Answered,
   Ask,
@@ -57,6 +58,7 @@ export type {
   Pause,
   Received,
   ReplyPart,
+  Tool,
 } from "./fake-script.ts"
 
 export type FakeRuntimeOptions = FakeAccountsOptions & {
@@ -138,6 +140,11 @@ export class FakeRuntime implements AgentRuntime {
         release()
       }
     }
+  }
+
+  /** The tool an Agent holds in, in any Session, prints `line`. */
+  print(line: string) {
+    for (const session of this.sessions.values()) session.run?.print?.(line)
   }
 
   /** Whether an Agent is waiting to be let reply. */
@@ -287,7 +294,14 @@ export class FakeRuntime implements AgentRuntime {
         await this.write(session, `m${++messages}`, part)
       else if ("think" in part) await this.think(session, part.think)
       else if ("ask" in part) await this.ask(session, run, part)
-      else await this.useTool(session, `t${++tools}`, part)
+      else
+        await useTool(
+          run,
+          `${session.id}-${this.instance}-t${++tools}-${++this.ids}`,
+          part,
+          (event) => this.emit(session, event),
+          this.options.wordDelay
+        )
       if (run.stopped) return
     }
     this.settle(session)
@@ -332,27 +346,6 @@ export class FakeRuntime implements AgentRuntime {
       if (session.run?.stopped) return
       this.emit(session, event(word))
     }
-  }
-
-  private async useTool(
-    session: Kept,
-    toolCallId: string,
-    part: Extract<ReplyPart, { tool: string }>
-  ) {
-    const id = `${session.id}-${this.instance}-${toolCallId}-${++this.ids}`
-    this.emit(session, {
-      type: "tool_call_started",
-      toolCallId: id,
-      name: part.tool,
-      target: part.target,
-    })
-    await sleep(this.options.wordDelay * 4)
-    this.emit(session, {
-      type: "tool_call_ended",
-      toolCallId: id,
-      output: part.output,
-      failed: part.failed ?? false,
-    })
   }
 
   /** Ask, and wait for an answer or the time limit; then go on. */

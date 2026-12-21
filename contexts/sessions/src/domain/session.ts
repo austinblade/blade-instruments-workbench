@@ -48,6 +48,31 @@ export class Session {
     return this.log.append(event)
   }
 
+  /**
+   * Progress, not kept: the conversation has it, but the Event Log doesn't.
+   * It is told at the Position of the last Event kept.
+   */
+  pass(event: Event): LoggedEvent {
+    this.state = foldEvent(this.state, event)
+    const { epoch, sequence } = this.log.position
+    return { sessionId: this.id, epoch, sequence, event }
+  }
+
+  /** The Progress it has that isn't kept: each running Tool Call's output. */
+  get progress(): Event[] {
+    return this.state.items.flatMap((item) =>
+      item.kind === "tool_call" && item.state === "running" && item.output
+        ? [
+            {
+              type: "tool_call_output",
+              toolCallId: item.id,
+              output: item.output,
+            },
+          ]
+        : []
+    )
+  }
+
   get status() {
     return this.state.status
   }

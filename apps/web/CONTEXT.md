@@ -23,7 +23,9 @@ _Avoid_: page, editor, chat
 A Session's Conversation as its Document draws it: my Prompts as I typed
 them (marked **Steered** if they steered a Run), the Agent's Thinking,
 folded once it goes on, its Messages as markdown, and its Tool Calls, and
-whether the Run has settled or was stopped. It follows the newest unless
+whether the Run has settled or was stopped. Reading, searching and running
+in a row fold into a **Run of Tool Calls**, one line that counts them; a
+change to a file stands alone, as its diff. It follows the newest unless
 a person scrolls up to read back; **Latest** takes them down again.
 _Avoid_: chat log, thread
 

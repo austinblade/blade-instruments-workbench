@@ -18,18 +18,22 @@ export {
 } from "./models.ts"
 export {
   Event,
+  FileChange,
   LoggedEvent,
   NO,
   Position,
   Question,
   SessionId,
+  ToolKind,
   Unanswered,
   Waiting,
   YES,
+  isProgress,
 } from "./events.ts"
 export {
   Conversation,
   ConversationItem,
+  type ToolCallItem,
   Status,
   WaitingPrompt,
   emptyConversation,

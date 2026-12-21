@@ -1,4 +1,9 @@
-import type { ModelChoice, Question } from "@workbench/host-api"
+import type {
+  FileChange,
+  ModelChoice,
+  Question,
+  ToolKind,
+} from "@workbench/host-api"
 
 /*
  * How a test scripts the Fake Runtime's Agent (fake.ts), and what it
@@ -9,6 +14,11 @@ import type { ModelChoice, Question } from "@workbench/host-api"
  *   fake.letReply()                                         and now I do
  *   fake.letReply(["Steered."])                             with this instead
  *   fake.willReply([{ think: "The rows…" }, "Done."])       thinks first
+ *   fake.willReply([{ tool: "bash", target: "pnpm test" }])  uses a tool
+ *
+ * A Tool Call `prints` its output line by line as it runs; it `holds`
+ * there, still running, printing each line `print()` gives it, until
+ * `letReply()`.
  *
  * A steer waits until the Agent's next step: before the next part of its
  * reply, or before it settles.
@@ -29,8 +39,26 @@ export type Ask = Omit<Question, "id" | "answersBy">
 export type ReplyPart =
   | string
   | { think: string }
-  | { tool: string; target: string; output?: string; failed?: boolean }
+  | Tool
   | { ask: Ask; then?: (answer: string | undefined) => ReplyPart[] }
+
+/** A Tool Call the Agent makes, and how it ends. */
+export type Tool = {
+  tool: string
+  kind?: ToolKind
+  target: string
+  /** What it prints as it runs: each a line more of its output. */
+  prints?: string[]
+  /** Whether it holds, still running, until `letReply()`; it `print`s meanwhile. */
+  holds?: boolean
+  /** Its output at the end: what it printed, if not given. */
+  output?: string
+  failed?: boolean
+  exitCode?: number
+  change?: FileChange
+  /** How long it took, in ms, as the Runtime measured it. */
+  took?: number
+}
 
 /**
  * Where the Agent waits for `letReply()`: before it writes anything, between
@@ -44,6 +72,8 @@ export type Script = { parts: ReplyPart[]; pause: Pause }
 export type Run = {
   stopped: boolean
   release?: () => void
+  /** The tool it holds in prints `line`. */
+  print?: (line: string) => void
   /** What is left of its reply. */
   rest: ReplyPart[]
   /** Steers it hasn't read yet. */

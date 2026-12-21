@@ -72,19 +72,51 @@ const ThinkingEnded = z.object({
   thinkingId: z.string(),
   at: z.number().optional(),
 })
-/** The Agent started using a tool: its name and what it acts on. */
+/**
+ * What a Tool Call does, whatever its tool is called: it reads a file,
+ * changes one, runs a command or searches. A Client shows each its way.
+ */
+export const ToolKind = z.enum(["read", "change", "command", "search", "other"])
+export type ToolKind = z.infer<typeof ToolKind>
+/**
+ * The Agent started using a tool: its name, what kind of tool it is, and
+ * what it acts on. `at` is when, as `opened`'s.
+ */
 const ToolCallStarted = z.object({
   type: z.literal("tool_call_started"),
   toolCallId: z.string(),
   name: z.string(),
+  kind: ToolKind.optional(),
   target: z.string(),
+  at: z.number().optional(),
 })
-/** A Tool Call finished, with its output if it has one to show. */
+/**
+ * Progress: a running Tool Call's output so far, all of it. The Host passes
+ * it on but doesn't keep it, unless the Run stops while the call is going.
+ */
+const ToolCallOutput = z.object({
+  type: z.literal("tool_call_output"),
+  toolCallId: z.string(),
+  output: z.string(),
+})
+/** A change to a file, as a unified patch: its hunks, with their line numbers. */
+export const FileChange = z.object({ path: z.string(), patch: z.string() })
+export type FileChange = z.infer<typeof FileChange>
+/**
+ * A Tool Call finished, with its output if it has one to show: the change
+ * it made to a file, and a command's exit code. `took` is how long the tool
+ * itself worked, in ms, if the Agent Runtime measured it; `at` is when it
+ * finished, as `opened`'s.
+ */
 const ToolCallEnded = z.object({
   type: z.literal("tool_call_ended"),
   toolCallId: z.string(),
   output: z.string().optional(),
   failed: z.boolean(),
+  change: FileChange.optional(),
+  exitCode: z.number().int().optional(),
+  took: z.number().nonnegative().optional(),
+  at: z.number().optional(),
 })
 /**
  * The Agent settled: the Run is over. `stopped` if a person stopped it;
@@ -174,6 +206,7 @@ export const Event = z.discriminatedUnion("type", [
   ThinkingText,
   ThinkingEnded,
   ToolCallStarted,
+  ToolCallOutput,
   ToolCallEnded,
   RunSettled,
   QuestionAsked,
@@ -186,6 +219,12 @@ export const Event = z.discriminatedUnion("type", [
   Read,
 ])
 export type Event = z.infer<typeof Event>
+
+/**
+ * Whether an Event is Progress (contexts/sessions/CONTEXT.md): passed to
+ * Clients as it happens, but not kept in the Event Log.
+ */
+export const isProgress = (event: Event) => event.type === "tool_call_output"
 
 /** Where a Client is in a Session's Event Log: an Epoch and a Sequence. */
 export const Position = z.object({

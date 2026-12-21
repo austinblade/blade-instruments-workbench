@@ -12,6 +12,7 @@ import { modelSteps } from "./steps/models.ts"
 import { questionSteps } from "./steps/questions.ts"
 import { sessionSteps } from "./steps/sessions.ts"
 import { steeringSteps } from "./steps/steering.ts"
+import { toolCallSteps } from "./steps/tool-calls.ts"
 import { transcriptSteps } from "./steps/transcript.ts"
 
 /*
@@ -35,6 +36,7 @@ for (const path of features)
       listingSteps,
       attentionSteps,
       transcriptSteps,
+      toolCallSteps,
     ])
   )
     any = true

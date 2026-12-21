@@ -1,12 +1,13 @@
-import type {
-  CatchUp,
-  Event,
-  LoggedEvent,
-  Model,
-  ModelChoice,
-  Position,
-  SessionSummary,
-  Waiting,
+import {
+  isProgress,
+  type CatchUp,
+  type Event,
+  type LoggedEvent,
+  type Model,
+  type ModelChoice,
+  type Position,
+  type SessionSummary,
+  type Waiting,
 } from "@workbench/host-api"
 
 import { Session } from "../domain/index.ts"
@@ -17,9 +18,10 @@ import type {
   SessionStore,
 } from "./ports/index.ts"
 import { forgetful, memoryDefaults } from "./ports/memory.ts"
-import { CannotResume, NotWaiting, UnknownSession } from "./errors.ts"
+import { NotWaiting, UnknownSession } from "./errors.ts"
 import { createListing } from "./listing.ts"
 import { createQuestions } from "./questions.ts"
+import { createWaking } from "./waking.ts"
 
 export type SessionsOptions = {
   agents: Agents
@@ -46,6 +48,14 @@ export type Attachment = {
 
 /** What isn't an Event about a Session's Run: whether one is going or starting, and whether a person is stopping it. */
 type Run = { going: boolean; stopping: boolean }
+
+/** Events the Host stamps with when they happened. */
+const TIMED = new Set<Event["type"]>([
+  "thinking_text",
+  "thinking_ended",
+  "tool_call_started",
+  "tool_call_ended",
+])
 
 /** Events that change how the Rail lists a Session. */
 const LISTED = new Set<Event["type"]>([
@@ -79,9 +89,6 @@ export function createSessions({
 }: SessionsOptions) {
   const sessions = new Map<string, Session>()
   const runs = new Map<string, Run>()
-  /** Sessions whose Agent hasn't resumed yet, and those resuming now. */
-  const asleep = new Set<string>()
-  const waking = new Map<string, Promise<void>>()
   /** Whether the Host has closed: what its Agents say then isn't kept. */
   let closed = false
   let prompts = 0
@@ -97,13 +104,22 @@ export function createSessions({
   const notify = () => {
     for (const watch of watchers) watch(list())
   }
-  const record = (session: Session, event: Event) => {
+  /** Keep an Event, and tell those following; Progress is only told. */
+  const record = (
+    session: Session,
+    event: Event,
+    keep = !isProgress(event)
+  ) => {
     // A deleted Session is gone: what its Agent still says isn't kept.
     if (sessions.get(session.id) !== session) return
-    store.append(session.id, event)
-    const logged = session.record(event)
+    if (keep) store.append(session.id, event)
+    const logged = keep ? session.record(event) : session.pass(event)
     for (const follow of followers.get(session.id) ?? []) follow(logged)
     if (LISTED.has(event.type)) notify()
+  }
+  /** Keep what Progress the Session has, before its Run ends or the Host does. */
+  const keepProgress = (session: Session) => {
+    for (const event of session.progress) record(session, event, true)
   }
 
   const questions = createQuestions(agents, record, clock)
@@ -122,33 +138,8 @@ export function createSessions({
   const listen = (session: Session) =>
     agents.events(session.id, (event) => hear(session, event))
 
-  /** Its Agent, resumed if it is asleep, on what the Session runs on. */
-  const awake = (session: Session) => {
-    if (!asleep.has(session.id)) return
-    let resuming = waking.get(session.id)
-    if (!resuming) {
-      resuming = (async () => {
-        try {
-          const model = session.model ?? undefined
-          const resumed = await agents.resume(
-            session.id,
-            session.project,
-            model
-          )
-          listen(session)
-          asleep.delete(session.id)
-          if (resumed.model && !sameChoice(resumed.model, session.model))
-            record(session, { type: "model_chosen", model: resumed.model })
-        } catch (error) {
-          throw new CannotResume(error)
-        } finally {
-          waking.delete(session.id)
-        }
-      })()
-      waking.set(session.id, resuming)
-    }
-    return resuming
-  }
+  const waking = createWaking({ agents, listen, record })
+  const awake = waking.awake
 
   /** A Run starts on `text`: the Waiting Prompt `promptId`, if it was one. */
   const start = async (session: Session, text: string, promptId?: string) => {
@@ -165,17 +156,18 @@ export function createSessions({
   }
 
   /**
-   * What the Agent did. Its thinking is timed by the Host's clock. Once a
-   * Run settles, the next waiting starts.
+   * What the Agent did. Its thinking and Tool Calls are timed by the Host's
+   * clock. Once a Run settles, the next waiting starts.
    */
   const hear = (session: Session, event: Event) => {
     if (closed) return
     if (event.type === "question_asked")
       return questions.asked(session, event.question)
-    if (event.type === "thinking_text" || event.type === "thinking_ended")
-      return record(session, { ...event, at: clock.now() })
+    if (TIMED.has(event.type))
+      return record(session, { ...event, at: clock.now() } as Event)
     if (event.type !== "run_settled") return record(session, event)
     void questions.end(session)
+    keepProgress(session)
     const run = runs.get(session.id)!
     record(
       session,
@@ -228,8 +220,8 @@ export function createSessions({
   const drop = async (session: Session) => {
     const { id } = session
     await questions.end(session)
-    for (const map of [sessions, followers, runs, waking]) map.delete(id)
-    asleep.delete(id)
+    for (const map of [sessions, followers, runs]) map.delete(id)
+    waking.forget(id)
     await agents.forget(id)
     store.remove(id)
     notify()
@@ -242,7 +234,7 @@ export function createSessions({
     const opened = events[0]
     if (opened?.type !== "opened") continue
     const session = add(id, opened.project, events)
-    asleep.add(id)
+    waking.sleep(id)
     if (session.status !== "idle")
       record(session, { type: "run_settled", interrupted: true })
   }
@@ -370,6 +362,7 @@ export function createSessions({
      * find cut off, nor start what waited for it.
      */
     close() {
+      for (const session of sessions.values()) keepProgress(session)
       closed = true
       questions.dispose()
     },
@@ -383,9 +376,3 @@ export function createSessions({
 }
 
 export type Sessions = ReturnType<typeof createSessions>
-
-const sameChoice = (a: ModelChoice, b: ModelChoice | null) =>
-  !!b &&
-  a.providerId === b.providerId &&
-  a.modelId === b.modelId &&
-  a.thinking === b.thinking

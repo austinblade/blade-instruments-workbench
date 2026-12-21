@@ -104,8 +104,19 @@ Event Log with the rest of the Conversation.
 _Avoid_: reasoning (pi's and the providers' word), chain of thought
 
 **Tool Call**:
-The Agent using a tool: its name, arguments, progress and result.
+The Agent using a tool: its name, what it acts on, its output, and how it
+ended: the change it made to a file, as a patch, and a command's exit
+code. The Host times it, and keeps how long the tool itself took. Each is
+of a **Tool Kind**: it reads, changes a file, runs a command, searches, or
+is another kind, whatever the Agent Runtime calls the tool.
 _Avoid_: function call, tool use
+
+**Progress**:
+An Event the Host passes to Clients as it happens but doesn't keep in the
+Event Log: a running Tool Call's output so far. What the Agent reads is
+the Tool Call's end, which is kept; when a Run is stopped or the Host
+closes while a Tool Call runs, its last Progress is kept in its place.
+_Avoid_: partial result, update
 
 **Question**:
 The Agent asking the person something and waiting for the answer: to

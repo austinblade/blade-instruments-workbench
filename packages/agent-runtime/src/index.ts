@@ -21,3 +21,5 @@ export type {
 export { clampThinking } from "@workbench/host-api"
 /** A Question the Agent asks, and a yes or no one's answers (host-api). */
 export { NO, YES, type Question } from "@workbench/host-api"
+/** What a Tool Call does, and a change it made to a file (host-api). */
+export type { FileChange, ToolKind } from "@workbench/host-api"

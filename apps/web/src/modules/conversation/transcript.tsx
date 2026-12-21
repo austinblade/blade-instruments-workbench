@@ -10,16 +10,18 @@ import {
   MessageScrollerProvider,
   MessageScrollerViewport,
 } from "@/components/ui/message-scroller"
-import { cn } from "@/lib/utils"
 
 import { CopyButton } from "./copy"
 import { Markdown } from "./markdown"
 import { Thinking } from "./thinking"
+import { ToolRun } from "./tool-calls/run"
+import { blocksOf } from "./tool-calls/runs"
+import { ToolCall } from "./tool-calls/tool-call"
 
 /**
  * A Session's Conversation as it reads: my Prompts on the right, in a box,
  * as I typed them; the Agent's thinking, then its Messages as markdown;
- * its Tool Calls as they run. A caret while the Agent is working, and a
+ * its Tool Calls as they run, reading and running folded into Runs. A caret while the Agent is working, and a
  * quiet mark once the Run settles, or where a person stopped it, or where
  * a restart of the Host cut it off. A Question the Agent asked stays, with
  * its answer. It follows the newest, unless I scroll up to read back.
@@ -38,9 +40,16 @@ export function Transcript({ conversation }: { conversation: Conversation }) {
             aria-label="Conversation"
             className="mx-auto w-full max-w-column px-6 py-8"
           >
-            {items.map((item, i) => (
-              <MessageScrollerItem key={i}>
-                <Item item={item} writing={working && i === items.length - 1} />
+            {blocksOf(items).map((block) => (
+              <MessageScrollerItem key={block.index}>
+                {block.kind === "run" ? (
+                  <ToolRun calls={block.calls} going={block.going} />
+                ) : (
+                  <Item
+                    item={block.item}
+                    writing={working && block.index === items.length - 1}
+                  />
+                )}
               </MessageScrollerItem>
             ))}
             {working && (
@@ -138,7 +147,7 @@ function Item({
         </div>
       )
     case "tool_call":
-      return <ToolCall item={item} />
+      return <ToolCall call={item} />
   }
 }
 
@@ -157,36 +166,6 @@ function Prompt({ text, steered }: { text: string; steered?: boolean }) {
       <span className="border bg-paper-well px-4 py-3 whitespace-pre-wrap">
         {text}
       </span>
-    </div>
-  )
-}
-
-function ToolCall({
-  item,
-}: {
-  item: Extract<ConversationItem, { kind: "tool_call" }>
-}) {
-  return (
-    <div
-      data-item="tool-call"
-      data-state={item.state}
-      className={cn(
-        "border font-mono text-code",
-        item.state === "failed" && "border-destructive",
-        item.state === "stopped" && "text-muted-foreground"
-      )}
-    >
-      <div className="flex gap-2 px-3 py-2">
-        <span className="font-medium">{item.name}</span>
-        <span className="min-w-0 truncate text-muted-foreground">
-          {item.target}
-        </span>
-      </div>
-      {item.output && (
-        <pre className="border-t px-3 py-2 whitespace-pre-wrap text-muted-foreground">
-          {item.output}
-        </pre>
-      )}
     </div>
   )
 }

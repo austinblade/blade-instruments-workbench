@@ -146,6 +146,7 @@ export async function smoke(runner: ProcessRunner, capture = false) {
     const start = toolEvents.find((event) => event.type === "tool_call_started")
     const end = toolEvents.find((event) => event.type === "tool_call_ended")
     assert.equal(start?.name, "read")
+    assert.equal(start?.kind, "read")
     assert.equal(start?.target, "README.md")
     assert.equal(end?.toolCallId, start?.toolCallId)
     assert.equal(end?.output, "# tally\n")

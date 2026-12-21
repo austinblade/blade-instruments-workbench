@@ -1,6 +1,7 @@
 import {
   emptyConversation,
   foldEvent,
+  isProgress,
   type CatchUp,
   type Conversation,
   type LoggedEvent,
@@ -100,6 +101,16 @@ export class Attachment {
     if (!at || event.epoch !== at.epoch || event.sequence > at.sequence + 1)
       return void this.reattach().catch(() => {})
     if (event.sequence === at.sequence + 1) this.take(event)
+    // Progress comes at the Position of the last Event kept, and moves on
+    // none: a replay from there won't have it, and needn't.
+    else if (event.sequence === at.sequence && isProgress(event.event))
+      this.hear(event)
+  }
+
+  /** Progress: the conversation takes it, but the Position stays. */
+  private hear(event: LoggedEvent) {
+    this.conversation = foldEvent(this.conversation, event.event)
+    this.notify()
   }
 
   private catchUp(catchUp: CatchUp) {

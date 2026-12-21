@@ -15,6 +15,7 @@ import { HostProvider } from "@/modules/connection"
 
 import { QuestionCard } from "./question-card"
 import { RailView } from "./rail-view"
+import { ToolCallsView } from "./tool-calls-view"
 import { TranscriptView } from "./transcript-view"
 import { Route as AppRoute } from "@/routes/_app"
 import { Route as IndexRoute } from "@/routes/_app/index"
@@ -84,6 +85,7 @@ export class WorkbenchDriver {
   readonly question = new QuestionCard(() => this.session())
   /** The open Session's Transcript. */
   readonly transcript = new TranscriptView(() => this.session())
+  readonly toolCalls = new ToolCallsView(() => this.session())
   /** The Rail: its Projects and their Sessions. */
   readonly rail = new RailView(() => this.screen?.container ?? document)
 

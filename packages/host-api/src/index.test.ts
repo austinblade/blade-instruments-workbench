@@ -52,6 +52,52 @@ test("the conversation is the Prompt, then Messages and Tool Calls in order", ()
   })
 })
 
+test("a Tool Call's output so far is its output until it ends, which says the last of it", () => {
+  const command: Event[] = [
+    ...reply.slice(0, 2),
+    {
+      type: "tool_call_started",
+      toolCallId: "t1",
+      name: "bash",
+      kind: "command",
+      target: "pnpm test",
+      at: 1000,
+    },
+    { type: "tool_call_output", toolCallId: "t1", output: "✓ export" },
+    { type: "tool_call_output", toolCallId: "t1", output: "✓ export\n✓ cli" },
+  ]
+  expect(foldEvents(command).items.at(-1)).toMatchObject({
+    tool: "command",
+    state: "running",
+    output: "✓ export\n✓ cli",
+    startedAt: 1000,
+  })
+  const ended = foldEvents([
+    ...command,
+    {
+      type: "tool_call_ended",
+      toolCallId: "t1",
+      output: "1 failed",
+      failed: true,
+      exitCode: 1,
+      took: 3000,
+      at: 4000,
+    },
+    { type: "tool_call_output", toolCallId: "t1", output: "late" },
+  ])
+  expect(ended.items.at(-1)).toMatchObject({
+    state: "failed",
+    output: "1 failed",
+    exitCode: 1,
+    took: 3000,
+    endedAt: 4000,
+  })
+})
+
+test("a Tool Call from before tools had kinds is another kind of tool", () => {
+  expect(foldEvents(reply).items[2]).toMatchObject({ tool: "other" })
+})
+
 const working: Event[] = [
   { type: "prompted", text: "Add a --json flag" },
   { type: "run_started" },

@@ -29,10 +29,21 @@ function featureFiles(dir) {
   })
 }
 
+/** `lines` with each doc string's blank, so none is read as Gherkin. */
+function withoutDocStrings(lines) {
+  let inside = false
+  return lines.map((text) => {
+    const fence = /^\s*("""|```)/.test(text)
+    if (fence) inside = !inside
+    return fence || inside ? "" : text
+  })
+}
+
 /**
  * A Feature's Rules and Scenarios, with each Scenario's tags. Enough of
- * Gherkin for the check: tags sit on the lines before what they tag, and a
- * Scenario Outline runs once per row of its Examples.
+ * Gherkin for the check: tags sit on the lines before what they tag, a
+ * Scenario Outline runs once per row of its Examples, and a doc string is
+ * a step's text, whatever its lines start with.
  */
 function parse(path) {
   const rules = []
@@ -42,9 +53,8 @@ function parse(path) {
   let rule
   let scenario // the Scenario whose steps are being read
   let examples // the Outline whose Examples are being read
-  readFileSync(path, "utf8")
-    .split("\n")
-    .forEach((text, i) => {
+  withoutDocStrings(readFileSync(path, "utf8").split("\n")).forEach(
+    (text, i) => {
       const line = text.trim()
       const at = `${relative(ROOT, path)}:${i + 1}`
       if (line.startsWith("@")) {
@@ -77,7 +87,8 @@ function parse(path) {
       }
       // Its table ends at the first line of anything else.
       if (line && !/^(\||#|Examples:)/.test(line)) examples = undefined
-    })
+    }
+  )
   return { rules, scenarios }
 }
 

@@ -214,11 +214,25 @@ export const transcriptSteps: Steps = (step) => {
     }
   )
 
+  // Thinking, or a Run of Tool Calls (tool-calls.ts), folded.
   step("the Transcript shows {string}, folded", async (label: string) => {
-    await poll(() => view().thought).toMatchObject({ label, open: false })
+    const folded = () => {
+      const thought = view().thought
+      if (thought?.label === label) return !thought.open
+      const run = world().workbench.toolCalls.run(label)
+      return run && !run.open
+    }
+    await poll(folded).toBe(true)
   })
 
+  // "It" is the Tool Call a Scenario last named, if any; else the thinking.
   step("it reads {string}", async (text: string) => {
+    const it = world().it
+    if (it)
+      return poll(() => world().workbench.toolCalls.read(it)).toMatchObject({
+        open: true,
+        text: expect.stringContaining(lines(text)),
+      })
     await poll(() => view().thought).toMatchObject({ open: true, text })
   })
 

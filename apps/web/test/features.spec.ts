@@ -8,6 +8,7 @@ import { modelSteps } from "./steps/models"
 import { questionSteps } from "./steps/questions"
 import { sessionSteps } from "./steps/sessions"
 import { steeringSteps } from "./steps/steering"
+import { toolCallSteps } from "./steps/tool-calls"
 import { transcriptSteps } from "./steps/transcript"
 
 /*
@@ -23,6 +24,7 @@ for (const path of features)
     await runFeature(path, [
       // First: a few of its steps are more particular than others'.
       transcriptSteps,
+      toolCallSteps,
       sessionSteps,
       steeringSteps,
       accountSteps,

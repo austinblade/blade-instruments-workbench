@@ -67,10 +67,11 @@ export class TranscriptView {
   get code() {
     const block = this.codeBlock
     if (!block) return undefined
+    const pre = block.querySelector("pre")
     return {
-      label: block.dataset.language ?? "",
-      text: block.querySelector("pre")?.textContent ?? "",
-      highlighted: block.dataset.highlighted === "true",
+      label: pre?.dataset.language ?? "",
+      text: pre?.textContent ?? "",
+      highlighted: pre?.dataset.highlighted === "true",
       copy: copyOf(block),
     }
   }

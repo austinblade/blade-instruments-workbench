@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto"
 import type { JsonAgentSessionEvent } from "@earendil-works/pi-coding-agent"
 import type { AgentEvent } from "@workbench/agent-runtime"
 
+import { changeOf, exitCodeOf, kindOf } from "./tools.ts"
+
 /*
  * The anticorruption layer's inbound half (adr/0003): pi's session events
  * read as the workbench's Events, for one Session. pi's names end here.
@@ -11,7 +13,8 @@ import type { AgentEvent } from "@workbench/agent-runtime"
  *   agent_start, or a prompt pi started      → run_started
  *   an assistant message's text deltas        → message_text
  *   its thinking deltas, and thinking_end     → thinking_text, _ended
- *   tool_execution_start / _end               → tool_call_started / _ended
+ *   tool_execution_start / _update / _end     → tool_call_started / _output
+ *                                               / _ended (tools.ts)
  *   a user message that is the oldest steer   → steered
  *   agent_settled                             → run_settled
  *
@@ -36,6 +39,8 @@ export class Translation {
   /** The Message being written, and the text it has streamed so far. */
   private message: { id: string; streamed: string } | undefined
   private readonly dropped = new Set<string>()
+  /** What each running tool was called with, by its id: how it ends needs it. */
+  private readonly tools = new Map<string, { name: string; args: unknown }>()
   /** Steers sent that pi hasn't read yet, oldest first. */
   private readonly steers: string[] = []
 
@@ -109,25 +114,50 @@ export class Translation {
           ? this.ended(event.message)
           : []
       case "tool_execution_start":
+        this.tools.set(event.toolCallId, {
+          name: event.toolName,
+          args: event.args,
+        })
         return [
           {
             type: "tool_call_started",
             toolCallId: event.toolCallId,
             name: event.toolName,
+            kind: kindOf(event.toolName),
             target: targetOf(event.args),
           },
         ]
+      case "tool_execution_update": {
+        const output = textOf(event.partialResult)
+        return output === undefined
+          ? []
+          : [{ type: "tool_call_output", toolCallId: event.toolCallId, output }]
+      }
       case "tool_execution_end":
-        return [
-          {
-            type: "tool_call_ended",
-            toolCallId: event.toolCallId,
-            output: textOf(event.result),
-            failed: event.isError,
-          },
-        ]
+        return [this.toolEnded(event)]
       default:
         return this.drop(event.type)
+    }
+  }
+
+  /** How a tool ended: its output, the change it made, its exit code. */
+  private toolEnded(
+    event: Extract<JsonAgentSessionEvent, { type: "tool_execution_end" }>
+  ): AgentEvent {
+    const { toolCallId, result, isError } = event
+    const called = this.tools.get(toolCallId)
+    this.tools.delete(toolCallId)
+    const change = isError
+      ? undefined
+      : called && changeOf(called.name, called.args, result)
+    return {
+      type: "tool_call_ended",
+      toolCallId,
+      output: textOf(result),
+      failed: isError,
+      change,
+      exitCode: exitCodeOf(result),
+      took: event.durationMs,
     }
   }
 

@@ -2,6 +2,7 @@ import { Fragment } from "react"
 
 import { tokenize, useHighlighter } from "@/lib/highlight"
 import { syntaxClass } from "@/lib/syntax-theme"
+import { cn } from "@/lib/utils"
 
 import { CopyButton } from "./copy"
 
@@ -18,42 +19,64 @@ export function CodeBlock({
   code: string
   language?: string
 }) {
-  const highlighter = useHighlighter(language)
-  const lines = code.split("\n")
-  const tokens =
-    highlighter && language ? tokenize(highlighter, lines, language) : null
   return (
-    <div
-      data-code-block
-      data-language={language}
-      data-highlighted={tokens !== null}
-      className="border bg-paper-well"
-    >
+    <div data-code-block className="border bg-paper-well">
       <div className="flex h-8 items-center justify-between border-b pr-1 pl-3">
         <span className="font-pixel text-pixel-label text-muted-foreground uppercase">
           {language}
         </span>
         <CopyButton text={code} label="code" />
       </div>
-      <pre className="overflow-x-auto px-4 py-3 font-mono text-code ligatures-none">
-        <code>
-          {tokens
-            ? tokens.map((line, i) => (
-                <Fragment key={i}>
-                  {i > 0 && "\n"}
-                  {line.map((token, j) => (
-                    <span
-                      key={j}
-                      className={syntaxClass(token.color, token.fontStyle)}
-                    >
-                      {token.content}
-                    </span>
-                  ))}
-                </Fragment>
-              ))
-            : code}
-        </code>
-      </pre>
+      <Code code={code} language={language} className="px-4 py-3" />
     </div>
+  )
+}
+
+/**
+ * Code, highlighted once its language's grammar is in: plain until then,
+ * or for good if the Workbench doesn't know it. `data-language` and
+ * `data-highlighted` say which.
+ */
+export function Code({
+  code,
+  language,
+  className,
+}: {
+  code: string
+  language?: string
+  className?: string
+}) {
+  const highlighter = useHighlighter(language)
+  const tokens =
+    highlighter && language
+      ? tokenize(highlighter, code.split("\n"), language)
+      : null
+  return (
+    <pre
+      data-language={language}
+      data-highlighted={tokens !== null}
+      className={cn(
+        "overflow-x-auto font-mono text-code ligatures-none",
+        className
+      )}
+    >
+      <code>
+        {tokens
+          ? tokens.map((line, i) => (
+              <Fragment key={i}>
+                {i > 0 && "\n"}
+                {line.map((token, j) => (
+                  <span
+                    key={j}
+                    className={syntaxClass(token.color, token.fontStyle)}
+                  >
+                    {token.content}
+                  </span>
+                ))}
+              </Fragment>
+            ))
+          : code}
+      </code>
+    </pre>
   )
 }

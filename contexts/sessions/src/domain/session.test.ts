@@ -51,3 +51,34 @@ test("the Rail lists what a waiting Question asks, until it closes", () => {
   session.record({ type: "question_answered", questionId: "q1", answer: "No" })
   expect(session.summary().question).toBeNull()
 })
+
+test("Progress is in the conversation, told at the last Position kept, but not kept", () => {
+  const session = new Session("s1", "/home/person/dev/tally", "e1", 100)
+  session.record(prompted)
+  session.record({
+    type: "tool_call_started",
+    toolCallId: "t1",
+    name: "bash",
+    target: "pnpm test",
+  })
+  const progress: Event = {
+    type: "tool_call_output",
+    toolCallId: "t1",
+    output: "✓ export",
+  }
+  expect(session.pass(progress)).toEqual({
+    sessionId: "s1",
+    epoch: "e1",
+    sequence: 2,
+    event: progress,
+  })
+  expect(session.catchUp({ epoch: "e1", sequence: 0 })).toMatchObject({
+    events: [{ sequence: 1 }, { sequence: 2 }],
+  })
+  expect(session.catchUp(undefined)).toMatchObject({
+    conversation: { items: [{}, { output: "✓ export" }] },
+  })
+  expect(session.progress).toEqual([progress])
+  session.record({ type: "tool_call_ended", toolCallId: "t1", failed: false })
+  expect(session.progress).toEqual([])
+})

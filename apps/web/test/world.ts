@@ -37,6 +37,8 @@ export class World {
   other: { client: HostClient; workbench: WorkbenchDriver } | undefined
   /** The Session a Scenario is about: the last one it gave. */
   sessionId: string | undefined
+  /** The Tool Call a Scenario last named, by its target: what "it" is. */
+  it: string | undefined
   /** What a Given said that a later step needs: a provider, my Model. */
   scenario: { provider: string; current: string } | undefined
 
