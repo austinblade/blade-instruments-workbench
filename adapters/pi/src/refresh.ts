@@ -36,3 +36,54 @@ export async function requestRefresh(
   )
     throw new Error("pi didn't acknowledge the model refresh")
 }
+
+export type Refreshable = {
+  id: string
+  connection: RpcConnection
+  ended: boolean
+  prompting: number
+  translation: { readonly working: boolean }
+  refreshPending: boolean
+  refreshing?: Promise<void>
+  refreshAcknowledged: boolean
+}
+
+/** Reserve an idle child to refresh its models if an Account change arrived. */
+export function scheduleRefresh(
+  session: Refreshable,
+  isClosed: () => boolean
+): Promise<void> | undefined {
+  if (session.refreshing) return session.refreshing
+  const can =
+    !isClosed() &&
+    !session.ended &&
+    !session.prompting &&
+    !session.translation.working
+  if (!session.refreshPending || !can) return
+  session.refreshing = Promise.resolve().then(async () => {
+    try {
+      do {
+        session.refreshPending = false
+        await requestRefresh(session.connection, {
+          reset: () => (session.refreshAcknowledged = false),
+          acknowledged: () => session.refreshAcknowledged,
+        })
+      } while (session.refreshPending && !isClosed() && !session.ended)
+    } finally {
+      session.refreshing = undefined
+    }
+  })
+  return session.refreshing
+}
+
+export async function waitRefresh(
+  session: Refreshable,
+  refresh: Promise<void> | undefined,
+  log: (line: string) => void
+) {
+  try {
+    await refresh
+  } catch (error) {
+    log(`Session ${session.id}: model refresh failed: ${String(error)}`)
+  }
+}

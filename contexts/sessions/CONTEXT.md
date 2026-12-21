@@ -165,3 +165,16 @@ had it open, its Run settled, in a window in front of them. A Run they
 stopped, or a restart interrupted, leaves nothing unread. Every Client
 agrees, and it is kept across restarts.
 _Avoid_: new, unseen, review
+
+**Fork**:
+A new Session started from an earlier point in another Session (before a
+chosen Prompt), carrying only the Conversation and Agent memory before
+that point and linked back to the original. Editing or retrying a Prompt
+forks before it. The original Session is never altered.
+_Avoid_: branch, rewind, split
+
+**Clone**:
+A new Session copied from the whole Conversation and Agent memory of
+another Session as it stands, linked back to the original so a person can
+continue in the copy without altering the original.
+_Avoid_: duplicate, copy

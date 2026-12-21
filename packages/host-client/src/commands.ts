@@ -141,6 +141,23 @@ export abstract class HostCommands {
     await this.request({ type: "read_session", sessionId })
   }
 
+  /** Fork a Session before its `promptIndex`-th Prompt into a new Session. */
+  async forkSession(sessionId: string, promptIndex: number) {
+    return (
+      await this.request({ type: "fork_session", sessionId, promptIndex })
+    ).sessionId
+  }
+
+  /** Clone a Session at its current end into a new Session. */
+  async cloneSession(sessionId: string) {
+    return (await this.request({ type: "clone_session", sessionId })).sessionId
+  }
+
+  /** Export a Session's Conversation as one self-contained HTML file. */
+  exportSession(sessionId: string) {
+    return this.request({ type: "export_session", sessionId })
+  }
+
   async listProviders() {
     return (await this.request({ type: "list_providers" })).providers
   }

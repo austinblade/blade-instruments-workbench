@@ -13,7 +13,7 @@ in code. The workbench owns its words. pi's words stay inside
   Archived Session, Delete, Agent, Prompt, Attachment, Waiting Prompt, Stop, Interrupted, Asleep, Run, Model, Thinking Level, Default
   Model, Usage, Message, Thinking, Tool Call, Tool Kind, Progress, Question,
   Event, Event Log,
-  Conversation, Status, Unread.
+  Conversation, Status, Unread, Fork, Clone.
 
 ### Supporting
 
@@ -42,7 +42,7 @@ in code. The workbench owns its words. pi's words stay inside
 - [Desktop](apps/desktop/CONTEXT.md): Desktop, Connection, Desktop Bridge,
   Adopt.
 - [Workbench](apps/web/CONTEXT.md): Workbench, Rail, Document, Transcript,
-  Composer, Mention, View, Canvas, Tab, Settings, Set up page.
+  Composer, Mention, Session menu, View, Canvas, Tab, Settings, Set up page.
 
 ### How we work
 

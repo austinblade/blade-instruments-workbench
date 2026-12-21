@@ -1,6 +1,10 @@
 import type { Attachment } from "@workbench/host-api"
+import { GitForkIcon, PencilIcon, RotateCcwIcon } from "lucide-react"
+
+import { Button } from "@/components/ui/button"
 
 import { KeptAttachments } from "./attachment-chip"
+import { CopyButton } from "./copy"
 
 /** A mention of a file: @ at the start of a word, then its path. */
 const MENTION = /(?<=^|\s)(@[^\s@]+)/
@@ -26,9 +30,78 @@ const Named = ({ skill }: { skill: string }) => (
   </span>
 )
 
+export type PromptActions = {
+  working: boolean
+  onEdit(): void
+  onRetry(): void
+  onFork(): void
+}
+
+function PromptActionBar({
+  text,
+  steered,
+  actions,
+}: {
+  text: string
+  steered?: boolean
+  actions?: PromptActions
+}) {
+  const blocked = actions?.working ?? false
+  const reason = blocked ? "Wait for the Run to finish" : undefined
+  return (
+    <div
+      data-actions
+      className="flex opacity-0 group-hover/prompt:opacity-100 focus-within:opacity-100"
+    >
+      <CopyButton text={text} label="prompt" />
+      {actions && !steered && (
+        <>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Edit and send again"
+            title={reason ?? "Edit and send again"}
+            disabled={blocked}
+            onClick={actions.onEdit}
+            className="text-graphite"
+          >
+            <PencilIcon />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Send again"
+            title={reason ?? "Send again"}
+            disabled={blocked}
+            onClick={actions.onRetry}
+            className="text-graphite"
+          >
+            <RotateCcwIcon />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Fork from here"
+            title={reason ?? "Fork from here"}
+            disabled={blocked}
+            onClick={actions.onFork}
+            className="text-graphite"
+          >
+            <GitForkIcon />
+          </Button>
+        </>
+      )}
+    </div>
+  )
+}
+
 /**
  * A Prompt I sent, as I typed it, with what it carried under it. The
- * Skill it asked the Agent to follow stands out at its start.
+ * Skill it asked the Agent to follow stands out at its start. Hover or
+ * focus reveals actions to copy, edit and send again, retry, or fork.
  */
 export function Prompt({
   sessionId,
@@ -36,19 +109,21 @@ export function Prompt({
   attachments,
   skill,
   steered,
+  actions,
 }: {
   sessionId: string
   text: string
   attachments?: Attachment[]
   skill?: string
   steered?: boolean
+  actions?: PromptActions
 }) {
   const named = skill && text.startsWith(`/${skill}`) ? skill : undefined
   return (
     <div
       data-item="prompt"
       data-steered={steered || undefined}
-      className="ml-12 flex flex-col items-end gap-1"
+      className="group/prompt ml-12 flex flex-col items-end gap-1"
     >
       {steered && (
         <span className="font-pixel text-pixel-label text-muted-foreground uppercase">
@@ -66,6 +141,7 @@ export function Prompt({
           <KeptAttachments sessionId={sessionId} attachments={attachments} />
         )}
       </div>
+      <PromptActionBar text={text} steered={steered} actions={actions} />
     </div>
   )
 }

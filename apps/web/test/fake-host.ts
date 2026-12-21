@@ -20,6 +20,7 @@ import { FakeAgent, type Script } from "./fake-agent"
 import { FakeFolders } from "./fake-folders"
 import { archive, listed, runListing, unlisted } from "./fake-listing"
 import { FakeModels } from "./fake-models"
+import { runRework } from "./fake-rework"
 import { FakeSkills } from "./fake-skills"
 
 /*
@@ -91,7 +92,7 @@ export class FakeHost implements HostEndpoint {
    * A Session in the Project at `path`, as if a Client had opened it: on
    * `model`, or else the Default Model or the first one offered.
    */
-  openSession(path: string, model?: ModelChoice) {
+  openSession(path: string, model?: ModelChoice, forkedFrom?: string) {
     const id = `session-${++this.ids}`
     const project = this.resolve(path)
     this.sessions.set(id, {
@@ -99,7 +100,11 @@ export class FakeHost implements HostEndpoint {
       log: [],
       conversation: emptyConversation,
     })
-    this.record(id, { type: "opened", project })
+    this.record(id, {
+      type: "opened",
+      project,
+      ...(forkedFrom && { forkedFrom }),
+    })
     const runsOn = this.models.resolve(model)
     if (runsOn) this.record(id, { type: "model_chosen", model: runsOn })
     this.broadcast()
@@ -296,6 +301,11 @@ export class FakeHost implements HostEndpoint {
             (id) => this.find(id).summary.project
           ) ??
           this.agent.run(command) ??
+          runRework(command, {
+            ...this.listing,
+            log: (id) => this.find(id).log,
+            openFork: (p, from) => this.openSession(p, undefined, from),
+          }) ??
           runListing(command, this.listing) ??
           this.runQuestions(command, send)
         )

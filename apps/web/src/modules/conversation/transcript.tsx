@@ -1,5 +1,10 @@
-import type { Conversation, ConversationItem } from "@workbench/host-api"
-import { ArrowDownIcon } from "lucide-react"
+import { useNavigate } from "@tanstack/react-router"
+import type {
+  Attachment,
+  Conversation,
+  ConversationItem,
+} from "@workbench/host-api"
+import { ArrowDownIcon, GitForkIcon } from "lucide-react"
 
 import { Marker, MarkerContent } from "@/components/ui/marker"
 import {
@@ -10,10 +15,13 @@ import {
   MessageScrollerProvider,
   MessageScrollerViewport,
 } from "@/components/ui/message-scroller"
+import { useHost, useSessions } from "@/modules/connection"
 
+import { sent } from "./composer/attaching"
 import { CopyButton } from "./copy"
 import { Markdown } from "./markdown"
-import { Prompt } from "./prompt"
+import { Prompt, type PromptActions } from "./prompt"
+import { loadDrafts, seedComposer } from "./rework-handoff"
 import { Thinking } from "./thinking"
 import { ToolRun } from "./tool-calls/run"
 import { blocksOf } from "./tool-calls/runs"
@@ -34,11 +42,60 @@ export function Transcript({
   sessionId: string
   conversation: Conversation
 }) {
+  const host = useHost()
+  const navigate = useNavigate()
+  const sessions = useSessions()
   const working = conversation.status === "working"
   const going = conversation.status !== "idle"
   const { items } = conversation
   const last = items.at(-1)?.kind
   const stopped = last === "stopped" || last === "interrupted"
+
+  const parentId =
+    conversation.forkedFrom ??
+    sessions.find((s) => s.id === sessionId)?.forkedFrom
+  const parent = parentId ? sessions.find((s) => s.id === parentId) : undefined
+
+  const openSession = (id: string) =>
+    void navigate({ to: "/sessions/$id", params: { id } })
+
+  const promptIndexes = new Map<number, number>()
+  let count = 0
+  items.forEach((item, index) => {
+    if (item.kind === "prompt" && !item.steered)
+      promptIndexes.set(index, count++)
+  })
+
+  const promptActions = (
+    promptIndex: number,
+    text: string,
+    attachments: Attachment[] | undefined
+  ): PromptActions => ({
+    working: going,
+    onEdit: () => {
+      void (async () => {
+        const drafts = await loadDrafts(host, sessionId, attachments)
+        const forkId = await host.forkSession(sessionId, promptIndex)
+        seedComposer(forkId, { text, drafts })
+        openSession(forkId)
+      })()
+    },
+    onRetry: () => {
+      void (async () => {
+        const drafts = await loadDrafts(host, sessionId, attachments)
+        const forkId = await host.forkSession(sessionId, promptIndex)
+        await host.prompt(forkId, text, undefined, drafts.map(sent))
+        openSession(forkId)
+      })()
+    },
+    onFork: () => {
+      void (async () => {
+        const forkId = await host.forkSession(sessionId, promptIndex)
+        openSession(forkId)
+      })()
+    },
+  })
+
   return (
     <MessageScrollerProvider autoScroll>
       <MessageScroller className="flex-1">
@@ -47,6 +104,23 @@ export function Transcript({
             aria-label="Conversation"
             className="mx-auto w-full max-w-column px-6 py-8"
           >
+            {parent && (
+              <MessageScrollerItem>
+                <div
+                  data-lineage
+                  className="flex items-center gap-2 border-b pb-2 text-small text-graphite"
+                >
+                  <GitForkIcon className="size-4 shrink-0" />
+                  <button
+                    type="button"
+                    onClick={() => openSession(parent.id)}
+                    className="truncate text-indigo underline underline-offset-4 hover:text-ink"
+                  >
+                    Forked from {parent.name || "Untitled Session"}
+                  </button>
+                </div>
+              </MessageScrollerItem>
+            )}
             {blocksOf(items).map((block) => (
               <MessageScrollerItem key={block.index}>
                 {block.kind === "run" ? (
@@ -56,6 +130,15 @@ export function Transcript({
                     sessionId={sessionId}
                     item={block.item}
                     writing={working && block.index === items.length - 1}
+                    promptActions={
+                      block.item.kind === "prompt" && !block.item.steered
+                        ? promptActions(
+                            promptIndexes.get(block.index) ?? 0,
+                            block.item.text,
+                            block.item.attachments
+                          )
+                        : undefined
+                    }
                   />
                 )}
               </MessageScrollerItem>
@@ -109,11 +192,13 @@ function Item({
   sessionId,
   item,
   writing,
+  promptActions,
 }: {
   sessionId: string
   item: ConversationItem
   /** Whether the Agent is writing it still. */
   writing: boolean
+  promptActions?: PromptActions
 }) {
   switch (item.kind) {
     case "prompt":
@@ -124,6 +209,7 @@ function Item({
           attachments={item.attachments}
           skill={item.skill}
           steered={item.steered}
+          actions={promptActions}
         />
       )
     case "stopped":

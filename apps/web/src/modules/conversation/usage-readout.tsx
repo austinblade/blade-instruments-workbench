@@ -12,12 +12,9 @@ const WARN_AT = 80
  */
 export function UsageReadout({ usage }: { usage: Usage }) {
   const { context, cost } = usage
-  if (context === undefined && cost === undefined) return null
+  if (context === undefined && cost === undefined) return <span />
   return (
-    <p
-      data-usage
-      className="flex justify-end gap-2 pt-2 font-mono text-code text-graphite"
-    >
+    <p data-usage className="flex gap-2 font-mono text-code text-graphite">
       {context !== undefined && (
         <span
           data-context

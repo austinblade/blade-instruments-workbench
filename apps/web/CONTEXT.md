@@ -41,6 +41,12 @@ word. Typing `@` lists the Project's files to choose from; the Agent reads
 the file itself, when it needs to. The Prompt shows it standing out.
 _Avoid_: tag, reference, link
 
+**Session menu**:
+The `⋯` menu in a Session Document's footer strip, opposite the Usage
+readout: Rename, Forks (parent and child Sessions), Clone, and Export as
+HTML.
+_Avoid_: chat menu, overflow menu
+
 **View**:
 A named body the Workbench can show in the Rail or the Canvas: the Changes,
 the Viewer, a terminal.

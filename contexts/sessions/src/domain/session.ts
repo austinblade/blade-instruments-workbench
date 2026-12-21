@@ -18,9 +18,11 @@ import { EventLog } from "./event-log.ts"
  */
 export class Session {
   private readonly log: EventLog
+  private readonly events: Event[] = []
   private state: Conversation = emptyConversation
   private firstPrompt: string | null = null
   private given: string | null = null
+  private parent: string | undefined
   private listing = {
     pinned: false,
     archived: false,
@@ -43,9 +45,20 @@ export class Session {
   }
 
   record(event: Event): LoggedEvent {
+    this.events.push(event)
     this.list(event)
     this.state = foldEvent(this.state, event)
     return this.log.append(event)
+  }
+
+  /** Every kept Event recorded on this Session, in order. */
+  get history(): readonly Event[] {
+    return this.events
+  }
+
+  /** The folded Conversation as it stands. */
+  get conversation(): Conversation {
+    return this.state
   }
 
   /**
@@ -112,7 +125,15 @@ export class Session {
   summary(): SessionSummary {
     const { id, project, name, status } = this
     const question = this.question?.title ?? null
-    return { id, project, name, status, question, ...this.listing }
+    return {
+      id,
+      project,
+      name,
+      status,
+      question,
+      ...(this.parent ? { forkedFrom: this.parent } : {}),
+      ...this.listing,
+    }
   }
 
   /** What `event` changes in how the Rail lists it. */
@@ -124,6 +145,7 @@ export class Session {
         listing.activeAt = event.at ?? listing.activeAt
         return
       case "opened":
+        this.parent = event.forkedFrom
         listing.activeAt = event.at ?? listing.activeAt
         return
       case "renamed":

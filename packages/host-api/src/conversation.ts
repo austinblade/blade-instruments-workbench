@@ -41,6 +41,9 @@ function foldPrompt(conversation: Conversation, event: Event): Conversation {
   const { items, waiting } = conversation
   switch (event.type) {
     case "opened":
+      return event.forkedFrom
+        ? { ...conversation, forkedFrom: event.forkedFrom }
+        : conversation
     case "renamed":
     case "pinned":
     case "archived":

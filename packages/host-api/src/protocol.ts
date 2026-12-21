@@ -32,6 +32,8 @@ export const SessionSummary = z.object({
   unread: z.boolean(),
   /** What the Question its Agent waits on asks, if it waits on one. */
   question: z.string().nullable(),
+  /** The Session this one was forked or cloned from, if any. */
+  forkedFrom: SessionId.optional(),
 })
 export type SessionSummary = z.infer<typeof SessionSummary>
 
@@ -220,6 +222,28 @@ export const Command = z.discriminatedUnion("type", [
     type: z.literal("project_branch"),
     project: z.string().min(1),
   }),
+  /**
+   * Fork a Session before its `promptIndex`-th Prompt (0-based), into a new
+   * Session in the same Project. Refused while a Run is going.
+   */
+  z.object({
+    type: z.literal("fork_session"),
+    sessionId: SessionId,
+    promptIndex: z.number().int().nonnegative(),
+  }),
+  /**
+   * Clone a Session at its current end, into a new Session in the same
+   * Project. Refused while a Run is going.
+   */
+  z.object({
+    type: z.literal("clone_session"),
+    sessionId: SessionId,
+  }),
+  /** Export a Session's Conversation as one self-contained HTML file. */
+  z.object({
+    type: z.literal("export_session"),
+    sessionId: SessionId,
+  }),
 ])
 export type Command = z.infer<typeof Command>
 export type CommandType = Command["type"]
@@ -270,6 +294,9 @@ export const Results = {
     folders: z.array(z.string()),
   }),
   project_branch: z.object({ branch: z.string().nullable() }),
+  fork_session: z.object({ sessionId: SessionId }),
+  clone_session: z.object({ sessionId: SessionId }),
+  export_session: z.object({ filename: z.string(), html: z.string() }),
 } satisfies Record<CommandType, z.ZodType>
 export type ResultOf<T extends CommandType> = z.infer<(typeof Results)[T]>
 

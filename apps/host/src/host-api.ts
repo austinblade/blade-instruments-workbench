@@ -134,6 +134,9 @@ const LISTING_COMMANDS = new Set<Command["type"]>([
   "archive_project",
   "delete_project",
   "read_session",
+  "fork_session",
+  "clone_session",
+  "export_session",
 ])
 
 const PROJECT_COMMANDS = new Set<Command["type"]>([
@@ -239,6 +242,16 @@ async function runListing(command: Command, { sessions }: Context) {
     case "read_session":
       sessions.read(command.sessionId)
       return {}
+    case "fork_session": {
+      const forked = await sessions.fork(command.sessionId, command.promptIndex)
+      return { sessionId: forked.id }
+    }
+    case "clone_session": {
+      const cloned = await sessions.clone(command.sessionId)
+      return { sessionId: cloned.id }
+    }
+    case "export_session":
+      return sessions.exportHtml(command.sessionId)
   }
 }
 

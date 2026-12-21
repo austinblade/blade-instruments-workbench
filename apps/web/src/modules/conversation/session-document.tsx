@@ -2,6 +2,7 @@ import { useConversation } from "@/modules/connection"
 
 import { Composer } from "./composer/composer"
 import { QuestionCard } from "./question"
+import { SessionMenu } from "./session-menu"
 import { Transcript } from "./transcript"
 import { UsageReadout } from "./usage-readout"
 import { WaitingPrompts } from "./waiting-prompts"
@@ -40,7 +41,10 @@ export function SessionDocument({ sessionId }: { sessionId: string }) {
           model={conversation?.model ?? null}
           items={conversation?.items ?? NONE}
         />
-        <UsageReadout usage={conversation?.usage ?? {}} />
+        <div className="flex items-center justify-between gap-2 pt-2">
+          <UsageReadout usage={conversation?.usage ?? {}} />
+          <SessionMenu sessionId={sessionId} status={status} />
+        </div>
       </div>
     </section>
   )

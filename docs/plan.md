@@ -105,8 +105,11 @@ green.
    Thinking Level; recent Projects from Sessions, and an in-workbench
    folder browser over the Host's disk (no path typing); nothing opens on
    the Host until the first Prompt is sent.
-7. **Rework a conversation:** edit and resend, retry, fork (the
-   conversation only); the Session menu: rename, clone, export.
+7. **Built:** Rework a conversation: Prompt hover actions (Copy, Edit and
+   send again, Send again, Fork from here) that fork before a Prompt into
+   a new Session kept in the Rail with a `Forked from` link; Document
+   Session menu (`⋯` in the footer strip) for Rename, Forks, Clone, and
+   self-contained HTML export.
 8. **Keyboard and search:** ⌘K across everything, ⌘N, ⌘B, ⌘,; the Rail's
    search, back and forward.
 9. **The Canvas:** the right side and its Tabs, in the core, so the Changes

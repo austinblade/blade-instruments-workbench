@@ -109,6 +109,8 @@ export const Conversation = z.object({
   /** What it runs on, once that is known. */
   model: ModelChoice.nullable(),
   usage: Usage,
+  /** The Session this one was forked or cloned from, if any. */
+  forkedFrom: z.string().min(1).optional(),
 })
 export type Conversation = z.infer<typeof Conversation>
 

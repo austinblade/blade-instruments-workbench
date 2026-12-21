@@ -1,3 +1,4 @@
+import { branchChild, type Branch } from "./branch.ts"
 import { within } from "./child.ts"
 import type { RuntimeSkill } from "@workbench/agent-runtime"
 import type { ProcessRunner } from "@workbench/sandbox"
@@ -63,10 +64,12 @@ export async function startChild(
     sessionId,
     skills,
     opening,
+    branch,
   }: {
     sessionId?: string
     skills: readonly RuntimeSkill[]
     opening: Set<RpcConnection>
+    branch?: Branch
   }
 ) {
   const paths = piPaths(options.stateDir)
@@ -99,7 +102,14 @@ export async function startChild(
       "pi didn't answer in time"
     )
     if (state.command !== "get_state") throw new Error("pi answered oddly")
-    return { connection, id: state.data.sessionId }
+    const id = branch
+      ? await within(
+          branchChild(connection, branch),
+          options.startTimeoutMs ?? START_TIMEOUT_MS,
+          "pi didn't branch in time"
+        )
+      : state.data.sessionId
+    return { connection, id }
   } catch (error) {
     await connection.stop(1_000)
     throw new Error(`pi didn't start: ${(error as Error).message}`, {

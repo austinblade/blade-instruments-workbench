@@ -29,6 +29,7 @@ import { createListing } from "./listing.ts"
 import { createOffering, forRuntime } from "./offering.ts"
 import { createPrompting, type Run } from "./prompting.ts"
 import { createQuestions } from "./questions.ts"
+import { createRework } from "./rework.ts"
 import { createWaking } from "./waking.ts"
 
 export type SessionsOptions = {
@@ -288,6 +289,18 @@ export function createSessions({
       record,
       stop: prompting.stopRun,
       drop,
+    }),
+
+    ...createRework({
+      agents,
+      clock,
+      attachments,
+      offering,
+      find,
+      add,
+      listen,
+      record,
+      notify,
     }),
 
     /** Answer the Question a Session's Agent waits on. The first answer wins. */

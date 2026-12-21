@@ -5,6 +5,7 @@ import type {
   Waiting,
 } from "@workbench/host-api"
 import {
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -24,6 +25,7 @@ import { useHost, useModels, useSessions } from "@/modules/connection"
 
 import { AttachmentChip } from "../attachment-chip"
 import { ModelControls } from "../model-controls"
+import { takeComposerSeed } from "../rework-handoff"
 import { AddMenu } from "./add-menu"
 import { draftFrom, sent } from "./attaching"
 import { useDropZone } from "./drop-zone"
@@ -61,6 +63,14 @@ export function Composer({
   const project = useProject(sessionId)
   const drafts = useDrafts(runsOn)
   const drop = useDropZone((files) => void drafts.add(files))
+
+  useEffect(() => {
+    const seed = takeComposerSeed(sessionId)
+    if (!seed) return
+    setText(seed.text)
+    if (seed.drafts.length) drafts.restore(seed.drafts)
+    field.current?.focus()
+  }, [sessionId])
   const working = status !== "idle"
   const canSend = !busy && (text.trim() !== "" || drafts.drafts.length > 0)
 

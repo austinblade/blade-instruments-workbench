@@ -146,6 +146,28 @@ export interface AgentRuntime {
     skills?: readonly RuntimeSkill[]
   ): Promise<RuntimeSession & { model: ModelChoice | null }>
   /**
+   * Fork a Session before its `promptIndex`-th Prompt (0-based) into a new
+   * Session in `directory`, carrying only the Agent's memory before that
+   * Prompt and leaving `sessionId` untouched.
+   */
+  fork(
+    sessionId: string,
+    directory: string,
+    promptIndex: number,
+    model?: ModelChoice,
+    skills?: readonly RuntimeSkill[]
+  ): Promise<RuntimeSession & { model: ModelChoice | null }>
+  /**
+   * Clone a Session at its current end into a new Session in `directory`,
+   * carrying the Agent's full memory so far and leaving `sessionId` untouched.
+   */
+  clone(
+    sessionId: string,
+    directory: string,
+    model?: ModelChoice,
+    skills?: readonly RuntimeSkill[]
+  ): Promise<RuntimeSession & { model: ModelChoice | null }>
+  /**
    * Ask a Session's Agent something. Resolves once the Agent has taken it
    * up, not when it settles: what it does arrives as Events.
    *

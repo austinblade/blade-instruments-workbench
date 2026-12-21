@@ -12,8 +12,9 @@ import type {
 } from "@workbench/agent-runtime"
 import type { ProcessExit } from "@workbench/sandbox"
 
+import { type Branch } from "./branch.ts"
 import { REFRESH_COMMAND, REFRESHED_ENTRY } from "./model-refresh.ts"
-import { requestRefresh } from "./refresh.ts"
+import { scheduleRefresh, waitRefresh } from "./refresh.ts"
 import type { PiRecord, RpcConnection } from "./rpc.ts"
 import { providersOf, runOn, runsOn, usageOf } from "./session-model.ts"
 import { echoes, piPrompt } from "./prompt-message.ts"
@@ -91,11 +92,42 @@ export class PiRuntime implements AgentRuntime {
     return this.start(directory, model, { sessionId, skills })
   }
 
-  /** A pi child for a Session: a new one, or `sessionId` resumed. */
+  fork(
+    sessionId: string,
+    directory: string,
+    promptIndex: number,
+    model?: ModelChoice,
+    skills: Skills = []
+  ) {
+    return this.start(directory, model, {
+      sessionId,
+      skills,
+      branch: { kind: "fork", promptIndex },
+    })
+  }
+
+  clone(
+    sessionId: string,
+    directory: string,
+    model?: ModelChoice,
+    skills: Skills = []
+  ) {
+    return this.start(directory, model, {
+      sessionId,
+      skills,
+      branch: { kind: "clone" },
+    })
+  }
+
+  /** A pi child for a Session: a new one, resumed, or branched from one. */
   private async start(
     directory: string,
     model: ModelChoice | undefined,
-    { sessionId, skills }: { sessionId?: string; skills: Skills }
+    {
+      sessionId,
+      skills,
+      branch,
+    }: { sessionId?: string; skills: Skills; branch?: Branch }
   ) {
     if (this.closed) throw new Error("The Agent Runtime is closed")
     const revision = this.modelRevision
@@ -114,7 +146,7 @@ export class PiRuntime implements AgentRuntime {
             this.emit(kept, kept.translation.started())
         },
       },
-      { sessionId, skills, opening: this.opening }
+      { sessionId, skills, opening: this.opening, branch }
     )
     if (this.closed) {
       await connection.stop(1_000)
@@ -328,46 +360,12 @@ export class PiRuntime implements AgentRuntime {
     }
   }
 
-  private tryRefresh(session: Kept): Promise<void> | undefined {
-    if (session.refreshing) return session.refreshing
-    if (!session.refreshPending || !this.canRefresh(session)) return
-    // Reserve the idle child before notifying listeners about run_settled.
-    session.refreshing = Promise.resolve().then(async () => {
-      try {
-        do {
-          session.refreshPending = false
-          await this.refresh(session)
-          // Prompts that arrive during refresh already wait on this reservation.
-        } while (session.refreshPending && !this.closed && !session.ended)
-      } finally {
-        session.refreshing = undefined
-      }
-    })
-    return session.refreshing
+  private tryRefresh(session: Kept) {
+    return scheduleRefresh(session, () => this.closed)
   }
 
-  private async logRefreshFailure(session: Kept, refresh?: Promise<void>) {
-    try {
-      await refresh
-    } catch (error) {
-      this.log(`Session ${session.id}: model refresh failed: ${String(error)}`)
-    }
-  }
-
-  private canRefresh(session: Kept) {
-    return (
-      !this.closed &&
-      !session.ended &&
-      !session.prompting &&
-      !session.translation.working
-    )
-  }
-
-  private refresh(session: Kept) {
-    return requestRefresh(session.connection, {
-      reset: () => (session.refreshAcknowledged = false),
-      acknowledged: () => session.refreshAcknowledged,
-    })
+  private logRefreshFailure(session: Kept, refresh?: Promise<void>) {
+    return waitRefresh(session, refresh, this.log)
   }
 
   private ended(session: Kept, exit: ProcessExit) {

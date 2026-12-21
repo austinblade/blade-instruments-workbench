@@ -1,11 +1,9 @@
 import { FakeAccounts, type FakeAccountsOptions } from "./fake-accounts.ts"
-import { askAndWait } from "./fake-ask.ts"
 import { FakeModels, type FakeModel } from "./fake-models.ts"
-import { useTool } from "./fake-tools.ts"
-import { think, write, type Page } from "./fake-write.ts"
+import { workRun } from "./fake-run.ts"
+import type { Page } from "./fake-write.ts"
 import type {
   Answered,
-  Ask,
   ModelRequest,
   Pause,
   Received,
@@ -88,6 +86,10 @@ export class FakeRuntime implements AgentRuntime {
   readonly answers: Answered[] = []
   /** Every Session it resumed, as `resume` was asked. */
   readonly resumed: { sessionId: string; directory: string }[] = []
+  /** Every Session it forked, as `fork` was asked. */
+  readonly forked: { from: string; to: string; promptIndex: number }[] = []
+  /** Every Session it cloned, as `clone` was asked. */
+  readonly cloned: { from: string; to: string }[] = []
   /** The Skills each Session's Agent was offered, by the Session's id. */
   readonly offered = new Map<string, readonly RuntimeSkill[]>()
   /** Whether it can resume a Session it doesn't have open. */
@@ -179,6 +181,29 @@ export class FakeRuntime implements AgentRuntime {
     if (!this.resumes) throw new Error("This Agent Runtime can't resume it")
     this.resumed.push({ sessionId, directory })
     return this.keep(sessionId, directory, wanted, skills)
+  }
+
+  async fork(
+    sessionId: string,
+    directory: string,
+    promptIndex: number,
+    wanted?: ModelChoice,
+    skills: Skills = []
+  ) {
+    const opened = await this.open(directory, wanted, skills)
+    this.forked.push({ from: sessionId, to: opened.id, promptIndex })
+    return opened
+  }
+
+  async clone(
+    sessionId: string,
+    directory: string,
+    wanted?: ModelChoice,
+    skills: Skills = []
+  ) {
+    const opened = await this.open(directory, wanted, skills)
+    this.cloned.push({ from: sessionId, to: opened.id })
+    return opened
   }
 
   private keep(
@@ -308,38 +333,24 @@ export class FakeRuntime implements AgentRuntime {
 
   // ---- The Agent at work -------------------------------------------------
 
-  private async work(session: Kept, pause: Pause) {
-    const run = session.run!
-    const page = this.page(session)
-    const id = (of: string) =>
-      `${session.id}-${this.instance}-${of}-${++this.ids}`
-    let messages = 0
-    let tools = 0
-    for (let first = true; ; first = false) {
-      const waits = first ? pause === "before" : pause === "between"
-      if (waits && (first || run.rest.length > 0))
-        await new Promise<void>((release) => (run.release = release))
-      if (run.stopped) return
-      this.readSteers(session, run)
-      this.requests.push({ sessionId: session.id, model: session.model })
-      const part = run.rest.shift()
-      if (part === undefined) break
-      if (typeof part === "string")
-        await write(page, id(`m${++messages}`), part)
-      else if ("think" in part) await think(page, id("k"), part.think)
-      else if ("ask" in part) await this.ask(session, run, part)
-      else await useTool(run, id(`t${++tools}`), part, page.emit, page.delay)
-      if (run.stopped) return
-    }
-    this.settle(session)
-  }
-
-  /** The Agent reads every steer waiting, at its next step. */
-  private readSteers(session: Kept, run: Run) {
-    for (const { text, attachments } of run.steers.splice(0)) {
-      this.read(session.id, text, attachments, "steer")
-      this.emit(session, { type: "steered", text })
-    }
+  private work(session: Kept, pause: Pause) {
+    return workRun(
+      {
+        run: session.run!,
+        page: this.page(session),
+        nextId: (of) => `${session.id}-${this.instance}-${of}-${++this.ids}`,
+        onStep: () =>
+          this.requests.push({ sessionId: session.id, model: session.model }),
+        onSteer: (text, attachments) => {
+          this.read(session.id, text, attachments, "steer")
+          this.emit(session, { type: "steered", text })
+        },
+        onAnswered: (title, answer) =>
+          this.answers.push({ sessionId: session.id, title, answer }),
+        onSettled: () => this.settle(session),
+      },
+      pause
+    )
   }
 
   /** What the Agent read, and the Skill it names, if it names one. */
@@ -358,21 +369,6 @@ export class FakeRuntime implements AgentRuntime {
   private page(session: Kept): Page {
     const emit = (event: AgentEvent) => this.emit(session, event)
     return { run: () => session.run, emit, delay: this.options.wordDelay }
-  }
-
-  /** Ask, and wait for an answer or the time limit; then go on. */
-  private async ask(
-    session: Kept,
-    run: Run,
-    { ask, then }: Extract<ReplyPart, { ask: Ask }>
-  ) {
-    const id = `${session.id}-${this.instance}-q${++this.ids}`
-    const answer = await askAndWait(run, id, ask, (event) =>
-      this.emit(session, event)
-    )
-    run.asking = undefined
-    this.answers.push({ sessionId: session.id, title: ask.title, answer })
-    if (then && !run.stopped) run.rest.unshift(...then(answer))
   }
 
   private settle(session: Kept) {
