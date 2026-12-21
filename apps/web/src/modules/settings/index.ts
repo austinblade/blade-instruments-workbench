@@ -1,2 +1,7 @@
 export { SetUpGate } from "./set-up"
-export { SettingsButton, SettingsProvider, useOpenSettings } from "./settings"
+export {
+  SettingsButton,
+  SettingsProvider,
+  useOpenSettings,
+  useSettings,
+} from "./settings"

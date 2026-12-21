@@ -110,8 +110,11 @@ green.
    a new Session kept in the Rail with a `Forked from` link; Document
    Session menu (`⋯` in the footer strip) for Rename, Forks, Clone, and
    self-contained HTML export.
-8. **Keyboard and search:** ⌘K across everything, ⌘N, ⌘B, ⌘,; the Rail's
-   search, back and forward.
+8. **Built:** Keyboard and search: `⌘K` Search palette across active and
+   archived Sessions, Projects, and actions (with fuzzy match highlighting
+   and keyboard navigation); global shortcuts (`⌘K`, `⌘N`, `⌘B`, `⌘,`,
+   `⌘[`, `⌘]`); Rail chrome Search, Back, and Forward buttons wired to
+   navigation history.
 9. **The Canvas:** the right side and its Tabs, in the core, so the Changes
    can open there.
 10. **Source control:** the Changes (diffs, stage, discard), a Worktree per

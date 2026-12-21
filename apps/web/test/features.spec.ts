@@ -5,6 +5,7 @@ import { accountSteps } from "./steps/accounts"
 import { attachmentSteps } from "./steps/attachments"
 import { attentionSteps } from "./steps/attention"
 import { frontDoorSteps } from "./steps/front-door"
+import { keyboardSearchSteps } from "./steps/keyboard-search"
 import { listingSteps } from "./steps/listing"
 import { modelSteps } from "./steps/models"
 import { questionSteps } from "./steps/questions"
@@ -42,6 +43,7 @@ for (const path of features)
       recallSteps,
       frontDoorSteps,
       reworkSteps,
+      keyboardSearchSteps,
     ])
   )
     any = true

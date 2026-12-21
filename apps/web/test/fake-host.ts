@@ -161,6 +161,8 @@ export class FakeHost implements HostEndpoint {
     return runsOn
   }
 
+  summary = (sessionId: string) => this.sessions.get(sessionId)?.summary
+
   /** The Agent says what the Session has used. */
   reportUsage(sessionId: string, usage: Usage) {
     this.record(sessionId, { type: "usage", usage })

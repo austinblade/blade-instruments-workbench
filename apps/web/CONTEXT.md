@@ -47,6 +47,12 @@ readout: Rename, Forks (parent and child Sessions), Clone, and Export as
 HTML.
 _Avoid_: chat menu, overflow menu
 
+**Search palette**:
+The `⌘K` dialog opened from anywhere in the Workbench or the Rail's Search
+button. It searches active and archived Sessions, Projects, and Workbench
+actions, and runs or opens the chosen item from the keyboard.
+_Avoid_: command palette, quick switcher, spotlight
+
 **View**:
 A named body the Workbench can show in the Rail or the Canvas: the Changes,
 the Viewer, a terminal.

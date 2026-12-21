@@ -60,10 +60,12 @@ function createApp(path: string) {
 
 export class WorkbenchDriver {
   private screen: RenderResult | undefined
+  private router: ReturnType<typeof createApp> | undefined
 
   /** The Workbench, opened at `path`, as a Client of `client`'s Host. */
   async start(client: HostClient, path = "/") {
     const router = createApp(path)
+    this.router = router
     this.screen = await render(
       <HostProvider client={client}>
         <RouterProvider router={router} />
@@ -71,18 +73,17 @@ export class WorkbenchDriver {
     )
   }
 
+  get pathname() {
+    return this.router?.state.location.pathname ?? ""
+  }
   get started() {
     return this.screen !== undefined
   }
-
   async stop() {
     await this.screen?.unmount()
-    this.screen = undefined
+    this.screen = this.router = undefined
   }
 
-  // ---- The Document ---------------------------------------------------------
-
-  /** The open Session's Document, once it has caught up. */
   /** The Question the open Session's Agent waits on. */
   readonly question = new QuestionCard(() => this.session())
   /** The open Session's Transcript. */

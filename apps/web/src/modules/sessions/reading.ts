@@ -36,6 +36,6 @@ export function useReadingOpen(open: SessionSummary | undefined) {
   const due = open?.unread && open.status === "idle" && inFront
   const id = open?.id
   useEffect(() => {
-    if (due && id) void host.readSession(id)
+    if (due && id) void host.readSession(id).catch(() => {})
   }, [due, id, host])
 }

@@ -14,6 +14,8 @@ import {
 import { Reconnecting } from "@/modules/connection"
 
 import { RailChrome, RailFooter } from "./rail-chrome"
+import { SearchPaletteProvider } from "./search-palette"
+import { WorkbenchShortcuts } from "./shortcuts"
 
 /**
  * The Workbench: the Rail on the left and the Document in the middle
@@ -49,27 +51,30 @@ export function WorkbenchFrame({
   )
   return (
     <WorkbenchProvider views={views} hideEmpty overlayBelow={768}>
-      <div className="flex h-dvh w-full overflow-hidden bg-background">
-        <ResizablePanelGroup className="min-w-0 flex-1">
-          <WorkbenchPanel
-            side="left"
-            defaultSize={288}
-            minSize={200}
-            header={<RailChrome />}
-            footer={<RailFooter />}
-          />
-          <WorkbenchHandle side="left" />
-          <WorkbenchMain minSize={320}>
-            <main className="flex h-full min-h-0 flex-col">
-              <ShowRail />
-              <Reconnecting />
-              <div className="min-h-0 flex-1">{children}</div>
-            </main>
-          </WorkbenchMain>
-          <WorkbenchHandle side="right" />
-          <WorkbenchPanel side="right" defaultSize={320} minSize={200} />
-        </ResizablePanelGroup>
-      </div>
+      <SearchPaletteProvider>
+        <WorkbenchShortcuts />
+        <div className="flex h-dvh w-full overflow-hidden bg-background">
+          <ResizablePanelGroup className="min-w-0 flex-1">
+            <WorkbenchPanel
+              side="left"
+              defaultSize={288}
+              minSize={200}
+              header={<RailChrome />}
+              footer={<RailFooter />}
+            />
+            <WorkbenchHandle side="left" />
+            <WorkbenchMain minSize={320}>
+              <main className="flex h-full min-h-0 flex-col">
+                <ShowRail />
+                <Reconnecting />
+                <div className="min-h-0 flex-1">{children}</div>
+              </main>
+            </WorkbenchMain>
+            <WorkbenchHandle side="right" />
+            <WorkbenchPanel side="right" defaultSize={320} minSize={200} />
+          </ResizablePanelGroup>
+        </div>
+      </SearchPaletteProvider>
     </WorkbenchProvider>
   )
 }

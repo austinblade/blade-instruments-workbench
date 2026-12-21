@@ -70,17 +70,37 @@ const SECTIONS: Section[] = [
   },
 ]
 
-const SettingsContext = createContext<(section?: SectionId) => void>(() => {})
+type SettingsControl = {
+  open: (section?: SectionId) => void
+  close: () => void
+  toggle: () => void
+  isOpen: boolean
+}
+
+const SettingsContext = createContext<SettingsControl>({
+  open: () => {},
+  close: () => {},
+  toggle: () => {},
+  isOpen: false,
+})
 
 /** Opens Settings, at Accounts unless told which section. */
-export const useOpenSettings = () => useContext(SettingsContext)
+export const useOpenSettings = () => useContext(SettingsContext).open
+
+/** Full control of Settings (open, close, toggle, isOpen). */
+export const useSettings = () => useContext(SettingsContext)
 
 /** Settings, mounted once around the Workbench, and the way to open it. */
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState<SectionId>()
   return (
     <SettingsContext.Provider
-      value={(section) => setOpen(section ?? "accounts")}
+      value={{
+        open: (section) => setOpen(section ?? "accounts"),
+        close: () => setOpen(undefined),
+        toggle: () => setOpen((current) => (current ? undefined : "accounts")),
+        isOpen: open !== undefined,
+      }}
     >
       {children}
       {open && (
