@@ -16,7 +16,7 @@ outside world in `adapters/`, and optional capability in `extensions/`.
 Session, Steer a Run, Choose a model, Sign in, Keep Sessions across Host
 restarts, Answer a Question, Keep my Sessions in the Rail, Know when a
 Session needs me, Read a Transcript, See what the Agent did, Attach to a
-Prompt, Use a skill, and Open the Workbench. The Host runs the
+Prompt, Use a skill, Recall a Prompt, and Open the Workbench. The Host runs the
 pinned pi adapter, unsandboxed until nono lands; `WORKBENCH_RUNTIME=fake
 pnpm host` gives canned replies. Tests use the Fake Runtime. Next is
 driver's core, in the order of docs/plan.md's Phase 3, with one Extension

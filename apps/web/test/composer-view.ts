@@ -65,9 +65,13 @@ export class ComposerView {
     )
   }
 
-  /** What the Composer says when it refuses something, if it does. */
+  /**
+   * What the Composer says when it refuses something, if it does; or else
+   * where I am in the Prompts I am recalling.
+   */
   get says() {
-    return this.form.querySelector("[role=alert]")?.textContent ?? undefined
+    const note = this.form.querySelector("[role=alert], [data-recalling]")
+    return note?.textContent ?? undefined
   }
 
   /** Choose from the Composer's + menu. */

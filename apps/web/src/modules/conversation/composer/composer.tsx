@@ -1,4 +1,9 @@
-import type { ModelChoice, Status, Waiting } from "@workbench/host-api"
+import type {
+  ConversationItem,
+  ModelChoice,
+  Status,
+  Waiting,
+} from "@workbench/host-api"
 import {
   useLayoutEffect,
   useRef,
@@ -24,21 +29,25 @@ import { draftFrom, sent } from "./attaching"
 import { useDropZone } from "./drop-zone"
 import { Completions, useCompletions } from "./completions"
 import { useDrafts, type Drafts } from "./use-drafts"
+import { useRecall } from "./use-recall"
 
 /**
  * Where I write a Prompt, attach to it, and choose what it runs on. While
  * the Agent works, ↵ steers it and ⌥↵ queues the Prompt for when the Run
  * settles; esc stops the Run, and what was waiting comes back here. A Run
  * blocked on a Question is still going: it can be steered and stopped.
+ * ↑ in it empty brings back the Session's earlier Prompts, from `items`.
  */
 export function Composer({
   sessionId,
   status,
   model,
+  items,
 }: {
   sessionId: string
   status: Status
   model: ModelChoice | null
+  items: readonly ConversationItem[]
 }) {
   const host = useHost()
   const field = useRef<HTMLTextAreaElement>(null)
@@ -121,11 +130,19 @@ export function Composer({
       caret + typed.length
     )
 
+  const recall = useRecall({
+    read: (id) => host.readAttachment(sessionId, id),
+    items,
+    text,
+    drafts,
+    write,
+  })
   const completions = useCompletions({
     sessionId,
     project,
     text,
-    caret,
+    // A Prompt as it came back opens no list: I'm not writing it.
+    caret: recall.recalling ? 0 : caret,
     write,
   })
 
@@ -182,7 +199,9 @@ export function Composer({
               setCaret(event.target.selectionStart)
             }}
             onSelect={(event) => setCaret(event.currentTarget.selectionStart)}
-            onKeyDown={(event) => void completions.keyDown(event)}
+            onKeyDown={(event) =>
+              completions.keyDown(event) || recall.keyDown(event)
+            }
             onPaste={onPaste}
           />
         </InputGroup>
@@ -226,7 +245,11 @@ export function Composer({
           {working ? "Steer" : "Send"} <Kbd>↵</Kbd>
         </Button>
       </div>
-      <Note says={error ?? drafts.refused} working={working} />
+      <Note
+        says={error ?? drafts.refused}
+        working={working}
+        recalling={recall.place}
+      />
     </form>
   )
 }
@@ -257,14 +280,29 @@ function Attached({ drafts }: { drafts: Drafts }) {
 }
 
 /**
- * Under the Composer: why something failed or wasn't attached; or else,
- * while the Agent works, what the keys do.
+ * Under the Composer: why something failed or wasn't attached; or else
+ * where I am in the Prompts I am recalling; or else, while the Agent works,
+ * what the keys do.
  */
-function Note({ says, working }: { says?: string; working: boolean }) {
+function Note({
+  says,
+  working,
+  recalling,
+}: {
+  says?: string
+  working: boolean
+  recalling?: string
+}) {
   if (says)
     return (
       <p role="alert" className="text-small text-destructive">
         {says}
+      </p>
+    )
+  if (recalling)
+    return (
+      <p data-recalling className="text-small text-muted-foreground">
+        <Kbd>↑</Kbd> earlier · <Kbd>↓</Kbd> later · {recalling}
       </p>
     )
   if (!working) return null

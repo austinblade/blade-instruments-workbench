@@ -97,7 +97,9 @@ green.
      (pi's agent directory is private, adr/0004) and the Project's
      `.agents/skills`, taken as its Agent starts; Skills in Settings, and
      Show in Finder through the Desktop Bridge.
-   - Recall a Prompt: ↑ and ↓ through a Session's own Prompts.
+   - **Built:** Recall a Prompt: ↑ in an empty Composer, and ↓, through
+     a Session's own Prompts, read from its Conversation, with what they
+     carried.
 6. **A New Session front door:** a Project picker (the folder dialog in
    Desktop) and recent Projects.
 7. **Rework a conversation:** edit and resend, retry, fork (the

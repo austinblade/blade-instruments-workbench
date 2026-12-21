@@ -116,6 +116,10 @@ export class FakeAgent {
         text,
       })
     }
+    // What I steered with reaches the Agent before the Run settles.
+    for (const w of this.host.conversation(sessionId).waiting)
+      if (w.waiting === "steer")
+        this.host.record(sessionId, { type: "steered", text: w.text })
     this.runs.delete(sessionId)
     this.host.record(sessionId, { type: "run_settled" })
   }

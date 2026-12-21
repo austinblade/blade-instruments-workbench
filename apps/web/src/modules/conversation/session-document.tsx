@@ -6,6 +6,8 @@ import { Transcript } from "./transcript"
 import { UsageReadout } from "./usage-readout"
 import { WaitingPrompts } from "./waiting-prompts"
 
+const NONE: never[] = []
+
 /** A Session open as the Document: its Conversation, and the composer. */
 export function SessionDocument({ sessionId }: { sessionId: string }) {
   const conversation = useConversation(sessionId)
@@ -36,6 +38,7 @@ export function SessionDocument({ sessionId }: { sessionId: string }) {
           sessionId={sessionId}
           status={status}
           model={conversation?.model ?? null}
+          items={conversation?.items ?? NONE}
         />
         <UsageReadout usage={conversation?.usage ?? {}} />
       </div>
