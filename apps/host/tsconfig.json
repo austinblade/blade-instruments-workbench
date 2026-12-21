@@ -12,7 +12,9 @@
     { "path": "../../packages/local-host" },
     { "path": "../../contexts/sessions" },
     { "path": "../../contexts/accounts" },
+    { "path": "../../contexts/projects" },
     { "path": "../../adapters/pi" },
-    { "path": "../../adapters/processes-node" }
+    { "path": "../../adapters/processes-node" },
+    { "path": "../../adapters/project-files" }
   ]
 }

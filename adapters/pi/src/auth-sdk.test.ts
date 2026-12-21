@@ -53,8 +53,14 @@ async function setup(use: (sdk: AuthSdk, path: string) => Promise<void>) {
         name: "Claude Opus 5.5",
         reasoning: true,
         thinkingLevelMap: { xhigh: "xhigh", minimal: null },
+        input: ["text", "image"],
       },
-      { provider: "anthropic", id: "claude-haiku-3", reasoning: false },
+      {
+        provider: "anthropic",
+        id: "claude-haiku-3",
+        reasoning: false,
+        input: ["text"],
+      },
     ],
     login: vi.fn(),
     logout: vi.fn(),
@@ -67,7 +73,7 @@ async function setup(use: (sdk: AuthSdk, path: string) => Promise<void>) {
   }
 }
 
-test("lists the models signed-in providers offer, with the Thinking Levels each supports", () =>
+test("lists the models signed-in providers offer, with the Thinking Levels each supports and whether it sees images", () =>
   setup(async (sdk, path) => {
     const { out, run } = await connect(sdk, path, { type: "models" })
     await run
@@ -80,12 +86,14 @@ test("lists the models signed-in providers offer, with the Thinking Levels each 
             id: "claude-opus-5-5",
             name: "Claude Opus 5.5",
             thinking: ["off", "low", "medium", "high", "xhigh"],
+            images: true,
           },
           {
             providerId: "anthropic",
             id: "claude-haiku-3",
             name: "claude-haiku-3",
             thinking: ["off"],
+            images: false,
           },
         ],
       },

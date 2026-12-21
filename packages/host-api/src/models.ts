@@ -33,6 +33,8 @@ export const Model = z.object({
   name: z.string(),
   /** The Thinking Levels it supports, least first; just "off" if none. */
   thinking: z.array(ThinkingLevel).min(1),
+  /** Whether it sees an image a Prompt carries. */
+  images: z.boolean(),
 })
 export type Model = z.infer<typeof Model>
 

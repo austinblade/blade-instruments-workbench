@@ -1,4 +1,5 @@
 import { FakeAccounts, type FakeAccountsOptions } from "./fake-accounts.ts"
+import { askAndWait } from "./fake-ask.ts"
 import { FakeModels, type FakeModel } from "./fake-models.ts"
 import { useTool } from "./fake-tools.ts"
 import type {
@@ -16,6 +17,7 @@ import type {
   AgentRuntime,
   Capabilities,
   ModelChoice,
+  PromptAttachment,
   RuntimeSession,
   SignInRequest,
   SignInStep,
@@ -187,7 +189,11 @@ export class FakeRuntime implements AgentRuntime {
     return this.catalog.available(this.accounts.signedIn)
   }
 
-  async prompt(sessionId: string, text: string) {
+  async prompt(
+    sessionId: string,
+    text: string,
+    attachments: readonly PromptAttachment[] = []
+  ) {
     const session = this.find(sessionId)
     if (session.run)
       throw new Error("The Agent is working: steering is not supported")
@@ -196,19 +202,24 @@ export class FakeRuntime implements AgentRuntime {
       pause: "none" as const,
     }
     session.run = { stopped: false, rest: [...script.parts], steers: [] }
-    this.received.push({ sessionId, text, as: "prompt" })
+    this.received.push({ sessionId, text, attachments, as: "prompt" })
     this.emit(session, { type: "run_started" })
     void this.work(session, script.pause)
   }
 
-  async steer(sessionId: string, text: string) {
+  async steer(
+    sessionId: string,
+    text: string,
+    attachments: readonly PromptAttachment[] = []
+  ) {
     const session = this.find(sessionId)
     if (!session.run) throw new Error("No Run is going to steer")
-    session.run.steers.push(text)
+    session.run.steers.push({ text, attachments })
   }
 
   async takeBackSteers(sessionId: string) {
-    return this.find(sessionId).run?.steers.splice(0) ?? []
+    const steers = this.find(sessionId).run?.steers.splice(0) ?? []
+    return steers.map((steer) => steer.text)
   }
 
   async stop(sessionId: string) {
@@ -309,8 +320,13 @@ export class FakeRuntime implements AgentRuntime {
 
   /** The Agent reads every steer waiting, at its next step. */
   private readSteers(session: Kept, run: Run) {
-    for (const text of run.steers.splice(0)) {
-      this.received.push({ sessionId: session.id, text, as: "steer" })
+    for (const { text, attachments } of run.steers.splice(0)) {
+      this.received.push({
+        sessionId: session.id,
+        text,
+        attachments,
+        as: "steer",
+      })
       this.emit(session, { type: "steered", text })
     }
   }
@@ -355,18 +371,9 @@ export class FakeRuntime implements AgentRuntime {
     { ask, then }: Extract<ReplyPart, { ask: Ask }>
   ) {
     const id = `${session.id}-${this.instance}-q${++this.ids}`
-    const answer = await new Promise<string | undefined>((answered) => {
-      const timer =
-        ask.timeLimit && setTimeout(() => answered(undefined), ask.timeLimit)
-      run.asking = {
-        id,
-        answer: (answer) => {
-          if (timer) clearTimeout(timer)
-          answered(answer)
-        },
-      }
-      this.emit(session, { type: "question_asked", question: { ...ask, id } })
-    })
+    const answer = await askAndWait(run, id, ask, (event) =>
+      this.emit(session, event)
+    )
     run.asking = undefined
     this.answers.push({ sessionId: session.id, title: ask.title, answer })
     if (then && !run.stopped) run.rest.unshift(...then(answer))

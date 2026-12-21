@@ -56,6 +56,8 @@ export type LocalModel = {
   model: string
   /** Another model's id on that server, one that thinks. */
   thinkingModel?: string
+  /** Whether `model` sees images; neither does, unless this says. */
+  images?: boolean
 }
 
 export type PiPaths = {
@@ -90,12 +92,17 @@ export function prepare(paths: PiPaths, localModel?: LocalModel) {
 }
 
 /** pi's models.json, naming one local OpenAI-compatible model. */
-export function modelsFile({ baseUrl, model, thinkingModel }: LocalModel) {
-  const entry = (id: string, reasoning: boolean) => ({
+export function modelsFile({
+  baseUrl,
+  model,
+  thinkingModel,
+  images = false,
+}: LocalModel) {
+  const entry = (id: string, reasoning: boolean, sees = false) => ({
     id,
     name: id,
     reasoning,
-    input: ["text"],
+    input: sees ? ["text", "image"] : ["text"],
     cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
   })
   return {
@@ -106,7 +113,7 @@ export function modelsFile({ baseUrl, model, thinkingModel }: LocalModel) {
         api: "openai-completions",
         apiKey: "local",
         models: [
-          entry(model, false),
+          entry(model, false, images),
           ...(thinkingModel ? [entry(thinkingModel, true)] : []),
         ],
       },

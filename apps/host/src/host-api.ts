@@ -5,11 +5,14 @@ import {
   type HostMessage,
 } from "@workbench/host-api"
 import type { Accounts } from "@workbench/accounts"
+import { findFiles, type ProjectFolder } from "@workbench/projects"
 import type { Hold, Sessions } from "@workbench/sessions"
 
 export type HostApiOptions = {
   sessions: Sessions
   accounts: Accounts
+  /** Lists a Project's files, for finding one by name. */
+  projectFolder: ProjectFolder
   epoch: string
   /** A Project's folder as a Client named it, as an absolute path; or throw. */
   resolveProject(path: string): Promise<string>
@@ -103,6 +106,7 @@ const ACCOUNT_COMMANDS = new Set<Command["type"]>([
 /** What a person does within a Session's Run. */
 const RUN_COMMANDS = new Set<Command["type"]>([
   "prompt",
+  "read_attachment",
   "remove_prompt",
   "stop_run",
   "answer_question",
@@ -121,6 +125,7 @@ const LISTING_COMMANDS = new Set<Command["type"]>([
 ])
 
 function run(command: Command, context: Context) {
+  if (command.type === "find_files") return runProjects(command, context)
   if (ACCOUNT_COMMANDS.has(command.type)) return runAccounts(command, context)
   if (RUN_COMMANDS.has(command.type)) return runRun(command, context)
   if (LISTING_COMMANDS.has(command.type)) return runListing(command, context)
@@ -154,8 +159,17 @@ async function runAccounts(command: Command, context: Context) {
 async function runRun(command: Command, { sessions }: Context) {
   switch (command.type) {
     case "prompt":
-      await sessions.prompt(command.sessionId, command.text, command.waiting)
+      await sessions.prompt(
+        command.sessionId,
+        command.text,
+        command.waiting,
+        command.attachments
+      )
       return {}
+    case "read_attachment":
+      return {
+        data: sessions.readAttachment(command.sessionId, command.attachmentId),
+      }
     case "remove_prompt":
       await sessions.removePrompt(command.sessionId, command.promptId)
       return {}
@@ -197,6 +211,17 @@ async function runListing(command: Command, { sessions }: Context) {
     case "read_session":
       sessions.read(command.sessionId)
       return {}
+  }
+}
+
+/** What a person asks of a Project's folder. */
+async function runProjects(
+  command: Extract<Command, { type: "find_files" }>,
+  context: Context
+) {
+  const project = await context.resolveProject(command.project)
+  return {
+    files: await findFiles(context.projectFolder, project, command.query),
   }
 }
 

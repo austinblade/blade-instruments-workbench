@@ -6,6 +6,7 @@ export type {
   AgentRuntime,
   Capabilities,
   ModelChoice,
+  PromptAttachment,
   RuntimeModel,
   RuntimeModelProvider,
   RuntimeSession,

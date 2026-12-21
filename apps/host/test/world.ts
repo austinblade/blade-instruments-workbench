@@ -3,7 +3,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 
 import { FakeRuntime } from "@workbench/agent-runtime/fake"
-import type { LoggedEvent, Position } from "@workbench/host-api"
+import type { LoggedEvent, Position, ReturnedPrompt } from "@workbench/host-api"
 import {
   HostClient,
   webSocketTransport,
@@ -40,7 +40,7 @@ export class World {
   /** Another Session a Scenario names: "the other open Session". */
   otherSessionId: string | undefined
   /** What came back to me when I stopped a Run. */
-  returned: string[] | undefined
+  returned: ReturnedPrompt[] | undefined
   /** What a Client received over the wire, message by message. */
   received: string[] = []
   /** Why the Host refused what I last asked, if it did. */

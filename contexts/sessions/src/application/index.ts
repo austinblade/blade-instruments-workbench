@@ -1,6 +1,12 @@
 // The use cases. Each takes its ports as arguments, so a test passes fakes
 // and apps/host passes adapters.
-export { CannotResume, NotWaiting, UnknownSession } from "./errors.ts"
+export {
+  CannotResume,
+  EmptyPrompt,
+  NotWaiting,
+  TooLarge,
+  UnknownSession,
+} from "./errors.ts"
 export {
   createSessions,
   type Hold,
@@ -11,6 +17,7 @@ export {
 export { AlreadyAnswered } from "./questions.ts"
 export type {
   Agents,
+  AttachmentStore,
   Clock,
   DefaultModelStore,
   SessionStore,

@@ -15,8 +15,15 @@ import {
 
 const ALL: ThinkingLevel[] = ["off", "minimal", "low", "medium", "high"]
 
-/** A Model as a Scenario names it: its id is its name, in kebab case. */
-export type Offer = { name: string; thinking?: ThinkingLevel[] }
+/**
+ * A Model as a Scenario names it: its id is its name, in kebab case. It
+ * sees images unless it says.
+ */
+export type Offer = {
+  name: string
+  thinking?: ThinkingLevel[]
+  images?: boolean
+}
 
 export const modelId = (name: string) =>
   name.toLowerCase().replace(/[^a-z0-9.]+/g, "-")
@@ -35,11 +42,12 @@ export class FakeModels {
   offers(providerId: string, models: Offer[]) {
     this.offered.set(
       providerId,
-      models.map(({ name, thinking = ALL }) => ({
+      models.map(({ name, thinking = ALL, images = true }) => ({
         providerId,
         id: modelId(name),
         name,
         thinking,
+        images,
       }))
     )
   }
@@ -56,6 +64,7 @@ export class FakeModels {
               id: `${p.id}-model`,
               name: `${p.name} Model`,
               thinking: ALL,
+              images: true,
             },
           ]
       )

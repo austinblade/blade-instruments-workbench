@@ -1,0 +1,167 @@
+import type {
+  Command,
+  CommandType,
+  ModelChoice,
+  NewAttachment,
+  ResultOf,
+  Waiting,
+} from "@workbench/host-api"
+
+/**
+ * The Host API's commands as methods, each in the words of what it does.
+ * A HostClient sends them, over its link to its Host.
+ */
+export abstract class HostCommands {
+  /** Send a command and wait for the Host's answer. */
+  abstract request<T extends CommandType>(
+    command: Extract<Command, { type: T }>
+  ): Promise<ResultOf<T>>
+
+  /**
+   * Open a Session in the Project at `project`, a folder on the Host, on
+   * `model` or else the Default Model.
+   */
+  async open(project: string, model?: ModelChoice) {
+    const { sessionId } = await this.request({
+      type: "open_session",
+      project,
+      model,
+    })
+    return sessionId
+  }
+
+  /** Run a Session on `model` from its next model request. */
+  async chooseModel(sessionId: string, model: ModelChoice) {
+    return (await this.request({ type: "choose_model", sessionId, model }))
+      .model
+  }
+
+  /** The Models there are to choose from, and the Default Model. */
+  listModels() {
+    return this.request({ type: "list_models" })
+  }
+
+  /** New Sessions run on `model`; open ones don't change. */
+  async saveDefaultModel(model: ModelChoice) {
+    await this.request({ type: "save_default_model", model })
+  }
+
+  /**
+   * Ask a Session's Agent something, with what the Prompt carries. While it
+   * works, the Prompt steers, or waits for the Run to settle if `waiting`
+   * is "queue".
+   */
+  async prompt(
+    sessionId: string,
+    text: string,
+    waiting?: Waiting,
+    attachments?: NewAttachment[]
+  ) {
+    await this.request({
+      type: "prompt",
+      sessionId,
+      text,
+      waiting,
+      ...(attachments?.length ? { attachments } : {}),
+    })
+  }
+
+  /** An Attachment's content, base64, as the Host keeps it. */
+  async readAttachment(sessionId: string, attachmentId: string) {
+    return (
+      await this.request({ type: "read_attachment", sessionId, attachmentId })
+    ).data
+  }
+
+  /** Remove a Waiting Prompt before it is delivered. */
+  async removePrompt(sessionId: string, promptId: string) {
+    await this.request({ type: "remove_prompt", sessionId, promptId })
+  }
+
+  /** Stop a Session's Run. Its Waiting Prompts come back, in order. */
+  async stopRun(sessionId: string) {
+    return (await this.request({ type: "stop_run", sessionId })).returned
+  }
+
+  /** Answer the Question a Session's Agent waits on. The first answer wins. */
+  async answerQuestion(sessionId: string, questionId: string, answer: string) {
+    await this.request({
+      type: "answer_question",
+      sessionId,
+      questionId,
+      answer,
+    })
+  }
+
+  /** Close the Question a Session's Agent waits on, giving it no answer. */
+  async dismissQuestion(sessionId: string, questionId: string) {
+    await this.request({ type: "dismiss_question", sessionId, questionId })
+  }
+
+  async listSessions() {
+    return (await this.request({ type: "list_sessions" })).sessions
+  }
+
+  /** Name a Session. Its first Prompt no longer names it. */
+  async renameSession(sessionId: string, name: string) {
+    await this.request({ type: "rename_session", sessionId, name })
+  }
+
+  async pinSession(sessionId: string, pinned: boolean) {
+    await this.request({ type: "pin_session", sessionId, pinned })
+  }
+
+  /** Archive a Session, stopping its Run and unpinning it; or restore it. */
+  async archiveSession(sessionId: string, archived: boolean) {
+    await this.request({ type: "archive_session", sessionId, archived })
+  }
+
+  /** Delete a Session from the Host for good. */
+  async deleteSession(sessionId: string) {
+    await this.request({ type: "delete_session", sessionId })
+  }
+
+  async archiveProject(project: string) {
+    await this.request({ type: "archive_project", project })
+  }
+
+  /** Delete every Session in a Project. Its folder is never touched. */
+  async deleteProject(project: string) {
+    await this.request({ type: "delete_project", project })
+  }
+
+  /** Say a person read a Session: what it finished is no longer unread. */
+  async readSession(sessionId: string) {
+    await this.request({ type: "read_session", sessionId })
+  }
+
+  async listProviders() {
+    return (await this.request({ type: "list_providers" })).providers
+  }
+
+  /** A code the person pasted back from the provider's page. */
+  async answerSignIn(signInId: string, code: string) {
+    await this.request({ type: "answer_sign_in", signInId, code })
+  }
+
+  async cancelSignIn(signInId: string) {
+    await this.request({ type: "cancel_sign_in", signInId })
+  }
+
+  async signOut(provider: string) {
+    await this.request({ type: "sign_out", provider })
+  }
+
+  /** The Project Files in `project` that best match `query`, best first. */
+  async findFiles(project: string, query: string) {
+    return (await this.request({ type: "find_files", project, query })).files
+  }
+
+  /**
+   * Stop the Host (the Stop command). It answers before it goes, and then
+   * the link is lost: `close()` this Client after.
+   */
+  async stopHost() {
+    await this.request({ type: "stop_host" })
+  }
+}

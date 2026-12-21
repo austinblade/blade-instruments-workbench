@@ -104,6 +104,19 @@ importers:
         specifier: 24.19.5
         version: 24.19.5
 
+  adapters/project-files:
+    dependencies:
+      '@workbench/projects':
+        specifier: workspace:*
+        version: link:../../contexts/projects
+      '@workbench/sandbox':
+        specifier: workspace:*
+        version: link:../../contexts/sandbox
+    devDependencies:
+      '@types/node':
+        specifier: 24.19.5
+        version: 24.19.5
+
   apps/desktop:
     dependencies:
       '@workbench/desktop-bridge':
@@ -146,6 +159,12 @@ importers:
       '@workbench/processes-node':
         specifier: workspace:*
         version: link:../../adapters/processes-node
+      '@workbench/project-files':
+        specifier: workspace:*
+        version: link:../../adapters/project-files
+      '@workbench/projects':
+        specifier: workspace:*
+        version: link:../../contexts/projects
       '@workbench/sessions':
         specifier: workspace:*
         version: link:../../contexts/sessions
@@ -280,6 +299,8 @@ importers:
       '@workbench/host-api':
         specifier: workspace:*
         version: link:../../packages/host-api
+
+  contexts/projects: {}
 
   contexts/sandbox: {}
 

@@ -3,6 +3,7 @@ import type {
   AgentRuntime,
   Capabilities,
   ModelChoice,
+  PromptAttachment,
   RuntimeSession,
   SignInRequest,
   SignInStep,
@@ -14,6 +15,7 @@ import { REFRESH_COMMAND, REFRESHED_ENTRY } from "./model-refresh.ts"
 import { requestRefresh } from "./refresh.ts"
 import type { PiRecord, RpcConnection } from "./rpc.ts"
 import { runOn, runsOn, usageOf } from "./session-model.ts"
+import { piPrompt } from "./prompt-message.ts"
 import { startChild, type ChildOptions } from "./start-child.ts"
 import { Dialogs } from "./questions.ts"
 import { removeSessionFiles } from "./session-files.ts"
@@ -140,20 +142,25 @@ export class PiRuntime implements AgentRuntime {
     return this.options.accounts.models()
   }
 
-  async prompt(sessionId: string, text: string) {
+  async prompt(
+    sessionId: string,
+    text: string,
+    attachments?: readonly PromptAttachment[]
+  ) {
     if (text.split(" ", 1)[0] === `/${REFRESH_COMMAND}`)
       throw new Error("That command is reserved by the Agent Runtime")
     const session = this.live(sessionId)
+    const sent = piPrompt(text, attachments)
     // A prompt in preflight may be about to start even before run_started.
     const steer = session.translation.working || session.prompting > 0
-    if (steer) session.translation.steering(text)
+    if (steer) session.translation.steering(text, sent.message)
     session.prompting++
     try {
       if (session.refreshing)
         await this.logRefreshFailure(session, session.refreshing)
       await session.connection.send({
         type: "prompt",
-        message: text,
+        ...sent,
         ...(steer ? { streamingBehavior: "steer" as const } : {}),
       })
     } finally {
@@ -162,11 +169,15 @@ export class PiRuntime implements AgentRuntime {
     }
   }
 
-  async steer(sessionId: string, text: string) {
+  async steer(
+    sessionId: string,
+    text: string,
+    attachments?: readonly PromptAttachment[]
+  ) {
     const session = this.live(sessionId)
     if (!session.translation.working && session.prompting === 0)
       throw new Error("No Run is going to steer")
-    await this.prompt(sessionId, text)
+    await this.prompt(sessionId, text, attachments)
   }
 
   async takeBackSteers(sessionId: string) {
@@ -177,8 +188,7 @@ export class PiRuntime implements AgentRuntime {
     // The adapter never queues a follow-up: a queued Prompt waits on the Host.
     if (followUp.length)
       this.log(`Session ${sessionId}: dropped ${followUp.length} follow-ups`)
-    session.translation.tookBack(steering)
-    return steering
+    return session.translation.tookBack(steering)
   }
 
   async stop(sessionId: string) {

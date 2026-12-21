@@ -1,5 +1,6 @@
 import { z } from "zod"
 
+import { Attachment } from "./attachments.ts"
 import {
   FileChange,
   Question,
@@ -25,6 +26,7 @@ export type Status = z.infer<typeof Status>
 const PromptItem = z.object({
   kind: z.literal("prompt"),
   text: z.string(),
+  attachments: z.array(Attachment).optional(),
   steered: z.boolean().optional(),
 })
 const MessageItem = z.object({
@@ -92,6 +94,7 @@ export type ConversationItem = z.infer<typeof ConversationItem>
 export const WaitingPrompt = z.object({
   id: z.string(),
   text: z.string(),
+  attachments: z.array(Attachment).optional(),
   waiting: Waiting,
 })
 export type WaitingPrompt = z.infer<typeof WaitingPrompt>
@@ -153,7 +156,10 @@ function foldPrompt(conversation: Conversation, event: Event): Conversation {
     case "prompted":
       return {
         ...conversation,
-        items: [...items, { kind: "prompt", text: event.text }],
+        items: [
+          ...items,
+          { kind: "prompt", text: event.text, ...carried(event) },
+        ],
         waiting: waiting.filter((w) => w.id !== event.promptId),
       }
     case "prompt_waiting":
@@ -161,7 +167,12 @@ function foldPrompt(conversation: Conversation, event: Event): Conversation {
         ...conversation,
         waiting: [
           ...waiting,
-          { id: event.promptId, text: event.text, waiting: event.waiting },
+          {
+            id: event.promptId,
+            text: event.text,
+            ...carried(event),
+            waiting: event.waiting,
+          },
         ],
       }
     case "prompt_removed":
@@ -169,15 +180,24 @@ function foldPrompt(conversation: Conversation, event: Event): Conversation {
         ...conversation,
         waiting: waiting.filter((w) => w.id !== event.promptId),
       }
-    case "steered":
+    case "steered": {
+      const read = (w: WaitingPrompt) =>
+        w.waiting === "steer" && w.text === event.text
+      const steer = waiting.find(read)
       return {
         ...conversation,
-        items: [...items, { kind: "prompt", text: event.text, steered: true }],
-        waiting: withoutFirst(
-          waiting,
-          (w) => w.waiting === "steer" && w.text === event.text
-        ),
+        items: [
+          ...items,
+          {
+            kind: "prompt",
+            text: event.text,
+            ...(steer && carried(steer)),
+            steered: true,
+          },
+        ],
+        waiting: withoutFirst(waiting, read),
       }
+    }
     default:
       return conversation
   }
@@ -297,6 +317,10 @@ function closed(
 }
 
 /** `list` without the first item that `match`es. */
+/** What a Prompt carries, if anything: none is no field at all. */
+const carried = ({ attachments }: { attachments?: Attachment[] }) =>
+  attachments?.length ? { attachments } : {}
+
 function withoutFirst<T>(list: T[], match: (item: T) => boolean) {
   const at = list.findIndex(match)
   return at === -1 ? list : list.filter((_, i) => i !== at)

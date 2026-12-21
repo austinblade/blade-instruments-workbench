@@ -1,5 +1,6 @@
 import { z } from "zod"
 
+import { Attachment } from "./attachments.ts"
 import { ModelChoice, Usage } from "./models.ts"
 
 /*
@@ -28,6 +29,7 @@ const Opened = z.object({
 const Prompted = z.object({
   type: z.literal("prompted"),
   text: z.string(),
+  attachments: z.array(Attachment).optional(),
   promptId: z.string().optional(),
   at: z.number().optional(),
 })
@@ -39,6 +41,7 @@ const PromptWaiting = z.object({
   type: z.literal("prompt_waiting"),
   promptId: z.string(),
   text: z.string(),
+  attachments: z.array(Attachment).optional(),
   waiting: Waiting,
 })
 /** A Waiting Prompt was removed, or went back to a Composer on Stop. */

@@ -114,3 +114,25 @@ test("each of pi's tools is a kind of Tool Call; an extension's is another", () 
     "other",
   ])
 })
+
+test("a steer carrying a text file reads as what the person wrote, and comes back so", () => {
+  const sent = 'Match this\n\n<file name="a.csv">\ndate\n</file>'
+  const translation = new Translation("s1", () => {})
+  translation.read({ type: "agent_start" } as JsonAgentSessionEvent)
+  translation.steering("Match this", sent)
+  translation.steering(
+    "And that",
+    'And that\n\n<file name="b.csv">\nx\n</file>'
+  )
+  const user = (content: string) =>
+    ({
+      type: "message_start",
+      message: { role: "user", content: [{ type: "text", text: content }] },
+    }) as unknown as JsonAgentSessionEvent
+  expect(translation.read(user(sent))).toEqual([
+    { type: "steered", text: "Match this" },
+  ])
+  expect(
+    translation.tookBack(['And that\n\n<file name="b.csv">\nx\n</file>'])
+  ).toEqual(["And that"])
+})

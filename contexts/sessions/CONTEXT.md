@@ -41,6 +41,14 @@ What a person asks the Agent. Sent while a Run is going, it **steers**
 **queued** (sent when the Run settles, and starts the next Run).
 _Avoid_: input, query, follow-up, then
 
+**Attachment**:
+What a Prompt carries besides its text: an image the Agent sees, or a
+text file (up to 256 KB) whose text it reads. The Host keeps each one in
+its State Dir, so it goes with a Prompt that waits and stays with the
+Prompt in its Session. Not a Client's Attach, which is following a
+Session.
+_Avoid_: upload, file (for an image), enclosure
+
 **Waiting Prompt**:
 A steer the Agent hasn't read yet, or a queued Prompt whose Run hasn't
 started. Every Client sees it, and a person can remove it until it is

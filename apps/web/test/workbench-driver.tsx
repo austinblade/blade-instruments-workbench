@@ -13,6 +13,7 @@ import { page, userEvent } from "vitest/browser"
 
 import { HostProvider } from "@/modules/connection"
 
+import { ComposerView } from "./composer-view"
 import { QuestionCard } from "./question-card"
 import { RailView } from "./rail-view"
 import { ToolCallsView } from "./tool-calls-view"
@@ -86,6 +87,8 @@ export class WorkbenchDriver {
   /** The open Session's Transcript. */
   readonly transcript = new TranscriptView(() => this.session())
   readonly toolCalls = new ToolCallsView(() => this.session())
+  /** The open Session's Composer: what it carries, and the Files list. */
+  readonly composer = new ComposerView(() => this.session())
   /** The Rail: its Projects and their Sessions. */
   readonly rail = new RailView(() => this.screen?.container ?? document)
 
@@ -135,13 +138,13 @@ export class WorkbenchDriver {
     await userEvent.click(this.screen!.getByRole("button", { name: /^Send/ }))
   }
 
-  private get composer() {
+  private get composerField() {
     return this.screen!.getByRole("textbox", { name: "Prompt" })
   }
 
   /** Write in the Composer, which keeps the focus. */
   async write(text: string) {
-    await userEvent.fill(this.composer, text)
+    await userEvent.fill(this.composerField, text)
   }
 
   /** Press a key where the focus is, as `userEvent.keyboard` names it. */
@@ -158,7 +161,7 @@ export class WorkbenchDriver {
 
   /** What the Composer holds. */
   get composerText() {
-    return (this.composer.element() as HTMLTextAreaElement).value
+    return (this.composerField.element() as HTMLTextAreaElement).value
   }
 
   /** The Waiting Prompts above the Composer: how each waits, and its text. */

@@ -80,6 +80,7 @@ agentRuntimeContract("the composed pi adapter", async () => {
                     id: "claude-opus-5-5",
                     name: "Claude Opus 5.5",
                     thinking: ["off", "minimal", "low", "medium", "high"],
+                    images: true,
                   },
                 ]
               : [],

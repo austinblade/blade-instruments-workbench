@@ -137,6 +137,33 @@ test("a steer the Agent reads leaves the waiting list and joins the conversation
   })
 })
 
+test("a steered Prompt keeps what it carried, as it waited", () => {
+  const header = {
+    id: "a1",
+    name: "header.png",
+    kind: "image" as const,
+    mimeType: "image/png",
+    size: 3,
+  }
+  const conversation = foldEvents([
+    ...working,
+    {
+      type: "prompt_waiting",
+      promptId: "p1",
+      text: "Like this",
+      attachments: [header],
+      waiting: "steer",
+    },
+    { type: "steered", text: "Like this" },
+  ])
+  expect(conversation.items.at(-1)).toEqual({
+    kind: "prompt",
+    text: "Like this",
+    attachments: [header],
+    steered: true,
+  })
+})
+
 test("a queued Prompt leaves the waiting list when its Run starts, and a removed one when it is removed", () => {
   const conversation = foldEvents([
     ...working,

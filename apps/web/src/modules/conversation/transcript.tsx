@@ -13,6 +13,7 @@ import {
 
 import { CopyButton } from "./copy"
 import { Markdown } from "./markdown"
+import { Prompt } from "./prompt"
 import { Thinking } from "./thinking"
 import { ToolRun } from "./tool-calls/run"
 import { blocksOf } from "./tool-calls/runs"
@@ -26,7 +27,13 @@ import { ToolCall } from "./tool-calls/tool-call"
  * a restart of the Host cut it off. A Question the Agent asked stays, with
  * its answer. It follows the newest, unless I scroll up to read back.
  */
-export function Transcript({ conversation }: { conversation: Conversation }) {
+export function Transcript({
+  sessionId,
+  conversation,
+}: {
+  sessionId: string
+  conversation: Conversation
+}) {
   const working = conversation.status === "working"
   const going = conversation.status !== "idle"
   const { items } = conversation
@@ -46,6 +53,7 @@ export function Transcript({ conversation }: { conversation: Conversation }) {
                   <ToolRun calls={block.calls} going={block.going} />
                 ) : (
                   <Item
+                    sessionId={sessionId}
                     item={block.item}
                     writing={working && block.index === items.length - 1}
                   />
@@ -98,16 +106,25 @@ function Mark({ kind, text }: { kind: string; text: string }) {
 }
 
 function Item({
+  sessionId,
   item,
   writing,
 }: {
+  sessionId: string
   item: ConversationItem
   /** Whether the Agent is writing it still. */
   writing: boolean
 }) {
   switch (item.kind) {
     case "prompt":
-      return <Prompt text={item.text} steered={item.steered} />
+      return (
+        <Prompt
+          sessionId={sessionId}
+          text={item.text}
+          attachments={item.attachments}
+          steered={item.steered}
+        />
+      )
     case "stopped":
       return <Mark kind="stopped" text="Stopped" />
     case "interrupted":
@@ -149,23 +166,4 @@ function Item({
     case "tool_call":
       return <ToolCall call={item} />
   }
-}
-
-function Prompt({ text, steered }: { text: string; steered?: boolean }) {
-  return (
-    <div
-      data-item="prompt"
-      data-steered={steered || undefined}
-      className="ml-12 flex flex-col items-end gap-1"
-    >
-      {steered && (
-        <span className="font-pixel text-pixel-label text-muted-foreground uppercase">
-          Steered
-        </span>
-      )}
-      <span className="border bg-paper-well px-4 py-3 whitespace-pre-wrap">
-        {text}
-      </span>
-    </div>
-  )
 }

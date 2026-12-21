@@ -1,6 +1,12 @@
 // The Host API: the commands, events and reads a Client and a Host share
 // (adr/0001), as Zod schemas and the types inferred from them.
 export {
+  Attachment,
+  AttachmentKind,
+  NewAttachment,
+  TEXT_ATTACHMENT_LIMIT,
+} from "./attachments.ts"
+export {
   ModelProvider,
   SignIn,
   SignInMethod,
@@ -46,6 +52,7 @@ export {
   Command,
   HostMessage,
   Results,
+  ReturnedPrompt,
   SessionSummary,
   type CommandType,
   type HostConnection,

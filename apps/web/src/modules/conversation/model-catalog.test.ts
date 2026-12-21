@@ -8,6 +8,7 @@ const model = (providerId: string, name: string): Model => ({
   id: name.toLowerCase().replaceAll(" ", "-"),
   name,
   thinking: ["off"],
+  images: true,
 })
 
 const models = [

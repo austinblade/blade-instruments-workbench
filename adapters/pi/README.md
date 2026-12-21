@@ -21,6 +21,12 @@ a late response, so the Host keeps the time limit. Forgetting a Session
 stops its child and removes pi's file of it (`session-files.ts`). `extensions` loads more
 pi extensions into every child: the workbench's own, never a Project's.
 
+A Prompt's Attachments reach pi in one message (`prompt-message.ts`):
+images as pi's images, a text file's text after the Prompt's own in a
+`<file name>` block. pi echoes that message as the steer it reads, and
+gives it back from `clear_queue`, so the translation maps it back to what
+the person wrote. A Model sees images when pi's `input` names them.
+
 ## Verification
 
 - `pnpm verify` runs the full Agent Runtime Contract Suite through the

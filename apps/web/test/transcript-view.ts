@@ -54,7 +54,34 @@ export class TranscriptView {
 
   /** My last Prompt, as it reads. */
   get prompt() {
-    return this.all("[data-item=prompt]").at(-1)?.textContent ?? ""
+    return this.all("[data-prompt-text]").at(-1)?.textContent ?? ""
+  }
+
+  /**
+   * What the Prompt `text` carried, as its chips show it: each one's name
+   * and kind, and whether it is shown, an image by its picture.
+   */
+  carried(text: string) {
+    const prompt = this.all("[data-item=prompt]").find(
+      (item) => item.querySelector("[data-prompt-text]")?.textContent === text
+    )
+    return [
+      ...(prompt?.querySelectorAll<HTMLElement>("[data-attached]") ?? []),
+    ].map((chip) => ({
+      name: chip.dataset.attached,
+      kind: chip.dataset.kind,
+      shown:
+        chip.dataset.kind !== "image" ||
+        !!chip.querySelector<HTMLImageElement>("img")?.src.startsWith("data:"),
+    }))
+  }
+
+  /** The mentions of files in the last Prompt, as they stand out. */
+  get mentions() {
+    const prompt = this.all("[data-item=prompt]").at(-1)
+    return [...(prompt?.querySelectorAll("[data-mention]") ?? [])].map(
+      (mention) => mention.textContent
+    )
   }
 
   // ---- Code blocks ----------------------------------------------------------

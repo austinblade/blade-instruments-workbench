@@ -41,8 +41,11 @@ export class Translation {
   private readonly dropped = new Set<string>()
   /** What each running tool was called with, by its id: how it ends needs it. */
   private readonly tools = new Map<string, { name: string; args: unknown }>()
-  /** Steers sent that pi hasn't read yet, oldest first. */
-  private readonly steers: string[] = []
+  /**
+   * Steers sent that pi hasn't read yet, oldest first: the text a person
+   * wrote, and the message pi was sent, with any text files in it.
+   */
+  private readonly steers: { text: string; sent: string }[] = []
 
   /**
    * What each Message id starts with: the Session's id and this child's,
@@ -63,17 +66,23 @@ export class Translation {
     return this.running
   }
 
-  /** A steer was sent: pi reads it as a user message at its next turn. */
-  steering(text: string) {
-    this.steers.push(text)
+  /**
+   * A steer was sent as `sent`: pi reads it as a user message at its next
+   * turn. `text` is what the person wrote.
+   */
+  steering(text: string, sent = text) {
+    this.steers.push({ text, sent })
   }
 
-  /** Steers pi gave back unread: they will never be read. */
-  tookBack(texts: readonly string[]) {
-    for (const text of texts) {
-      const at = this.steers.indexOf(text)
-      if (at !== -1) this.steers.splice(at, 1)
-    }
+  /**
+   * Steers pi gave back unread, as it was sent them: they will never be
+   * read. Says what the person wrote of each.
+   */
+  tookBack(sent: readonly string[]) {
+    return sent.map((message) => {
+      const at = this.steers.findIndex((steer) => steer.sent === message)
+      return at === -1 ? message : this.steers.splice(at, 1)[0]!.text
+    })
   }
 
   /** pi took up a Prompt and started a Run. */
@@ -167,9 +176,9 @@ export class Translation {
       typeof message.content === "string"
         ? message.content
         : (textOf({ content: message.content }) ?? "")
-    if (this.steers[0] !== text) return []
-    this.steers.shift()
-    return [{ type: "steered", text }]
+    if (this.steers[0]?.sent !== text) return []
+    const steer = this.steers.shift()!
+    return [{ type: "steered", text: steer.text }]
   }
 
   private update(

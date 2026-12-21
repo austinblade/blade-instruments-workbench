@@ -1,0 +1,16 @@
+{
+  "name": "@workbench/project-files",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@workbench/projects": "workspace:*",
+    "@workbench/sandbox": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5"
+  }
+}

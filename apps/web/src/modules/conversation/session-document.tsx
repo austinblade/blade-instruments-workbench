@@ -1,6 +1,6 @@
 import { useConversation } from "@/modules/connection"
 
-import { Composer } from "./composer"
+import { Composer } from "./composer/composer"
 import { QuestionCard } from "./question"
 import { Transcript } from "./transcript"
 import { UsageReadout } from "./usage-readout"
@@ -19,7 +19,7 @@ export function SessionDocument({ sessionId }: { sessionId: string }) {
       className="flex h-full min-h-0 flex-col"
     >
       {conversation ? (
-        <Transcript conversation={conversation} />
+        <Transcript sessionId={sessionId} conversation={conversation} />
       ) : (
         <div className="flex-1" />
       )}

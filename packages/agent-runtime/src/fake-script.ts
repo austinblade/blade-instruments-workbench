@@ -1,6 +1,7 @@
 import type {
   FileChange,
   ModelChoice,
+  NewAttachment as PromptAttachment,
   Question,
   ToolKind,
 } from "@workbench/host-api"
@@ -77,7 +78,7 @@ export type Run = {
   /** What is left of its reply. */
   rest: ReplyPart[]
   /** Steers it hasn't read yet. */
-  steers: string[]
+  steers: { text: string; attachments: readonly PromptAttachment[] }[]
   /** The Question it waits on, and how to give it its answer. */
   asking?: { id: string; answer(answer: string | undefined): void }
 }
@@ -86,6 +87,8 @@ export type Run = {
 export type Received = {
   sessionId: string
   text: string
+  /** What it carried, if anything. */
+  attachments: readonly PromptAttachment[]
   as: "prompt" | "steer"
 }
 

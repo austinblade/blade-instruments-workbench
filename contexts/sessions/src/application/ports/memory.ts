@@ -1,6 +1,10 @@
 import type { ModelChoice } from "@workbench/host-api"
 
-import type { DefaultModelStore, SessionStore } from "./index.ts"
+import type {
+  AttachmentStore,
+  DefaultModelStore,
+  SessionStore,
+} from "./index.ts"
 
 // The ports kept in memory, for this run of the Host only: what the use
 // cases fall back on when apps/host passes no adapter.
@@ -14,4 +18,30 @@ export function forgetful(): SessionStore {
 export function memoryDefaults(): DefaultModelStore {
   let model: ModelChoice | null = null
   return { read: () => model, save: (chosen) => void (model = chosen) }
+}
+
+/** Attachments kept for this run of the Host only. */
+export function memoryAttachments(): AttachmentStore {
+  const kept = new Map<string, Map<string, string>>()
+  let ids = 0
+  return {
+    keep(sessionId, { data, ...attachment }) {
+      const id = `attachment-${++ids}`
+      const session = kept.get(sessionId) ?? new Map<string, string>()
+      kept.set(sessionId, session.set(id, data))
+      const size = Math.floor((data.length * 3) / 4)
+      return {
+        id,
+        ...attachment,
+        size: size - (data.match(/=+$/)?.[0].length ?? 0),
+      }
+    },
+    read(sessionId, attachmentId) {
+      const data = kept.get(sessionId)?.get(attachmentId)
+      if (data === undefined)
+        throw new Error(`There is no Attachment ${attachmentId}`)
+      return data
+    },
+    remove: (sessionId) => void kept.delete(sessionId),
+  }
 }

@@ -13,6 +13,8 @@ export type PiModel = {
   id: string
   name?: string
   reasoning?: boolean
+  /** What it takes in: "text", and "image" if it sees images. */
+  input?: readonly string[]
   thinkingLevelMap?: Partial<Record<ThinkingLevel, unknown>>
 }
 
@@ -40,4 +42,5 @@ export const runtimeModel = (model: PiModel): RuntimeModel => ({
   id: model.id,
   name: model.name ?? model.id,
   thinking: thinkingLevels(model),
+  images: model.input?.includes("image") ?? false,
 })

@@ -30,10 +30,16 @@ a person scrolls up to read back; **Latest** takes them down again.
 _Avoid_: chat log, thread
 
 **Composer**:
-Where a person writes a Prompt, at the foot of a Session's Document, and
-chooses the Session's Model and Thinking Level. Its usage readout, below
-it, shows the Session's Usage.
+Where a person writes a Prompt, at the foot of a Session's Document,
+attaches to it by paste, drop or +, and chooses the Session's Model and
+Thinking Level. Its usage readout, below it, shows the Session's Usage.
 _Avoid_: input, chat box
+
+**Mention**:
+A Project File named in a Prompt as `@` and its path, at the start of a
+word. Typing `@` lists the Project's files to choose from; the Agent reads
+the file itself, when it needs to. The Prompt shows it standing out.
+_Avoid_: tag, reference, link
 
 **View**:
 A named body the Workbench can show in the Rail or the Canvas: the Changes,

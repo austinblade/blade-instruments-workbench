@@ -10,12 +10,13 @@ import {
   type HostMessage,
   type LoggedEvent,
   type ModelChoice,
+  type NewAttachment,
   type SessionSummary,
   type Usage,
-  type Waiting,
 } from "@workbench/host-api"
 
 import { FakeAccounts } from "./fake-accounts"
+import { FakeAgent, type Script } from "./fake-agent"
 import { archive, listed, runListing, unlisted } from "./fake-listing"
 import { FakeModels } from "./fake-models"
 
@@ -32,13 +33,7 @@ type Kept = {
   summary: SessionSummary
   log: LoggedEvent[]
   conversation: Conversation
-  /** Where the Agent waits to be let reply, if it does. */
-  release?: () => void
-  /** The Run going, which a Stop ends. */
-  run?: { stopped: boolean }
 }
-
-type Script = { parts: string[]; pause: "none" | "before" | "between" }
 
 export class FakeHost implements HostEndpoint {
   readonly epoch = "web-epoch"
@@ -47,7 +42,6 @@ export class FakeHost implements HostEndpoint {
   private readonly sessions = new Map<string, Kept>()
   private readonly sends = new Set<(message: HostMessage) => void>()
   private readonly followers = new Map<string, Set<(m: HostMessage) => void>>()
-  private readonly scripts: Script[] = []
   private ids = 0
   /** The Host's clock: it ticks once for each Event, so order is plain. */
   private now = 0
@@ -55,8 +49,26 @@ export class FakeHost implements HostEndpoint {
   readonly accounts = new FakeAccounts(() => this.broadcastProviders())
   /** The Models its signed-in providers offer, and its Default Model. */
   readonly models = new FakeModels(() => this.accounts.list)
+  /** Its Agent, which replies as a Scenario scripts it. */
+  readonly agent = new FakeAgent({
+    record: (sessionId, event) => this.record(sessionId, event),
+    conversation: (sessionId) => this.find(sessionId).conversation,
+  })
+
+  /** Each Project's files, by its folder. */
+  private readonly projectFiles = new Map<string, string[]>()
 
   // ---- What a Scenario says ------------------------------------------------
+
+  /** The Project at `path` holds `files`, in the order the Host ranks them. */
+  holds(path: string, files: string[]) {
+    this.projectFiles.set(this.resolve(path), files)
+  }
+
+  /** A Project's folder as the Host reads it: `~` is the home. */
+  private resolve(path: string) {
+    return path.replace(/^~(?=\/|$)/, this.home)
+  }
 
   /**
    * A Session in the Project at `path`, as if a Client had opened it: on
@@ -64,7 +76,7 @@ export class FakeHost implements HostEndpoint {
    */
   openSession(path: string, model?: ModelChoice) {
     const id = `session-${++this.ids}`
-    const project = path.replace(/^~(?=\/|$)/, this.home)
+    const project = this.resolve(path)
     this.sessions.set(id, {
       summary: unlisted(id, project),
       log: [],
@@ -77,18 +89,27 @@ export class FakeHost implements HostEndpoint {
     return id
   }
 
-  /** A Session in `path`, named by its first Prompt, `name`. */
-  namedSession(path: string, name: string) {
+  /** A Session in `path`, named by its first Prompt, `name`, carrying `carries`. */
+  namedSession(path: string, name: string, carries?: NewAttachment[]) {
     const id = this.openSession(path)
-    this.prompt(id, name)
+    this.agent.prompt(id, name, undefined, carries)
     return id
+  }
+
+  /** What each Prompt the Agent started a Run on carried, and its text. */
+  prompted(sessionId: string) {
+    return this.find(sessionId).log.flatMap(({ event }) =>
+      event.type === "prompted"
+        ? [{ text: event.text, attachments: event.attachments ?? [] }]
+        : []
+    )
   }
 
   /** A Session in `path`, named `name`, whose Agent works until let reply. */
   workingSession(path: string, name: string) {
     const id = this.openSession(path)
     this.willReply(["Done."], "before")
-    this.prompt(id, name)
+    this.agent.prompt(id, name)
     return id
   }
 
@@ -126,7 +147,7 @@ export class FakeHost implements HostEndpoint {
   /** The Session's Agent is working on a Prompt, until I let it reply. */
   startWorking(sessionId: string) {
     this.willReply(["Done."], "before")
-    this.prompt(sessionId, "Add a --json flag")
+    this.agent.prompt(sessionId, "Add a --json flag")
   }
 
   /** A Session whose Run a restart of the Host cut off (adr/0010). */
@@ -145,7 +166,7 @@ export class FakeHost implements HostEndpoint {
   askingSession(path: string, title: string, choices: string[]) {
     const id = this.openSession(path)
     this.willReply(["Done."], "before")
-    this.prompt(id, "Clean the build output")
+    this.agent.prompt(id, "Clean the build output")
     this.record(id, {
       type: "question_asked",
       question: {
@@ -171,20 +192,16 @@ export class FakeHost implements HostEndpoint {
 
   /** The Agent's reply to the next Prompt, part by part. */
   willReply(parts: string[], pause: Script["pause"] = "none") {
-    this.scripts.push({ parts, pause })
+    this.agent.willReply(parts, pause)
   }
 
   /** The Agent goes on from where it waits. */
   letReply() {
-    for (const kept of this.sessions.values()) {
-      const release = kept.release
-      kept.release = undefined
-      release?.()
-    }
+    this.agent.letReply()
   }
 
   get waiting() {
-    return [...this.sessions.values()].some((kept) => kept.release)
+    return this.agent.waiting
   }
 
   // ---- The Host API ----------------------------------------------------------
@@ -228,17 +245,6 @@ export class FakeHost implements HostEndpoint {
         return {}
       case "list_sessions":
         return { sessions: this.list() }
-      case "prompt":
-        this.prompt(command.sessionId, command.text, command.waiting)
-        return {}
-      case "remove_prompt":
-        this.record(command.sessionId, {
-          type: "prompt_removed",
-          promptId: command.promptId,
-        })
-        return {}
-      case "stop_run":
-        return { returned: this.stop(command.sessionId) }
       case "attach": {
         const followers = this.followers.get(command.sessionId) ?? new Set()
         this.followers.set(command.sessionId, followers.add(send))
@@ -251,8 +257,39 @@ export class FakeHost implements HostEndpoint {
         return {}
       default:
         return (
-          runListing(command, this.listing) ?? this.runQuestions(command, send)
+          this.runPrompts(command) ??
+          runListing(command, this.listing) ??
+          this.runQuestions(command, send)
         )
+    }
+  }
+
+  /** A person's Prompts and what they carry; undefined for any other command. */
+  private runPrompts(command: Command) {
+    switch (command.type) {
+      case "prompt":
+        this.agent.prompt(
+          command.sessionId,
+          command.text,
+          command.waiting,
+          command.attachments
+        )
+        return {}
+      case "find_files": {
+        const query = command.query.toLowerCase()
+        const files = this.projectFiles.get(this.resolve(command.project))
+        return { files: files?.filter((f) => f.includes(query)) ?? [] }
+      }
+      case "read_attachment":
+        return { data: this.agent.attachments.read(command.attachmentId) }
+      case "remove_prompt":
+        this.record(command.sessionId, {
+          type: "prompt_removed",
+          promptId: command.promptId,
+        })
+        return {}
+      case "stop_run":
+        return { returned: this.agent.stop(command.sessionId) }
     }
   }
 
@@ -261,7 +298,7 @@ export class FakeHost implements HostEndpoint {
     summaries: () => this.list(),
     summary: (sessionId: string) => this.find(sessionId).summary,
     record: (sessionId: string, event: Event) => this.record(sessionId, event),
-    stop: (sessionId: string) => void this.stop(sessionId),
+    stop: (sessionId: string) => void this.agent.stop(sessionId),
     remove: (sessionId: string) => {
       this.sessions.delete(sessionId)
       this.followers.delete(sessionId)
@@ -298,58 +335,6 @@ export class FakeHost implements HostEndpoint {
       position: { epoch: this.epoch, sequence: kept.log.length },
       conversation: kept.conversation,
     }
-  }
-
-  // ---- The Agent ---------------------------------------------------------------
-
-  /** While the Agent works, a Prompt waits, as `waiting` says. */
-  private prompt(sessionId: string, text: string, waiting?: Waiting) {
-    const kept = this.find(sessionId)
-    if (kept.run) {
-      this.record(sessionId, {
-        type: "prompt_waiting",
-        promptId: `prompt-${++this.ids}`,
-        text,
-        waiting: waiting ?? "steer",
-      })
-      return
-    }
-    const script = this.scripts.shift() ?? { parts: ["Done."], pause: "none" }
-    const run = (kept.run = { stopped: false })
-    this.record(sessionId, { type: "prompted", text })
-    this.record(sessionId, { type: "run_started" })
-    void this.reply(sessionId, run, script)
-  }
-
-  /** Stop the Run: what was waiting comes back, and nothing is sent. */
-  private stop(sessionId: string) {
-    const kept = this.find(sessionId)
-    if (!kept.run) return []
-    const returned = kept.conversation.waiting
-    for (const { id } of returned)
-      this.record(sessionId, { type: "prompt_removed", promptId: id })
-    kept.run.stopped = true
-    kept.run = undefined
-    kept.release = undefined
-    this.record(sessionId, { type: "run_settled", stopped: true })
-    return returned.map((prompt) => prompt.text)
-  }
-
-  private async reply(
-    sessionId: string,
-    run: { stopped: boolean },
-    { parts, pause }: Script
-  ) {
-    const kept = this.find(sessionId)
-    for (const [i, text] of parts.entries()) {
-      if (pause === "before" ? i === 0 : pause === "between" && i > 0)
-        await new Promise<void>((release) => (kept.release = release))
-      await new Promise((later) => setTimeout(later, 0))
-      if (run.stopped) return
-      this.record(sessionId, { type: "message_text", messageId: `m${i}`, text })
-    }
-    kept.run = undefined
-    this.record(sessionId, { type: "run_settled" })
   }
 
   // ---- The Event Log -----------------------------------------------------------

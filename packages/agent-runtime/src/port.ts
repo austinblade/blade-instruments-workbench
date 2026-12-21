@@ -1,6 +1,9 @@
-import type { Event, ModelChoice } from "@workbench/host-api"
+import type { Event, ModelChoice, NewAttachment } from "@workbench/host-api"
 
 export type { ModelChoice }
+
+/** What a Prompt carries for the Agent: an image, or a text file's text. */
+export type PromptAttachment = NewAttachment
 
 /*
  * The Agent Runtime port (adr/0003), shaped by what the sessions context
@@ -53,6 +56,8 @@ export type RuntimeModel = {
   readonly name: string
   /** The Thinking Levels it supports, least first; just "off" if none. */
   readonly thinking: readonly ThinkingLevel[]
+  /** Whether it sees an image a Prompt carries. */
+  readonly images: boolean
 }
 
 // ---- Accounts (contexts/accounts/CONTEXT.md) --------------------------------
@@ -132,13 +137,21 @@ export interface AgentRuntime {
    * Ask a Session's Agent something. Resolves once the Agent has taken it
    * up, not when it settles: what it does arrives as Events.
    */
-  prompt(sessionId: string, text: string): Promise<void>
+  prompt(
+    sessionId: string,
+    text: string,
+    attachments?: readonly PromptAttachment[]
+  ): Promise<void>
   /**
    * Steer a Session's Run: the Agent reads `text` after its current tool
    * call, says so with a `steered` Event, and goes on within the Run.
    * Refused if no Run is going, or if `capabilities.steer` is false.
    */
-  steer(sessionId: string, text: string): Promise<void>
+  steer(
+    sessionId: string,
+    text: string,
+    attachments?: readonly PromptAttachment[]
+  ): Promise<void>
   /** Take back every steer the Agent hasn't read yet, in the order sent. */
   takeBackSteers(sessionId: string): Promise<string[]>
   /**

@@ -85,6 +85,7 @@ adapters/              one port, one outside dependency each
   pi/                  pi behind the Agent Runtime port: the anticorruption layer
   processes-node/      the Process Runner unsandboxed (child_process, node-pty)
   processes-nono/      later: the Process Runner under nono, with audit
+  project-files/       projects' ProjectFolder port: git ls-files via the Process Runner, else a walk
   git/                 source-control's Repository port, over git via the Process Runner
   storage-fs/          the State Dir on disk
 extensions/            optional capability, each enabled per Project
@@ -215,6 +216,7 @@ A seam is real once it has two adapters, so each port below lists both.
 |---|---|---|---|
 | Agent Runtime | `packages/agent-runtime` | fake runtime, `adapters/pi` | our own runtime |
 | Process Runner | `contexts/sandbox` | `processes-node`, a recording fake | `processes-nono` |
+| Project Folder | `contexts/projects` | `project-files`, a fake in its tests | — |
 | Repository | `contexts/source-control` | `adapters/git`, fixture repos in tests | — |
 | Stores | each context | `storage-fs`, in-memory | — |
 | Host API transport | `packages/host-client` | WebSocket, in-memory | — |

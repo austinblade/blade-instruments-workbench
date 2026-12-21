@@ -87,10 +87,15 @@ green.
      (Progress, not kept) and its exit code, read, edit and write as
      diffs on Blade Instruments UI's Diff View, and folded Runs of Tool
      Calls.
-5. **A richer Composer:** images and files by paste or drop, `@` file
-   mentions, slash commands and skills, prompt history. The workbench's own
-   skills directory in the State Dir, since pi's agent directory is private
-   (adr/0004).
+5. **A richer Composer**, in three Features:
+   - **Built:** Attach to a Prompt: images and text files by paste, drop
+     or +, kept in the State Dir with their Prompt; `@` mentions of a
+     Project's files (git's, or a walk of its folder), found by the
+     projects context, its first package.
+   - Use a skill: the `/` menu, from the workbench's own skills directory
+     in the State Dir (pi's agent directory is private, adr/0004) and the
+     Project's `.agents/skills`.
+   - Recall a Prompt: ↑ and ↓ through a Session's own Prompts.
 6. **A New Session front door:** a Project picker (the folder dialog in
    Desktop) and recent Projects.
 7. **Rework a conversation:** edit and resend, retry, fork (the

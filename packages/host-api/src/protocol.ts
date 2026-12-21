@@ -1,6 +1,7 @@
 import { z } from "zod"
 
 import { ModelProvider, SignIn, SignInUsing } from "./accounts.ts"
+import { Attachment, NewAttachment } from "./attachments.ts"
 import { Conversation, Status } from "./conversation.ts"
 import { LoggedEvent, Position, SessionId, Waiting } from "./events.ts"
 import { Model, ModelChoice } from "./models.ts"
@@ -48,6 +49,13 @@ export const CatchUp = z.discriminatedUnion("kind", [
 ])
 export type CatchUp = z.infer<typeof CatchUp>
 
+/** A Waiting Prompt a Stop gave back, for the Composer. */
+export const ReturnedPrompt = z.object({
+  text: z.string(),
+  attachments: z.array(Attachment),
+})
+export type ReturnedPrompt = z.infer<typeof ReturnedPrompt>
+
 // ---- Commands, and what each answers ---------------------------------------
 
 export const Command = z.discriminatedUnion("type", [
@@ -71,14 +79,22 @@ export const Command = z.discriminatedUnion("type", [
   /** New Sessions run on `model` from now on. Open ones don't change. */
   z.object({ type: z.literal("save_default_model"), model: ModelChoice }),
   /**
-   * Ask a Session's Agent something. While it works, the Prompt waits as
-   * `waiting` says: it steers by default.
+   * Ask a Session's Agent something: `text`, and what it carries. While it
+   * works, the Prompt waits as `waiting` says: it steers by default. It
+   * needs text or an Attachment.
    */
   z.object({
     type: z.literal("prompt"),
     sessionId: SessionId,
-    text: z.string().min(1),
+    text: z.string(),
+    attachments: z.array(NewAttachment).optional(),
     waiting: Waiting.optional(),
+  }),
+  /** An Attachment's content, base64, as the Host keeps it. */
+  z.object({
+    type: z.literal("read_attachment"),
+    sessionId: SessionId,
+    attachmentId: z.string().min(1),
   }),
   /** Remove a Waiting Prompt before it is delivered. */
   z.object({
@@ -158,6 +174,16 @@ export const Command = z.discriminatedUnion("type", [
   }),
   z.object({ type: z.literal("cancel_sign_in"), signInId: z.string().min(1) }),
   z.object({ type: z.literal("sign_out"), provider: z.string().min(1) }),
+  /**
+   * Find the Project Files in a Project whose names best match `query`,
+   * best first, as `@` does in the Composer. `project` is a folder on the
+   * Host, as for open_session.
+   */
+  z.object({
+    type: z.literal("find_files"),
+    project: z.string().min(1),
+    query: z.string(),
+  }),
 ])
 export type Command = z.infer<typeof Command>
 export type CommandType = Command["type"]
@@ -172,7 +198,8 @@ export const Results = {
   save_default_model: z.object({}),
   prompt: z.object({}),
   remove_prompt: z.object({}),
-  stop_run: z.object({ returned: z.array(z.string()) }),
+  read_attachment: z.object({ data: z.string() }),
+  stop_run: z.object({ returned: z.array(ReturnedPrompt) }),
   answer_question: z.object({}),
   dismiss_question: z.object({}),
   list_sessions: z.object({ sessions: z.array(SessionSummary) }),
@@ -191,6 +218,8 @@ export const Results = {
   answer_sign_in: z.object({}),
   cancel_sign_in: z.object({}),
   sign_out: z.object({}),
+  /** Paths relative to the Project's folder, with forward slashes. */
+  find_files: z.object({ files: z.array(z.string()) }),
 } satisfies Record<CommandType, z.ZodType>
 export type ResultOf<T extends CommandType> = z.infer<(typeof Results)[T]>
 

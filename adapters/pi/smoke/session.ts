@@ -17,6 +17,7 @@ import type { ProcessRunner } from "@workbench/sandbox"
 import { createPiRuntime } from "../src/index.ts"
 import { LOCAL_PROVIDER, piPaths } from "../src/launch.ts"
 import { startFakeModel } from "./fake-model.ts"
+import { attaching } from "./attaching.ts"
 import { assertStayedOffline, guarded } from "./offline.ts"
 import { bounded, until } from "./waiting.ts"
 
@@ -52,6 +53,7 @@ export async function smoke(runner: ProcessRunner, capture = false) {
       baseUrl: model.baseUrl,
       model: "fake",
       thinkingModel: "fake-thinking",
+      images: true,
     },
     tap(direction, line) {
       if (!capture) return
@@ -227,13 +229,16 @@ export async function smoke(runner: ProcessRunner, capture = false) {
     const unsteerEvents = await unsteered.settled
     assert.ok(!unsteerEvents.some((event) => event.type === "steered"))
 
+    scenario = "attach"
+    await attaching(runtime, model, directory, untilSettled)
+
     scenario = "model"
     const offered = await bounded(runtime.models())
     assert.deepEqual(
-      offered.map((m) => [m.id, m.thinking.includes("high")]),
+      offered.map((m) => [m.id, m.thinking.includes("high"), m.images]),
       [
-        ["fake", false],
-        ["fake-thinking", true],
+        ["fake", false, true],
+        ["fake-thinking", true, false],
       ]
     )
     const thinking = {
@@ -320,9 +325,9 @@ export async function smoke(runner: ProcessRunner, capture = false) {
     )
     assert.deepEqual(runtime.pids, pids)
     assert.deepEqual(idleEvents, [])
-    assert.equal(model.requests.length, 13)
-    assert.equal(pids.length, 9)
-    assert.equal(children.size, 14)
+    assert.equal(model.requests.length, 15)
+    assert.equal(pids.length, 10)
+    assert.equal(children.size, 15)
 
     // The Host restarts: a new runtime resumes a Session pi wrote, and its
     // Agent remembers it (adr/0010).
@@ -382,7 +387,7 @@ export async function smoke(runner: ProcessRunner, capture = false) {
     }
   }
   console.log(
-    "Real pi: open, reply, tool, stop, a Question, steer, take back steers, choose a model, usage, thinking, API-key sign-in, refresh, resume, forget and clean shutdown passed"
+    "Real pi: open, reply, tool, stop, a Question, steer, take back steers, attachments, choose a model, usage, thinking, API-key sign-in, refresh, resume, forget and clean shutdown passed"
   )
 }
 

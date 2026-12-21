@@ -3,8 +3,11 @@ import type { AddressInfo } from "node:net"
 
 import { createAccounts } from "@workbench/accounts"
 import type { AgentRuntime } from "@workbench/agent-runtime"
+import { createProcessRunner } from "@workbench/processes-node"
+import { projectFiles } from "@workbench/project-files"
 import { createSessions } from "@workbench/sessions"
 
+import { attachmentFiles } from "./attachment-files.ts"
 import { defaultModelFile } from "./default-model.ts"
 import { eventLogFiles } from "./event-logs.ts"
 import { hostApi } from "./host-api.ts"
@@ -45,7 +48,8 @@ export type StartedHost = {
 
 /**
  * The composition root: the sessions and accounts contexts on the chosen
- * Agent Runtime, the Host API over them, and the server that carries it and
+ * Agent Runtime, a Project's files through git or its folder, the Host API
+ * over them, and the server that carries it and
  * the Workbench. A new Epoch each time: the Sessions kept in the State Dir
  * come back, but their Sequences start again (adr/0001, adr/0010).
  */
@@ -62,6 +66,7 @@ export async function startHost(options: StartOptions): Promise<StartedHost> {
     },
     defaults: defaultModelFile(options.stateDir),
     store: eventLogFiles(options.stateDir),
+    attachments: attachmentFiles(options.stateDir),
     epoch,
   })
   const accounts = createAccounts({ providers: options.runtime })
@@ -69,6 +74,7 @@ export async function startHost(options: StartOptions): Promise<StartedHost> {
   const endpoint = hostApi({
     sessions,
     accounts,
+    projectFolder: projectFiles({ runner: createProcessRunner() }),
     epoch,
     resolveProject: projectResolver(options.home),
     stop: () => stop(),

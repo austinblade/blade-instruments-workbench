@@ -10,11 +10,15 @@ import type { ModelChoice, RuntimeModel } from "./port.ts"
 
 const ALL: ThinkingLevel[] = ["off", "minimal", "low", "medium", "high"]
 
-/** A Model as a test scripts it: thinking at every level unless it says. */
+/**
+ * A Model as a test scripts it: thinking at every level, and seeing
+ * images, unless it says.
+ */
 export type FakeModel = {
   id: string
   name: string
   thinking?: ThinkingLevel[]
+  images?: boolean
 }
 
 export class FakeModels {
@@ -24,11 +28,12 @@ export class FakeModels {
   offers(providerId: string, models: FakeModel[]) {
     this.offered.set(
       providerId,
-      models.map(({ id, name, thinking = ALL }) => ({
+      models.map(({ id, name, thinking = ALL, images = true }) => ({
         providerId,
         id,
         name,
         thinking,
+        images,
       }))
     )
   }
@@ -43,6 +48,7 @@ export class FakeModels {
             id: `${providerId}-model`,
             name: "Model",
             thinking: ALL,
+            images: true,
           },
         ]
     )

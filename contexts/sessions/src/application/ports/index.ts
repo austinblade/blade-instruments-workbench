@@ -1,7 +1,12 @@
 // What the use cases need from outside, named for the need, not for what
 // satisfies it.
 import type { AgentRuntime } from "@workbench/agent-runtime"
-import type { Event, ModelChoice } from "@workbench/host-api"
+import type {
+  Attachment,
+  Event,
+  ModelChoice,
+  NewAttachment,
+} from "@workbench/host-api"
 
 /**
  * What runs the Agents: the Agent Runtime port, whose shape this context
@@ -32,5 +37,18 @@ export type SessionStore = {
   load(): { id: string; events: Event[] }[]
   append(sessionId: string, event: Event): void
   /** Forget a Session's Events, when it is deleted. */
+  remove(sessionId: string): void
+}
+
+/**
+ * Where the Attachments a Session's Prompts carry are kept, so a Prompt
+ * waiting, or a Session resumed after a restart, still has them.
+ */
+export type AttachmentStore = {
+  /** Keep `attachment`'s content: it is known by the id it is given. */
+  keep(sessionId: string, attachment: NewAttachment): Attachment
+  /** An Attachment's content, base64. Throws if it isn't kept. */
+  read(sessionId: string, attachmentId: string): string
+  /** Forget every Attachment of a Session, when it is deleted. */
   remove(sessionId: string): void
 }

@@ -20,3 +20,15 @@ export class NotWaiting extends Error {
     super("That Prompt isn't waiting any more: the Agent has it.")
   }
 }
+
+export class EmptyPrompt extends Error {
+  constructor() {
+    super("A Prompt needs text or an Attachment.")
+  }
+}
+
+export class TooLarge extends Error {
+  constructor(name: string) {
+    super(`${name} is over 256 KB: mention it with @ instead.`)
+  }
+}

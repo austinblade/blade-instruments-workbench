@@ -19,6 +19,8 @@
     "@workbench/local-host": "workspace:*",
     "@workbench/pi": "workspace:*",
     "@workbench/processes-node": "workspace:*",
+    "@workbench/project-files": "workspace:*",
+    "@workbench/projects": "workspace:*",
     "@workbench/sessions": "workspace:*",
     "ws": "8.23.4"
   }
