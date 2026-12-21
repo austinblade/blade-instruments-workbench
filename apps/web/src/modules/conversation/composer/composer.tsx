@@ -35,9 +35,9 @@ import { useRecall } from "./use-recall"
 
 /**
  * Where I write a Prompt, attach to it, and choose what it runs on. While
- * the Agent works, ↵ steers it and ⌥↵ queues the Prompt for when the Run
- * settles; esc stops the Run, and what was waiting comes back here. A Run
- * blocked on a Question is still going: it can be steered and stopped.
+ * the Agent works, ↵ queues the Prompt for when the Run settles (⌥↵ steers
+ * now); esc stops the Run, and what was waiting comes back here. A Run
+ * blocked on a Question is still going: it can be queued, steered and stopped.
  * ↑ in it empty brings back the Session's earlier Prompts, from `items`.
  */
 export function Composer({
@@ -86,7 +86,7 @@ export function Composer({
     }
   }
 
-  const send = (waiting: Waiting = "steer") => {
+  const send = (waiting: Waiting = "queue") => {
     if (!canSend) return
     return act(async () => {
       const carries = drafts.drafts.map(sent)
@@ -168,7 +168,7 @@ export function Composer({
       void stop()
     } else if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault()
-      void send(event.altKey ? "queue" : "steer")
+      void send(event.altKey ? "steer" : "queue")
     } else if (event.key === "Backspace" && text === "") {
       drafts.removeLast()
     }
@@ -200,7 +200,7 @@ export function Composer({
           <InputGroupTextarea
             ref={field}
             aria-label="Prompt"
-            placeholder={working ? "Steer the Agent…" : "Ask the Agent…"}
+            placeholder="Ask the Agent…"
             rows={3}
             value={text}
             {...completions.field}
@@ -230,36 +230,21 @@ export function Composer({
         />
         <span className="flex-1" />
         {working && (
-          <>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="text-destructive"
-              onClick={() => void stop()}
-            >
-              Stop <Kbd>esc</Kbd>
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={!canSend}
-              onClick={() => void send("queue")}
-            >
-              Queue <Kbd>⌥↵</Kbd>
-            </Button>
-          </>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="text-destructive"
+            onClick={() => void stop()}
+          >
+            Stop <Kbd>esc</Kbd>
+          </Button>
         )}
         <Button type="submit" size="sm" disabled={!canSend} pending={busy}>
-          {working ? "Steer" : "Send"} <Kbd>↵</Kbd>
+          Send <Kbd>↵</Kbd>
         </Button>
       </div>
-      <Note
-        says={error ?? drafts.refused}
-        working={working}
-        recalling={recall.place}
-      />
+      <Note says={error ?? drafts.refused} recalling={recall.place} />
     </form>
   )
 }
@@ -291,18 +276,9 @@ function Attached({ drafts }: { drafts: Drafts }) {
 
 /**
  * Under the Composer: why something failed or wasn't attached; or else
- * where I am in the Prompts I am recalling; or else, while the Agent works,
- * what the keys do.
+ * where I am in the Prompts I am recalling.
  */
-function Note({
-  says,
-  working,
-  recalling,
-}: {
-  says?: string
-  working: boolean
-  recalling?: string
-}) {
+function Note({ says, recalling }: { says?: string; recalling?: string }) {
   if (says)
     return (
       <p role="alert" className="text-small text-destructive">
@@ -315,13 +291,7 @@ function Note({
         <Kbd>↑</Kbd> earlier · <Kbd>↓</Kbd> later · {recalling}
       </p>
     )
-  if (!working) return null
-  return (
-    // The buttons say their keys too, so a narrow Composer drops it.
-    <p className="hidden text-small text-muted-foreground sm:block">
-      <Kbd>↵</Kbd> steers now · <Kbd>⌥↵</Kbd> queues for when the Run settles
-    </p>
-  )
+  return null
 }
 
 /** The Model `model` names, as the Host lists it, once it has. */

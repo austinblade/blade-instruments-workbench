@@ -10,7 +10,15 @@ const SAID_FOR = 1500
  * A Copy button for `text`: it puts it on the clipboard, and reads
  * "Copied" for a moment. `label` names what it copies, for a screen reader.
  */
-export function CopyButton({ text, label }: { text: string; label: string }) {
+export function CopyButton({
+  text,
+  label,
+  iconOnly = false,
+}: {
+  text: string
+  label: string
+  iconOnly?: boolean
+}) {
   const [copied, setCopied] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(timer.current), [])
@@ -23,15 +31,20 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
   return (
     <Button
       variant="ghost"
-      size="sm"
+      size={iconOnly ? "icon-sm" : "sm"}
       data-copy
       data-copied={copied || undefined}
       aria-label={copied ? "Copied" : `Copy ${label}`}
+      title={copied ? "Copied" : `Copy ${label}`}
       onClick={() => void copy()}
-      className="h-6 gap-1 px-2 text-small text-muted-foreground"
+      className={
+        iconOnly
+          ? "text-muted-foreground"
+          : "h-6 gap-1 px-2 text-small text-muted-foreground"
+      }
     >
       {copied ? <CheckIcon /> : <CopyIcon />}
-      {copied ? "Copied" : "Copy"}
+      {!iconOnly && (copied ? "Copied" : "Copy")}
     </Button>
   )
 }

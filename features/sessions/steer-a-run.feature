@@ -18,13 +18,6 @@ Feature: Steer a Run
       Then the Agent receives "Use the existing row builder" before the Run settles
       And the Conversation shows "Use the existing row builder" as steered
 
-    @web
-    Scenario: The Composer steers while the Agent works
-      Given a Session in "~/dev/tally" whose Agent is working
-      When I write "Use the existing row builder" in the Composer
-      And I press Enter
-      Then the Document lists "Use the existing row builder" as a waiting steer
-
   Rule: A queued Prompt waits until the Run settles
 
     @host
@@ -34,6 +27,13 @@ Feature: Steer a Run
       And the Run settles
       Then the Agent receives "Also update the README"
       And the Session is working
+
+    @web
+    Scenario: Sending in the Composer while the Agent works queues the Prompt
+      Given a Session in "~/dev/tally" whose Agent is working
+      When I write "Also update the README" in the Composer
+      And I press Enter
+      Then the Document lists "Also update the README" as queued
 
   Rule: A waiting Prompt can be removed until it's delivered
 

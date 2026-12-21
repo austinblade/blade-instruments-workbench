@@ -11,11 +11,17 @@ import { world } from "../world"
 
 const poll = <T>(read: () => T) => expect.poll(read, { timeout: 3000 })
 
-/** What the Composer's send button says it does. */
-const composerSends = () =>
-  document
-    .querySelector("[data-document=session] button[type=submit]")
-    ?.textContent?.trim()
+/** Whether the Composer is active for a running Session (Stop is offered). */
+const composerRunning = () => {
+  const form = document.querySelector(
+    "[data-document=session] form[aria-label=Composer]"
+  )
+  const textarea = form?.querySelector<HTMLTextAreaElement>("textarea")
+  const stop = [...(form?.querySelectorAll("button") ?? [])].some((b) =>
+    b.textContent?.trim().startsWith("Stop")
+  )
+  return Boolean(textarea && !textarea.disabled && stop)
+}
 
 export const questionSteps: Steps = (step) => {
   // ---- Given ---------------------------------------------------------------
@@ -66,7 +72,7 @@ export const questionSteps: Steps = (step) => {
   )
 
   step("the Composer can steer the Agent", async () => {
-    await poll(composerSends).toMatch(/^Steer/)
+    await poll(composerRunning).toBe(true)
   })
 
   step("the Document no longer shows the Question", async () => {

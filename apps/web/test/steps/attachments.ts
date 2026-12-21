@@ -85,7 +85,7 @@ export const attachmentSteps: Steps = (step) => {
       const { workbench } = world()
       await workbench.write(text)
       await attach(name)
-      await workbench.pressComposer("Queue")
+      await workbench.pressComposer("Send")
       await poll(() => workbench.waiting).toContainEqual({
         waiting: "queue",
         text,

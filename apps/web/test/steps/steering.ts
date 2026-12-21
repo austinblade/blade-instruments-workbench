@@ -41,7 +41,7 @@ export const steeringSteps: Steps = (step) => {
   step("I have queued {string}", async (text: string) => {
     const { workbench } = world()
     await workbench.write(text)
-    await workbench.pressComposer("Queue")
+    await workbench.pressComposer("Send")
     await poll(() => workbench.waiting).toContainEqual({
       waiting: "queue",
       text,
@@ -52,15 +52,12 @@ export const steeringSteps: Steps = (step) => {
     await world().workbench.pressComposer("Stop")
   })
 
-  step(
-    "the Document lists {string} as a waiting steer",
-    async (text: string) => {
-      await poll(() => world().workbench.waiting).toContainEqual({
-        waiting: "steer",
-        text,
-      })
-    }
-  )
+  step("the Document lists {string} as queued", async (text: string) => {
+    await poll(() => world().workbench.waiting).toContainEqual({
+      waiting: "queue",
+      text,
+    })
+  })
 
   step("the Composer holds {string}", async (text: string) => {
     await poll(() => world().workbench.composerText).toBe(text)

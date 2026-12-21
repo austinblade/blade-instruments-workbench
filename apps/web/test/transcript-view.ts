@@ -212,5 +212,5 @@ function copyButton(within: Element | null | undefined) {
 /** What a Copy button in `within` reads, if there is one. */
 function copyOf(within: Element, scope = "") {
   const selector = scope ? `${scope} button[data-copy]` : "button[data-copy]"
-  return within.querySelector(selector)?.textContent?.trim()
+  return within.querySelector(selector)?.getAttribute("aria-label") ?? undefined
 }

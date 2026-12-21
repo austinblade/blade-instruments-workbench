@@ -83,7 +83,7 @@ export const recallSteps: Steps = (step) => {
   step("I steer it with {string}", async (text: string) => {
     const { workbench } = world()
     await workbench.write(text)
-    await workbench.press("{Enter}")
+    await workbench.press("{Alt>}{Enter}{/Alt}")
     await poll(() => workbench.waiting).toContainEqual({
       waiting: "steer",
       text,

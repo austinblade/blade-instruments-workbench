@@ -114,12 +114,13 @@ try {
   await page.locator("[data-thinking-menu] [data-thinking-level=high]").click()
   await page.locator("[data-thinking-picker=high]").waitFor()
 
-  // Prompt it, and steer while the Agent works.
+  // Prompt it, and steer while the Agent works (Alt+Enter steers).
   model.next({ stall: true })
   model.next({ text: "Steered: I'll call it --format." })
   await prompt(page, "Add a --json flag")
   await working(page, "Working")
-  await prompt(page, "Call it --format")
+  await page.getByRole("textbox", { name: "Prompt" }).fill("Call it --format")
+  await page.keyboard.press("Alt+Enter")
   await waiting(page, "steer", "Call it --format")
   await shot(page, "1-steer-waiting")
   model.release()
@@ -132,14 +133,12 @@ try {
   await page.locator("[data-usage] [data-cost]").getByText("$0.00").waitFor()
   await shot(page, "2-steered")
 
-  // Queue a Prompt while it works, then stop: the Prompt comes back.
+  // Queue a Prompt while it works (Enter queues automatically), then stop:
+  // the Prompt comes back.
   model.next({ stall: true })
   await prompt(page, "Now add a --csv flag")
   await working(page, "Working")
-  await page
-    .getByRole("textbox", { name: "Prompt" })
-    .fill("Also update the README")
-  await page.keyboard.press("Alt+Enter")
+  await prompt(page, "Also update the README")
   await waiting(page, "queue", "Also update the README")
   await shot(page, "3-queued")
   await page.keyboard.press("Escape")

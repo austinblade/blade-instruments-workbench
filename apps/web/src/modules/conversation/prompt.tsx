@@ -53,7 +53,7 @@ function PromptActionBar({
       data-actions
       className="flex opacity-0 group-hover/prompt:opacity-100 focus-within:opacity-100"
     >
-      <CopyButton text={text} label="prompt" />
+      <CopyButton text={text} label="prompt" iconOnly />
       {actions && !steered && (
         <>
           <Button

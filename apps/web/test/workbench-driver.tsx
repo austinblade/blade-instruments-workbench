@@ -139,9 +139,11 @@ export class WorkbenchDriver {
   }
 
   /** Press one of the Composer's buttons, by the word it starts with. */
-  async pressComposer(button: "Send" | "Steer" | "Queue" | "Stop") {
+  async pressComposer(button: "Send" | "Stop") {
     await userEvent.click(
-      this.screen!.getByRole("button", { name: new RegExp(`^${button}`) })
+      this.screen!.getByRole("form", { name: "Composer" }).getByRole("button", {
+        name: new RegExp(`^${button}`),
+      })
     )
   }
 

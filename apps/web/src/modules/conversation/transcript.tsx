@@ -48,8 +48,6 @@ export function Transcript({
   const working = conversation.status === "working"
   const going = conversation.status !== "idle"
   const { items } = conversation
-  const last = items.at(-1)?.kind
-  const stopped = last === "stopped" || last === "interrupted"
 
   const parentId =
     conversation.forkedFrom ??
@@ -152,13 +150,6 @@ export function Transcript({
                 />
               </MessageScrollerItem>
             )}
-            {!going && !stopped && items.length > 0 && (
-              <MessageScrollerItem>
-                <Marker variant="separator" data-settled className="text-faint">
-                  <MarkerContent>Run settled</MarkerContent>
-                </Marker>
-              </MessageScrollerItem>
-            )}
           </MessageScrollerContent>
         </MessageScrollerViewport>
         <MessageScrollerButton data-latest variant="outline" size="sm">
@@ -245,7 +236,7 @@ function Item({
               data-actions
               className="-ml-2 mt-2 flex opacity-0 group-hover/message:opacity-100 focus-within:opacity-100"
             >
-              <CopyButton text={item.text} label="message" />
+              <CopyButton text={item.text} label="message" iconOnly />
             </div>
           )}
         </div>
