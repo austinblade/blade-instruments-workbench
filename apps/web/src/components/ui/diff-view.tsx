@@ -80,6 +80,9 @@ type Row =
 
 type Reveal = { top: number; bottom: number }
 
+/** Texts that are whole files: each side starts at line 1. */
+const START_LINE: Record<Side, number> = { old: 1, new: 1 }
+
 /** Lines revealed per click on a fold's arrow. */
 const REVEAL_STEP = 20
 /** A fold row is taller than a line; hiding fewer than this costs space. */
@@ -339,6 +342,8 @@ type DiffViewContextValue = {
   indentUnit: string
   /** The width class for a line number column. */
   digitsWidth: string
+  /** What each side's first line is numbered. */
+  startLine: Record<Side, number>
   startEdit: (change: Change) => void
   setDraft: (draft: string) => void
   saveEdit: () => void
@@ -418,6 +423,7 @@ function DiffView({
   defaultIgnoreWhitespace = false,
   onIgnoreWhitespaceChange,
   context = 3,
+  startLine = START_LINE,
   changeActions,
   changeAnnotation,
   onNewTextChange,
@@ -448,6 +454,11 @@ function DiffView({
     onIgnoreWhitespaceChange?: (value: boolean) => void
     /** Unchanged lines kept around each change. */
     context?: number
+    /**
+     * What each side's first line is numbered, when the texts are part of a
+     * file, such as one hunk of a patch. Line 1 when omitted.
+     */
+    startLine?: Record<Side, number>
     /**
      * Rendered above each change, for accept and reject. `controls.edit` opens
      * the change in the editor.
@@ -586,7 +597,10 @@ function DiffView({
   )
   const indentUnit = React.useMemo(() => indentUnitOf(diff.new), [diff])
   // Two digits at least: the quick actions sit over the numbers and need it.
-  const digits = Math.min(7, Math.max(2, String(Math.max(diff.old.length, diff.new.length)).length))
+  const digits = Math.min(
+    7,
+    Math.max(2, String(Math.max(diff.old.length + startLine.old, diff.new.length + startLine.new) - 1).length),
+  )
   const digitsWidth = DIGITS_WIDTH[digits]
 
   const scrollTo = React.useCallback((selector: string) => {
@@ -657,6 +671,7 @@ function DiffView({
     draftTokens,
     indentUnit,
     digitsWidth,
+    startLine,
     oldPath,
     path,
     changeActions,
@@ -1149,7 +1164,9 @@ function Gutter({
   actions?: number
   className?: string
 }) {
-  const { diff, digitsWidth } = useDiffViewContext()
+  const { diff, digitsWidth, startLine } = useDiffViewContext()
+  // Two numbers are the old line's and the new one's; one is `side`'s.
+  const sides: Side[] = numbers.length === 2 ? ['old', 'new'] : [side]
   const meta = index === undefined ? undefined : side === 'old' ? diff.oldMeta[index] : diff.newMeta[index]
   const move = meta?.move === undefined ? undefined : diff.moves[meta.move]
   const firstOfMove = move && index === (side === 'old' ? move.oldStart : move.newStart)
@@ -1168,7 +1185,7 @@ function Gutter({
       {actions !== undefined && <QuickActions change={actions} tone={tone} />}
       {numbers.map((number, k) => (
         <span key={k} className={cn('text-right opacity-70', digitsWidth)}>
-          {number === undefined ? '' : number + 1}
+          {number === undefined ? '' : number + startLine[sides[k]]}
         </span>
       ))}
       <span className="flex w-3 justify-center">
