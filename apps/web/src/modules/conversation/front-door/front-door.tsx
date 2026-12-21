@@ -1,6 +1,6 @@
 import { useNavigate } from "@tanstack/react-router"
 import type { ModelChoice } from "@workbench/host-api"
-import { ArrowUpIcon, GitBranchIcon } from "lucide-react"
+import { ArrowUpIcon } from "lucide-react"
 import {
   useEffect,
   useLayoutEffect,
@@ -29,6 +29,7 @@ import { useDrafts } from "../composer/use-drafts"
 import { ModelControls } from "../model-controls"
 import { ProjectMenu } from "./project-menu"
 import { recentProjects } from "./recent"
+import { TreePicker, type TreeMode } from "./tree-picker"
 
 /**
  * The New Session front door (Option C): a Composer with where it runs in a
@@ -59,7 +60,14 @@ export function FrontDoor({
   const [chosenModel, setChosenModel] = useState<ModelChoice | null>(null)
   const { model, runsOn } = useFrontDoorModel(chosenModel)
 
-  const branch = useProjectBranch(project)
+  const { current: currentBranch, branches } = useProjectBranches(project)
+  const [treeMode, setTreeMode] = useState<TreeMode>("worktree")
+  const [chosenBranch, setChosenBranch] = useState<string | null>(null)
+  useEffect(() => {
+    setTreeMode("worktree")
+    setChosenBranch(null)
+  }, [project])
+  const selectedBranch = chosenBranch ?? currentBranch
   const field = useRef<HTMLTextAreaElement>(null)
   const [text, setText] = useState("")
   const [caret, setCaret] = useState(0)
@@ -96,7 +104,22 @@ export function FrontDoor({
     setBusy(true)
     setError(undefined)
     try {
-      const id = await host.open(project, model ?? undefined, {
+      let target = project
+      if (selectedBranch && treeMode === "worktree") {
+        const created = await host.createWorktree(
+          project,
+          undefined,
+          selectedBranch
+        )
+        target = created.path
+      } else if (
+        selectedBranch &&
+        treeMode === "here" &&
+        selectedBranch !== currentBranch
+      ) {
+        await host.checkoutBranch(project, selectedBranch)
+      }
+      const id = await host.open(target, model ?? undefined, {
         text: text.trim(),
         attachments: drafts.drafts.length ? drafts.drafts.map(sent) : undefined,
       })
@@ -207,12 +230,22 @@ export function FrontDoor({
               }}
               openBrowseSignal={browseSignal}
             />
-            {branch && <BranchChip branch={branch} />}
+            {selectedBranch && (
+              <TreePicker
+                branch={selectedBranch}
+                branches={branches}
+                mode={treeMode}
+                disabled={busy}
+                onModeChange={setTreeMode}
+                onBranchChange={setChosenBranch}
+              />
+            )}
             <span className="flex-1" />
             <ModelControls
               current={model}
               choose={setChosenModel}
               failed={setError}
+              compact
             />
           </div>
           <FrontDoorNotice
@@ -246,19 +279,6 @@ function DraftChips({ drafts }: { drafts: ReturnType<typeof useDrafts> }) {
         />
       ))}
     </InputGroupAddon>
-  )
-}
-
-function BranchChip({ branch }: { branch: string }) {
-  return (
-    <span
-      data-project-branch={branch}
-      title="The branch it starts on"
-      className="inline-flex h-8 max-w-full items-center gap-1 px-2 font-mono text-code text-muted-foreground"
-    >
-      <GitBranchIcon aria-hidden className="size-4 shrink-0" />
-      <span className="truncate">{branch}</span>
-    </span>
   )
 }
 
@@ -340,22 +360,34 @@ function firstModel(
   }
 }
 
-function useProjectBranch(project: string | undefined) {
+function useProjectBranches(project: string | undefined) {
   const host = useHost()
-  const [branch, setBranch] = useState<string | null>(null)
+  const [state, setState] = useState<{
+    current: string | null
+    branches: string[]
+  }>({ current: null, branches: [] })
   useEffect(() => {
     if (!project) {
-      setBranch(null)
+      setState({ current: null, branches: [] })
       return
     }
     let active = true
-    host.projectBranch(project).then(
-      (name) => active && setBranch(name),
-      () => active && setBranch(null)
-    )
+    Promise.all([
+      host.projectBranch(project).catch(() => null),
+      host.listBranches(project).catch(() => ({ current: null, branches: [] })),
+    ]).then(([head, list]) => {
+      if (!active) return
+      const current = list.current ?? head
+      const branches = list.branches.length
+        ? list.branches
+        : current
+          ? [current]
+          : []
+      setState({ current, branches })
+    })
     return () => {
       active = false
     }
   }, [host, project])
-  return branch
+  return state
 }

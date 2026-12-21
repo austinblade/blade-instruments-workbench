@@ -3,11 +3,14 @@ import type { AddressInfo } from "node:net"
 
 import { createAccounts } from "@workbench/accounts"
 import type { AgentRuntime } from "@workbench/agent-runtime"
+import { createGitRepository } from "@workbench/git"
 import { createProcessRunner } from "@workbench/processes-node"
 import { hostFolders, projectFiles } from "@workbench/project-files"
 import { createSessions } from "@workbench/sessions"
+import { createSourceControl } from "@workbench/source-control"
 
 import { attachmentFiles } from "./attachment-files.ts"
+import { baseBranchesFile } from "./base-branches.ts"
 import { defaultModelFile } from "./default-model.ts"
 import { eventLogFiles } from "./event-logs.ts"
 import { hostApi } from "./host-api.ts"
@@ -76,12 +79,17 @@ export async function startHost(options: StartOptions): Promise<StartedHost> {
   const accounts = createAccounts({ providers: options.runtime })
   let stop = () => {}
   const runner = createProcessRunner()
+  const sourceControl = createSourceControl({
+    repository: createGitRepository(runner),
+    baseBranches: baseBranchesFile(options.stateDir),
+  })
   const endpoint = hostApi({
     sessions,
     accounts,
     projectFolder: projectFiles({ runner }),
     hostFolders: hostFolders({ home: options.home, runner }),
     skills,
+    sourceControl,
     epoch,
     resolveProject: projectResolver(options.home),
     stop: () => stop(),

@@ -8,6 +8,21 @@ export {
 } from "./attachments.ts"
 export { FolderSkill, Skill, SkillProblem, SkillSource } from "./skills.ts"
 export {
+  BaseBranch,
+  BaseBranchSource,
+  BranchList,
+  ChangedFile,
+  CommitOutcome,
+  FileDiff,
+  FileStatus,
+  FinishBlocker,
+  FinishReport,
+  FinishVerdict,
+  MergeOutcome,
+  RepoChanges,
+  WorktreeCreated,
+} from "./source-control.ts"
+export {
   ModelProvider,
   SignIn,
   SignInMethod,

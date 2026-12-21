@@ -14,6 +14,7 @@ import { recallSteps } from "./steps/recall"
 import { reworkSteps } from "./steps/rework"
 import { sessionSteps } from "./steps/sessions"
 import { skillSteps } from "./steps/skills"
+import { sourceControlSteps } from "./steps/source-control"
 import { steeringSteps } from "./steps/steering"
 import { toolCallSteps } from "./steps/tool-calls"
 import { transcriptSteps } from "./steps/transcript"
@@ -46,6 +47,7 @@ for (const path of features)
       reworkSteps,
       keyboardSearchSteps,
       canvasSteps,
+      sourceControlSteps,
     ])
   )
     any = true

@@ -16,10 +16,12 @@ export function ThinkingPicker({
   level,
   levels,
   choose,
+  compact = false,
 }: {
   level: ThinkingLevel
   levels: readonly ThinkingLevel[]
   choose: (level: ThinkingLevel) => void
+  compact?: boolean
 }) {
   return (
     <DropdownMenu>
@@ -30,10 +32,21 @@ export function ThinkingPicker({
           size="sm"
           data-thinking-picker={level}
           title={`Thinking: ${level}`}
+          className={
+            compact
+              ? "gap-1 px-2 text-xs font-normal text-muted-foreground hover:text-foreground"
+              : undefined
+          }
         >
-          <BrainIcon aria-hidden="true" className="text-graphite" />
+          <BrainIcon
+            aria-hidden="true"
+            className={compact ? "size-3 text-graphite" : "text-graphite"}
+          />
           {level}
-          <ChevronDownIcon aria-hidden="true" className="text-graphite" />
+          <ChevronDownIcon
+            aria-hidden="true"
+            className={compact ? "size-3 text-graphite" : "text-graphite"}
+          />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent data-thinking-menu>

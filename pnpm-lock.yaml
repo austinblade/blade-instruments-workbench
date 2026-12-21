@@ -75,6 +75,22 @@ importers:
         specifier: 2.3.0
         version: 2.3.0(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2)
 
+  adapters/git:
+    dependencies:
+      '@workbench/host-api':
+        specifier: workspace:*
+        version: link:../../packages/host-api
+      '@workbench/sandbox':
+        specifier: workspace:*
+        version: link:../../contexts/sandbox
+      '@workbench/source-control':
+        specifier: workspace:*
+        version: link:../../contexts/source-control
+    devDependencies:
+      '@types/node':
+        specifier: 24.19.5
+        version: 24.19.5
+
   adapters/pi:
     dependencies:
       '@earendil-works/pi-coding-agent':
@@ -147,6 +163,9 @@ importers:
       '@workbench/agent-runtime':
         specifier: workspace:*
         version: link:../../packages/agent-runtime
+      '@workbench/git':
+        specifier: workspace:*
+        version: link:../../adapters/git
       '@workbench/host-api':
         specifier: workspace:*
         version: link:../../packages/host-api
@@ -168,6 +187,9 @@ importers:
       '@workbench/sessions':
         specifier: workspace:*
         version: link:../../contexts/sessions
+      '@workbench/source-control':
+        specifier: workspace:*
+        version: link:../../contexts/source-control
       ws:
         specifier: 8.23.4
         version: 8.23.4
@@ -316,6 +338,12 @@ importers:
       '@workbench/agent-runtime':
         specifier: workspace:*
         version: link:../../packages/agent-runtime
+      '@workbench/host-api':
+        specifier: workspace:*
+        version: link:../../packages/host-api
+
+  contexts/source-control:
+    dependencies:
       '@workbench/host-api':
         specifier: workspace:*
         version: link:../../packages/host-api

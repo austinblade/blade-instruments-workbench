@@ -20,7 +20,8 @@ function git() {
 
 /**
  * Run git in `folder` as the Host starts every process, through the
- * Process Runner (adr/0008), with `home` as its HOME; throw if it fails.
+ * Process Runner (adr/0008), with `home` as its HOME; return stdout or throw
+ * if it fails.
  */
 export async function runGit(folder: string, args: string[], home: string) {
   const child = createProcessRunner().start({
@@ -29,8 +30,18 @@ export async function runGit(folder: string, args: string[], home: string) {
     command: git(),
     args,
     cwd: folder,
-    env: { PATH: process.env.PATH ?? "", HOME: home },
+    env: {
+      PATH: process.env.PATH ?? "",
+      HOME: home,
+      GIT_AUTHOR_NAME: "Test",
+      GIT_AUTHOR_EMAIL: "test@example.com",
+      GIT_COMMITTER_NAME: "Test",
+      GIT_COMMITTER_EMAIL: "test@example.com",
+    },
   })
+  const chunks: Uint8Array[] = []
+  child.onStdout((chunk) => chunks.push(chunk))
   const exit = await child.exited
   if (exit.code !== 0) throw new Error(`git ${args.join(" ")} failed`)
+  return Buffer.concat(chunks).toString("utf8")
 }

@@ -59,6 +59,7 @@ export function CanvasRegistryProvider({
     setRegistered((prev) => {
       const idx = prev.findIndex((v) => v.id === view.id)
       if (idx === -1) return [...prev, view]
+      if (prev[idx] === view) return prev
       const next = [...prev]
       next[idx] = view
       return next
@@ -97,15 +98,17 @@ export function useOptionalCanvasRegistry() {
  */
 export function useCanvasView(view: CanvasView | null) {
   const registry = useContext(CanvasRegistryContext)
+  const register = registry?.register
+  const unregister = registry?.unregister
   const id = view?.id
   useEffect(() => {
-    if (!registry || !view) return
-    registry.register(view)
-  }, [registry, view])
+    if (!register || !view) return
+    register(view)
+  }, [register, view])
   useEffect(() => {
-    if (!registry || !id) return
-    return () => registry.unregister(id)
-  }, [registry, id])
+    if (!unregister || !id) return
+    return () => unregister(id)
+  }, [unregister, id])
 }
 
 /** Control the right-side Canvas from inside the Workbench. */

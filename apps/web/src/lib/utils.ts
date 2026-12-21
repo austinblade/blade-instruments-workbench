@@ -4,7 +4,7 @@ import { clsx, type ClassValue } from 'clsx'
 import { extendTailwindMerge } from 'tailwind-merge'
 
 const twMerge = extendTailwindMerge({
-  extend: { classGroups: { 'font-size': [{ text: ['hero', 'hero-large', 'display', 'heading', 'subhead', 'body', 'small', 'note-title', 'prose', 'code', 'pixel-label', 'pixel-large'] }] } },
+  extend: { classGroups: { 'font-size': [{ text: ['hero', 'hero-large', 'display', 'heading', 'subhead', 'body', 'small', 'xs', 'note-title', 'prose', 'code', 'pixel-label', 'pixel-large'] }] } },
 })
 
 export function cn(...inputs: ClassValue[]) {

@@ -13,8 +13,10 @@ import {
   type ProjectFolder,
 } from "@workbench/projects"
 import type { Hold, Sessions } from "@workbench/sessions"
+import type { SourceControl } from "@workbench/source-control"
 
 import type { HostSkills } from "./skills.ts"
+import { runSourceControl } from "./source-control-api.ts"
 
 export type HostApiOptions = {
   sessions: Sessions
@@ -25,6 +27,8 @@ export type HostApiOptions = {
   hostFolders: HostFolders
   /** The Host's own Skills, in its skills folder. */
   skills: Pick<HostSkills, "folder" | "list" | "forProject">
+  /** Source control operations over a Project's git repository. */
+  sourceControl: SourceControl
   epoch: string
   /** A Project's folder as a Client named it, as an absolute path; or throw. */
   resolveProject(path: string): Promise<string>
@@ -146,7 +150,29 @@ const PROJECT_COMMANDS = new Set<Command["type"]>([
   "project_branch",
 ])
 
+const SOURCE_CONTROL_COMMANDS = new Set<Command["type"]>([
+  "read_changes",
+  "read_file_diff",
+  "stage_files",
+  "unstage_files",
+  "discard_files",
+  "commit_changes",
+  "create_worktree",
+  "read_base_branch",
+  "set_base_branch",
+  "read_finish_report",
+  "merge_worktree",
+  "list_branches",
+  "checkout_branch",
+])
+
 function run(command: Command, context: Context) {
+  if (SOURCE_CONTROL_COMMANDS.has(command.type))
+    return runSourceControl(
+      command,
+      context.sourceControl,
+      context.resolveProject
+    )
   if (PROJECT_COMMANDS.has(command.type)) return runProjects(command, context)
   if (command.type === "list_skills")
     return context.sessions.skills(command.sessionId).then((skills) => ({

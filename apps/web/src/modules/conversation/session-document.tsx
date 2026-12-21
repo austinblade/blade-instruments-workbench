@@ -1,4 +1,5 @@
-import { useConversation } from "@/modules/connection"
+import { useConversation, useSessions } from "@/modules/connection"
+import { useChangesView } from "@/modules/source-control"
 
 import { Composer } from "./composer/composer"
 import { QuestionCard } from "./question"
@@ -9,10 +10,16 @@ import { WaitingPrompts } from "./waiting-prompts"
 
 const NONE: never[] = []
 
+function useSessionProject(sessionId: string) {
+  return useSessions().find((s) => s.id === sessionId)?.project
+}
+
 /** A Session open as the Document: its Conversation, and the composer. */
 export function SessionDocument({ sessionId }: { sessionId: string }) {
   const conversation = useConversation(sessionId)
+  const project = useSessionProject(sessionId)
   const status = conversation?.status ?? "idle"
+  useChangesView(project, status)
   return (
     <section
       aria-label="Session"

@@ -22,6 +22,7 @@ import { archive, listed, runListing, unlisted } from "./fake-listing"
 import { FakeModels } from "./fake-models"
 import { runRework } from "./fake-rework"
 import { FakeSkills } from "./fake-skills"
+import { FakeSourceControl } from "./fake-source-control"
 
 /*
  * A Host for the `@web` Seam: it speaks the Host API, typed by host-api and
@@ -62,12 +63,9 @@ export class FakeHost implements HostEndpoint {
         .find((s) => text === `/${s.name}` || text.startsWith(`/${s.name} `))
         ?.name,
   })
-  /** Its Skills, and each Project's. */
   readonly skills = new FakeSkills()
-
-  /** Each Project's files, folders and git branches on this fake Host. */
   readonly folders = new FakeFolders(this.home)
-  /** Sessions opened via open_session with a first Prompt. */
+  readonly sourceControl = new FakeSourceControl(this.home)
   readonly openedWith: { project: string; text: string; sessionId: string }[] =
     []
 
@@ -296,22 +294,27 @@ export class FakeHost implements HostEndpoint {
         following.delete(command.sessionId)
         return {}
       default:
-        return (
-          this.folders.run(
-            command,
-            this.skills,
-            (id) => this.find(id).summary.project
-          ) ??
-          this.agent.run(command) ??
-          runRework(command, {
-            ...this.listing,
-            log: (id) => this.find(id).log,
-            openFork: (p, from) => this.openSession(p, undefined, from),
-          }) ??
-          runListing(command, this.listing) ??
-          this.runQuestions(command, send)
-        )
+        return this.runDelegated(command, send)
     }
+  }
+
+  private runDelegated(command: Command, send: (m: HostMessage) => void) {
+    return (
+      this.sourceControl.run(command) ??
+      this.folders.run(
+        command,
+        this.skills,
+        (id) => this.find(id).summary.project
+      ) ??
+      this.agent.run(command) ??
+      runRework(command, {
+        ...this.listing,
+        log: (id) => this.find(id).log,
+        openFork: (p, from) => this.openSession(p, undefined, from),
+      }) ??
+      runListing(command, this.listing) ??
+      this.runQuestions(command, send)
+    )
   }
 
   /** The FakeHost, as its listing commands reach it (fake-listing.ts). */
@@ -328,24 +331,22 @@ export class FakeHost implements HostEndpoint {
   }
 
   private runQuestions(command: Command, send: (m: HostMessage) => void) {
-    switch (command.type) {
-      case "answer_question":
-      case "dismiss_question":
-        this.answerOnly(command.sessionId, command.questionId)
-        this.answer(
-          command.sessionId,
-          "answer" in command ? command.answer : undefined
-        )
-        return {}
-      default:
-        return this.accounts.run(command, send)
+    if (
+      command.type === "answer_question" ||
+      command.type === "dismiss_question"
+    ) {
+      this.answerOnly(command.sessionId, command.questionId)
+      this.answer(
+        command.sessionId,
+        "answer" in command ? command.answer : undefined
+      )
+      return {}
     }
+    return this.accounts.run(command, send)
   }
 
-  /** Refuse an answer to any Question but the one waiting. */
   private answerOnly(sessionId: string, questionId: string) {
-    const question = this.find(sessionId).conversation.question
-    if (question?.id !== questionId)
+    if (this.find(sessionId).conversation.question?.id !== questionId)
       throw new Error("That Question was already answered.")
   }
 
@@ -386,12 +387,10 @@ export class FakeHost implements HostEndpoint {
     for (const send of this.sends)
       send({ type: "providers", providers: this.accounts.list })
   }
-
   private broadcast() {
     for (const send of this.sends)
       send({ type: "sessions", sessions: this.list() })
   }
-
   private find(sessionId: string) {
     const kept = this.sessions.get(sessionId)
     if (!kept) throw new Error(`There is no Session ${sessionId} on this Host`)

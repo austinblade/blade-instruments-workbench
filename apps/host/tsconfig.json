@@ -13,8 +13,10 @@
     { "path": "../../contexts/sessions" },
     { "path": "../../contexts/accounts" },
     { "path": "../../contexts/projects" },
+    { "path": "../../contexts/source-control" },
     { "path": "../../adapters/pi" },
     { "path": "../../adapters/processes-node" },
-    { "path": "../../adapters/project-files" }
+    { "path": "../../adapters/project-files" },
+    { "path": "../../adapters/git" }
   ]
 }

@@ -15,6 +15,7 @@
   "dependencies": {
     "@workbench/accounts": "workspace:*",
     "@workbench/agent-runtime": "workspace:*",
+    "@workbench/git": "workspace:*",
     "@workbench/host-api": "workspace:*",
     "@workbench/local-host": "workspace:*",
     "@workbench/pi": "workspace:*",
@@ -22,6 +23,7 @@
     "@workbench/project-files": "workspace:*",
     "@workbench/projects": "workspace:*",
     "@workbench/sessions": "workspace:*",
+    "@workbench/source-control": "workspace:*",
     "ws": "8.23.4"
   }
 }

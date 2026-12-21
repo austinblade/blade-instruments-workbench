@@ -113,12 +113,12 @@ export function ProjectMenu({
         data-project-chip
         onClick={toggle}
         className={cn(
-          "max-w-full gap-1 px-2 font-normal",
-          open && "border border-rule bg-paper-well",
+          "max-w-full gap-1 px-2 text-xs font-normal text-muted-foreground hover:text-foreground",
+          open && "border border-rule bg-paper-well text-foreground",
           !project && "border border-dashed border-rule text-muted-foreground"
         )}
       >
-        <FolderIcon aria-hidden className="size-4 shrink-0" />
+        <FolderIcon aria-hidden className="size-3 shrink-0" />
         <span className="truncate">
           {project ? projectName(project) : "Choose a Project"}
         </span>

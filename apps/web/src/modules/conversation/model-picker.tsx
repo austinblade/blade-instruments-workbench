@@ -36,6 +36,7 @@ type Props = {
   /** Whether `current` is the Default Model already. */
   isDefault: boolean
   saveDefault: () => Promise<void>
+  compact?: boolean
 }
 
 /** A provider's mark: the first letter of its name, in a box. */
@@ -105,6 +106,16 @@ function retypeIntoFilter(event: KeyboardEvent<HTMLElement>) {
   filter.focus()
 }
 
+const COMPACT_TRIGGER =
+  "gap-1 px-2 text-xs font-normal text-muted-foreground hover:text-foreground"
+
+function triggerProps(compact: boolean) {
+  return {
+    button: compact ? COMPACT_TRIGGER : undefined,
+    chevron: compact ? "size-3 text-graphite" : "text-graphite",
+  }
+}
+
 /**
  * The model picker on the Composer: providers first, each opening onto its
  * Models, or the Models at once with only one provider; a search across
@@ -118,6 +129,7 @@ export function ModelPicker({
   choose,
   isDefault,
   saveDefault,
+  compact = false,
 }: Props) {
   const [query, setQuery] = useState("")
   const [showOlder, setShowOlder] = useState(false)
@@ -248,12 +260,16 @@ export function ModelPicker({
           size="sm"
           data-model-picker={currentKey ?? ""}
           title={current ? `Model: ${currentKey}` : "Choose a model"}
+          className={triggerProps(compact).button}
         >
           {current && <Mark name={providerName(current.providerId)} />}
           <span className="max-w-40 truncate">
             {current?.modelId ?? "Choose a model"}
           </span>
-          <ChevronDownIcon aria-hidden="true" className="text-graphite" />
+          <ChevronDownIcon
+            aria-hidden="true"
+            className={triggerProps(compact).chevron}
+          />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent

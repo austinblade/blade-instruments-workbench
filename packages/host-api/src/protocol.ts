@@ -6,6 +6,10 @@ import { Conversation, Status } from "./conversation-items.ts"
 import { LoggedEvent, Position, SessionId, Waiting } from "./events.ts"
 import { Model, ModelChoice } from "./models.ts"
 import { FolderSkill, Skill } from "./skills.ts"
+import {
+  SourceControlCommands,
+  SourceControlResults,
+} from "./source-control.ts"
 
 /*
  * What a Client and a Host say to each other over one connection
@@ -244,6 +248,7 @@ export const Command = z.discriminatedUnion("type", [
     type: z.literal("export_session"),
     sessionId: SessionId,
   }),
+  ...SourceControlCommands,
 ])
 export type Command = z.infer<typeof Command>
 export type CommandType = Command["type"]
@@ -297,6 +302,7 @@ export const Results = {
   fork_session: z.object({ sessionId: SessionId }),
   clone_session: z.object({ sessionId: SessionId }),
   export_session: z.object({ filename: z.string(), html: z.string() }),
+  ...SourceControlResults,
 } satisfies Record<CommandType, z.ZodType>
 export type ResultOf<T extends CommandType> = z.infer<(typeof Results)[T]>
 

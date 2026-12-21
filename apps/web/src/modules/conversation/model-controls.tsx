@@ -20,11 +20,13 @@ export function ModelControls({
   current,
   choose,
   failed,
+  compact = false,
 }: {
   sessionId?: string
   current: ModelChoice | null
   choose?: (choice: ModelChoice) => void
   failed: (message: string) => void
+  compact?: boolean
 }) {
   const host = useHost()
   const providers = useProviders()
@@ -68,6 +70,7 @@ export function ModelControls({
         providerName={providerName}
         choose={chooseModel}
         isDefault={isDefault}
+        compact={compact}
         saveDefault={async () => {
           if (!current) return
           await host.saveDefaultModel(current)
@@ -78,6 +81,7 @@ export function ModelControls({
         <ThinkingPicker
           level={current.thinking}
           levels={model?.thinking ?? [current.thinking]}
+          compact={compact}
           choose={(thinking) => runOn({ ...current, thinking })}
         />
       )}

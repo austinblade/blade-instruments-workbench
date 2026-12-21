@@ -16,6 +16,7 @@ import { questionSteps } from "./steps/questions.ts"
 import { reworkSteps } from "./steps/rework.ts"
 import { sessionSteps } from "./steps/sessions.ts"
 import { skillSteps } from "./steps/skills.ts"
+import { sourceControlSteps } from "./steps/source-control.ts"
 import { steeringSteps } from "./steps/steering.ts"
 import { toolCallSteps } from "./steps/tool-calls.ts"
 import { transcriptSteps } from "./steps/transcript.ts"
@@ -47,6 +48,7 @@ for (const path of features)
       skillSteps,
       frontDoorSteps,
       reworkSteps,
+      sourceControlSteps,
     ])
   )
     any = true
