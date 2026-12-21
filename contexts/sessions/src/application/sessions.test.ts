@@ -55,9 +55,9 @@ test("a removed steer is taken back, and the rest are sent again in order", asyn
   await sessions.prompt(id, "Add a --json flag")
   for (const text of ["First", "Second", "Third"])
     await sessions.prompt(id, text)
-  const attachment = sessions.attach(id, undefined, () => {})
-  if (attachment.catchUp.kind !== "fresh") throw new Error("expected fresh")
-  const second = attachment.catchUp.conversation.waiting[1]!
+  const hold = sessions.attach(id, undefined, () => {})
+  if (hold.catchUp.kind !== "fresh") throw new Error("expected fresh")
+  const second = hold.catchUp.conversation.waiting[1]!
   await sessions.removePrompt(id, second.id)
   agents.letReply()
   await expect.poll(() => sessions.list()[0]?.status).toBe("idle")
@@ -79,10 +79,10 @@ test("a follower hears every Event after its catch-up, and none after it detache
   agents.willReply(["Done."], { pause: "before" })
   const { id } = await sessions.open("/home/person/dev/tally")
   const heard: LoggedEvent[] = []
-  const attachment = sessions.attach(id, undefined, (e) => heard.push(e))
+  const hold = sessions.attach(id, undefined, (e) => heard.push(e))
   await sessions.prompt(id, "Add a --json flag")
   expect(heard.map((e) => e.event.type)).toEqual(["prompted", "run_started"])
-  attachment.detach()
+  hold.detach()
   agents.letReply()
   await expect.poll(() => sessions.list()[0]?.status).toBe("idle")
   expect(heard).toHaveLength(2)
@@ -114,8 +114,8 @@ test("a Default Model nobody offers any more opens on the Agent Runtime's own", 
     },
   })
   const { id } = await sessions.open("/home/person/dev/tally")
-  const attachment = sessions.attach(id, undefined, () => {})
-  expect(attachment.catchUp).toMatchObject({
+  const hold = sessions.attach(id, undefined, () => {})
+  expect(hold.catchUp).toMatchObject({
     conversation: { model: { providerId: "openai", thinking: "medium" } },
   })
 })

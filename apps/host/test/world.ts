@@ -7,7 +7,7 @@ import type { LoggedEvent, Position } from "@workbench/host-api"
 import {
   HostClient,
   webSocketTransport,
-  type Attachment,
+  type Hold,
 } from "@workbench/host-client"
 
 import { startHost, type StartedHost } from "../src/start.ts"
@@ -34,9 +34,7 @@ export class World {
    * The Client a Scenario names, "the Client": what it follows, the Events
    * it has taken in since `seen`, the Position it reattached from.
    */
-  client:
-    | { attachment: Attachment; heard: LoggedEvent[]; seen?: Position }
-    | undefined
+  client: { hold: Hold; heard: LoggedEvent[]; seen?: Position } | undefined
   /** The Session's Event Log just before I signed in. */
   logBeforeSignIn: LoggedEvent[] | undefined
   /** Another Session a Scenario names: "the other open Session". */

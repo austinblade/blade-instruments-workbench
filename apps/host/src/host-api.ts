@@ -5,7 +5,7 @@ import {
   type HostMessage,
 } from "@workbench/host-api"
 import type { Accounts } from "@workbench/accounts"
-import type { Attachment, Sessions } from "@workbench/sessions"
+import type { Hold, Sessions } from "@workbench/sessions"
 
 export type HostApiOptions = {
   sessions: Sessions
@@ -28,7 +28,7 @@ type Send = (message: HostMessage) => void
 export function hostApi(options: HostApiOptions): HostEndpoint {
   return {
     connect(send) {
-      const attached = new Map<string, Attachment>()
+      const attached = new Map<string, Hold>()
       const signingIn = new Set<string>()
       let open = true
       const sendOpen: Send = (message) => open && send(message)
@@ -77,7 +77,7 @@ export function hostApi(options: HostApiOptions): HostEndpoint {
               // It had ended.
             }
           }
-          for (const attachment of attached.values()) attachment.detach()
+          for (const hold of attached.values()) hold.detach()
           attached.clear()
         },
       }
@@ -87,7 +87,7 @@ export function hostApi(options: HostApiOptions): HostEndpoint {
 
 type Context = HostApiOptions & {
   send: Send
-  attached: Map<string, Attachment>
+  attached: Map<string, Hold>
   /** The Sign-ins this connection started, by id. */
   signingIn: Set<string>
 }
@@ -221,11 +221,11 @@ async function runSessions(command: Command, context: Context) {
     case "attach": {
       const { sessionId, from } = command
       attached.get(sessionId)?.detach()
-      const attachment = sessions.attach(sessionId, from, (event) =>
+      const hold = sessions.attach(sessionId, from, (event) =>
         send({ type: "event", event })
       )
-      attached.set(sessionId, attachment)
-      return attachment.catchUp
+      attached.set(sessionId, hold)
+      return hold.catchUp
     }
     case "detach":
       attached.get(command.sessionId)?.detach()

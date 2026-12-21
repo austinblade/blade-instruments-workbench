@@ -5,7 +5,7 @@ import type {
   SessionSummary,
   SignIn,
 } from "@workbench/host-api"
-import type { Attachment, HostClient, LinkStatus } from "@workbench/host-client"
+import type { Hold, HostClient, LinkStatus } from "@workbench/host-client"
 import {
   createContext,
   useContext,
@@ -114,18 +114,18 @@ export function useSignIn(signInId: string | undefined): SignIn | undefined {
  */
 export function useConversation(sessionId: string): Conversation | undefined {
   const client = useHost()
-  const [attachment, setAttachment] = useState<Attachment>()
+  const [hold, setHold] = useState<Hold>()
   const [, redraw] = useState(0)
   useEffect(() => {
     let live = true
-    let held: Attachment | undefined
+    let held: Hold | undefined
     let unsubscribe = () => {}
     client.attach(sessionId).then(
       (attached) => {
         held = attached
         if (!live) return void attached.detach().catch(() => {})
         unsubscribe = attached.subscribe(() => redraw((n) => n + 1))
-        setAttachment(attached)
+        setHold(attached)
       },
       () => {}
     )
@@ -133,10 +133,8 @@ export function useConversation(sessionId: string): Conversation | undefined {
       live = false
       unsubscribe()
       held?.detach().catch(() => {})
-      setAttachment(undefined)
+      setHold(undefined)
     }
   }, [client, sessionId])
-  return attachment?.sessionId === sessionId
-    ? attachment.conversation
-    : undefined
+  return hold?.sessionId === sessionId ? hold.conversation : undefined
 }

@@ -40,7 +40,7 @@ export type SessionsOptions = {
 /** A Client following a Session: it hears each Event as it is recorded. */
 export type Follower = (event: LoggedEvent) => void
 
-export type Attachment = {
+export type Hold = {
   catchUp: CatchUp
   /** Stop following. The Session keeps running. */
   detach(): void
@@ -341,11 +341,7 @@ export function createSessions({
     },
 
     /** Follow a Session from `from`, catching up on what was missed. */
-    attach(
-      id: string,
-      from: Position | undefined,
-      follow: Follower
-    ): Attachment {
+    attach(id: string, from: Position | undefined, follow: Follower): Hold {
       const session = find(id)
       const following = followers.get(id)!
       // Caught up and following in one step, so no Event falls between.

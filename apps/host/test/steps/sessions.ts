@@ -42,9 +42,9 @@ export const sessionSteps: Steps = (step) => {
   step("a Client attached to it that has seen its Events so far", async () => {
     const w = world()
     const client = await w.connect()
-    const attachment = await client.attach(w.session())
-    w.client = { attachment, heard: [] }
-    attachment.onEvent((event) => w.client!.heard.push(event))
+    const hold = await client.attach(w.session())
+    w.client = { hold, heard: [] }
+    hold.onEvent((event) => w.client!.heard.push(event))
   })
 
   // ---- When ----------------------------------------------------------------
@@ -70,7 +70,7 @@ export const sessionSteps: Steps = (step) => {
   })
 
   step("the Client detaches", async () => {
-    await world().client!.attachment.detach()
+    await world().client!.hold.detach()
   })
 
   step(
@@ -87,8 +87,8 @@ export const sessionSteps: Steps = (step) => {
   step("the Client reattaches from the last Sequence it saw", async () => {
     const { client } = world()
     client!.heard.length = 0
-    client!.seen = client!.attachment.position
-    await client!.attachment.reattach()
+    client!.seen = client!.hold.position
+    await client!.hold.reattach()
   })
 
   // ---- Then ----------------------------------------------------------------
@@ -128,19 +128,19 @@ export const sessionSteps: Steps = (step) => {
 
   step("the Client receives only the Events it missed, in order", async () => {
     const w = world()
-    const { attachment, heard, seen } = w.client!
+    const { hold, heard, seen } = w.client!
     const log = await w.eventLog()
     const missed = log.filter((e) => e.sequence > (seen?.sequence ?? 0))
     expect(missed.length).toBeGreaterThan(0)
     // What crossed the wire, not only what the Client kept of it.
-    expect(attachment.lastCatchUp).toEqual({ kind: "replay", events: missed })
+    expect(hold.lastCatchUp).toEqual({ kind: "replay", events: missed })
     expect(heard).toEqual(missed)
   })
 
   step(
     "the Client's conversation ends with the reply {string}",
     (reply: string) => {
-      const items = world().client!.attachment.conversation.items
+      const items = world().client!.hold.conversation.items
       expect(items.at(-1)).toMatchObject({ kind: "message", text: reply })
     }
   )

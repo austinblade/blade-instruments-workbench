@@ -13,7 +13,7 @@ import {
   type SignInUsing,
 } from "@workbench/host-api"
 
-import { Attachment } from "./attachment.ts"
+import { Hold } from "./hold.ts"
 import type { Link, Transport } from "./transport.ts"
 
 /** Whether the Client can reach its Host right now. */
@@ -53,8 +53,8 @@ export class HostClient {
   private markReady!: () => void
   private nextId = 0
   private readonly pending = new Map<number, Pending>()
-  /** Every Attachment following each Session; the Host sees one follow. */
-  private readonly attached = new Map<string, Set<Attachment>>()
+  /** Every Hold following each Session; the Host sees one follow. */
+  private readonly attached = new Map<string, Set<Hold>>()
   private readonly listeners = new Set<Listener>()
   private readonly transport: Transport
   private readonly retry: number[]
@@ -232,9 +232,9 @@ export class HostClient {
 
   /** Follow a Session: it catches up, then stays up to date. */
   async attach(sessionId: string) {
-    const attachment = new Attachment(sessionId, this)
-    await attachment.reattach()
-    return attachment
+    const hold = new Hold(sessionId, this)
+    await hold.reattach()
+    return hold
   }
 
   /**
@@ -247,7 +247,7 @@ export class HostClient {
       await Promise.allSettled(
         [...this.attached.values()]
           .flatMap((set) => [...set])
-          .map((attachment) => attachment.detach())
+          .map((hold) => hold.detach())
       )
     this.status = "closed"
     this.link?.close()
@@ -256,23 +256,23 @@ export class HostClient {
     this.notify()
   }
 
-  // ---- For Attachments ----------------------------------------------------
+  // ---- For Holds ----------------------------------------------------
 
   /** @internal */
-  follow(attachment: Attachment) {
-    const following = this.attached.get(attachment.sessionId) ?? new Set()
-    this.attached.set(attachment.sessionId, following.add(attachment))
+  follow(hold: Hold) {
+    const following = this.attached.get(hold.sessionId) ?? new Set()
+    this.attached.set(hold.sessionId, following.add(hold))
   }
 
   /**
-   * @internal Whether `attachment` was the last to follow its Session, so
+   * @internal Whether `hold` was the last to follow its Session, so
    * the Host should hear it is no longer followed.
    */
-  unfollow(attachment: Attachment) {
-    const following = this.attached.get(attachment.sessionId)
-    if (!following?.delete(attachment)) return false
+  unfollow(hold: Hold) {
+    const following = this.attached.get(hold.sessionId)
+    if (!following?.delete(hold)) return false
     if (following.size > 0) return false
-    this.attached.delete(attachment.sessionId)
+    this.attached.delete(hold.sessionId)
     return true
   }
 
@@ -333,9 +333,8 @@ export class HostClient {
         this.keepSignIn(message.signIn)
         return this.notify()
       case "event":
-        for (const attachment of this.attached.get(message.event.sessionId) ??
-          [])
-          attachment.receive(message.event)
+        for (const hold of this.attached.get(message.event.sessionId) ?? [])
+          hold.receive(message.event)
         return
       case "reply":
         return this.settle(message.id, (p) => {
@@ -362,7 +361,7 @@ export class HostClient {
     // Everything followed before the link was lost catches up again. If the
     // link is lost meanwhile, the next hello tries again.
     for (const following of this.attached.values())
-      for (const attachment of following) attachment.reattach().catch(() => {})
+      for (const hold of following) hold.reattach().catch(() => {})
   }
 
   private keepSignIn(signIn: SignIn) {

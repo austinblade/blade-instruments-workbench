@@ -79,9 +79,9 @@ export const attentionSteps: Steps = (step) => {
   step("I answer that Session's Question", async () => {
     const w = world()
     const client = await w.client()
-    const attachment = await client.attach(w.sessionId!)
-    await poll(() => attachment.conversation.question).toBeDefined()
-    const { id } = attachment.conversation.question!
+    const hold = await client.attach(w.sessionId!)
+    await poll(() => hold.conversation.question).toBeDefined()
+    const { id } = hold.conversation.question!
     await client.answerQuestion(w.sessionId!, id, "Yes")
   })
 

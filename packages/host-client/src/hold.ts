@@ -10,7 +10,7 @@ import {
 
 type Listener = () => void
 
-/** What an Attachment needs of the Client it belongs to. */
+/** What a Hold needs of the Client it belongs to. */
 export type Attaching = {
   readonly status: string
   request(command: {
@@ -19,9 +19,9 @@ export type Attaching = {
     from?: Position
   }): Promise<CatchUp>
   request(command: { type: "detach"; sessionId: string }): Promise<object>
-  follow(attachment: Attachment): void
-  /** Whether it was the last Attachment following its Session. */
-  unfollow(attachment: Attachment): boolean
+  follow(hold: Hold): void
+  /** Whether it was the last Hold following its Session. */
+  unfollow(hold: Hold): boolean
 }
 
 /**
@@ -29,7 +29,7 @@ export type Attaching = {
  * last Event it saw. Detaching keeps both, so reattaching asks only for
  * what was missed since.
  */
-export class Attachment {
+export class Hold {
   conversation: Conversation = emptyConversation
   /** The last Event seen; undefined until the first catch-up. */
   position: Position | undefined
@@ -84,7 +84,7 @@ export class Attachment {
 
   /**
    * Stop following. The Session keeps running on the Host, and the Host
-   * keeps sending its Events while another Attachment follows it.
+   * keeps sending its Events while another Hold follows it.
    */
   async detach() {
     if (!this.following) return

@@ -78,9 +78,9 @@ test("a lost link reconnects, and the Session catches up by replay", async () =>
   const host = tinyHost()
   const transport = inMemoryTransport(host.endpoint)
   const client = new HostClient(transport, { retry: [5] })
-  const attachment = await client.attach("s1")
+  const hold = await client.attach("s1")
   host.add("one ")
-  await expect.poll(() => text(attachment)).toContain("one")
+  await expect.poll(() => text(hold)).toContain("one")
 
   transport.unreachable = true
   transport.drop()
@@ -88,8 +88,8 @@ test("a lost link reconnects, and the Session catches up by replay", async () =>
   host.add("two")
   transport.unreachable = false
 
-  await expect.poll(() => text(attachment)).toContain("one two")
-  expect(attachment.lastCatchUp?.kind).toBe("replay")
+  await expect.poll(() => text(hold)).toContain("one two")
+  expect(hold.lastCatchUp?.kind).toBe("replay")
   expect(client.status).toBe("open")
 })
 
@@ -97,29 +97,29 @@ test("a new Epoch means a fresh state, not a replay", async () => {
   const host = tinyHost()
   const transport = inMemoryTransport(host.endpoint)
   const client = new HostClient(transport, { retry: [5] })
-  const attachment = await client.attach("s1")
+  const hold = await client.attach("s1")
   host.epoch = "e2"
   transport.drop()
   await expect.poll(() => client.epoch).toBe("e2")
-  await expect.poll(() => attachment.position?.epoch).toBe("e2")
-  expect(attachment.lastCatchUp?.kind).toBe("fresh")
+  await expect.poll(() => hold.position?.epoch).toBe("e2")
+  expect(hold.lastCatchUp?.kind).toBe("fresh")
 })
 
 test("a detached Session reattaches from the last Sequence it saw", async () => {
   const host = tinyHost()
   const client = new HostClient(inMemoryTransport(host.endpoint))
-  const attachment = await client.attach("s1")
+  const hold = await client.attach("s1")
   host.add("one ")
-  await expect.poll(() => attachment.position?.sequence).toBe(1)
-  await attachment.detach()
+  await expect.poll(() => hold.position?.sequence).toBe(1)
+  await hold.detach()
   host.add("two")
-  await attachment.reattach()
+  await hold.reattach()
   expect(host.attaches.at(-1)).toEqual({
     type: "attach",
     sessionId: "s1",
     from: { epoch: "e1", sequence: 1 },
   })
-  expect(text(attachment)).toContain("one two")
+  expect(text(hold)).toContain("one two")
 })
 
 test("a Session two parts of a window follow stays followed until both let go", async () => {

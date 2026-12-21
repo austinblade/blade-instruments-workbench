@@ -3,7 +3,7 @@
 export { CannotResume, NotWaiting, UnknownSession } from "./errors.ts"
 export {
   createSessions,
-  type Attachment,
+  type Hold,
   type Follower,
   type Sessions,
   type SessionsOptions,

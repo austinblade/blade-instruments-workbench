@@ -23,8 +23,8 @@ async function using(tool: Tool) {
   w.project("~/dev/tally")
   const mine = await w.mine()
   w.sessionId = await mine.open(w.path("~/dev/tally"))
-  const attachment = await mine.attach(w.session())
-  w.client = { attachment, heard: [] }
+  const hold = await mine.attach(w.session())
+  w.client = { hold, heard: [] }
   w.runtime.willReply([tool, "Done."])
   await mine.prompt(w.session(), "Add a --json flag")
 }
@@ -46,7 +46,7 @@ async function running(command: string, ...printed: string[]) {
 
 /** The Tool Call on `target`, as my Client sees it now. */
 const seen = (target: string) =>
-  toolCall(world().client?.attachment.conversation.items, target)
+  toolCall(world().client?.hold.conversation.items, target)
 
 /** The Tool Call on `target`, as the Session's Event Log keeps it. */
 async function kept(target: string) {
@@ -142,7 +142,7 @@ export const toolCallSteps: Steps = (step) => {
     const w = world()
     w.runtime.print(line)
     await poll(() =>
-      w.client?.attachment.conversation.items.some(
+      w.client?.hold.conversation.items.some(
         (item) =>
           item.kind === "tool_call" && (item.output ?? "").endsWith(line)
       )
