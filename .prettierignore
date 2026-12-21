@@ -6,6 +6,9 @@ apps/web/src/routeTree.gen.ts
 # Blade Instruments UI's, installed by shadcn and never edited (adr/0007).
 apps/web/src/components/ui/
 apps/web/src/lib/utils.ts
+apps/web/src/lib/diff.ts
+apps/web/src/lib/highlight.ts
+apps/web/src/lib/syntax-theme.ts
 apps/web/src/styles/blade-instruments/
 apps/web/eslint.blade-instruments.js
 # Throwaway.

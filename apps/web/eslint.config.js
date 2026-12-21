@@ -19,6 +19,9 @@ export default defineConfig([
     files: [
       "src/components/ui/**",
       "src/lib/utils.ts",
+      "src/lib/diff.ts",
+      "src/lib/highlight.ts",
+      "src/lib/syntax-theme.ts",
       "eslint.blade-instruments.js",
     ],
     rules: {
