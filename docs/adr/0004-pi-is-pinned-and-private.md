@@ -23,9 +23,13 @@ workbench keeps the two apart.
   (`~/.agents/skills`, `~/.config/gcloud`). So the adapter passes
   `--no-skills`, and adds what it wants with `--skill` and `-e`.
   `--no-skills` stops pi offering what it finds, not looking: pi still
-  lists and reads `~/.agents/skills`. We accept those reads, because
-  they are read-only and pi uses nothing it finds there
-  (`spikes/pi-auth/FINDINGS.md`, 6.3).
+  lists `~/.agents/skills` (and each `.agents/skills` above the working
+  folder), stats each `SKILL.md` and reads any `.gitignore`, `.ignore` or
+  `.fdignore` there, then drops what it found. It never opens a
+  `SKILL.md` it wasn't passed. We accept those reads, because they are
+  read-only and pi uses nothing it finds there
+  (`spikes/pi-auth/FINDINGS.md`, 6.3, which says it reads a `SKILL.md`;
+  pi 1.8.0's `package-manager.js` and a traced child say it doesn't).
 - **One `pi --mode rpc` child per open Session.** pi is started from the
   package's `./rpc-entry` export, through the Process Runner (adr/0008),
   under the Host's Node, with an environment built from an allowlist.

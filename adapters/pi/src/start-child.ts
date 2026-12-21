@@ -1,4 +1,5 @@
 import { within } from "./child.ts"
+import type { RuntimeSkill } from "@workbench/agent-runtime"
 import type { ProcessRunner } from "@workbench/sandbox"
 
 import {
@@ -50,14 +51,23 @@ export type ChildListener = Pick<ConnectionOptions, "hear" | "accepted">
  * Start one `pi --mode rpc` child working in `directory`, through the
  * Process Runner (adr/0008), and wait for it to say its Session's id. With
  * `sessionId`, pi resumes that Session, or starts it under that id if it
- * never wrote it (adr/0010). `opening` holds it until it answers, so
- * closing the runtime meanwhile stops it too.
+ * never wrote it (adr/0010). Its Agent is offered `skills`, and no
+ * others. `opening` holds it until it answers, so closing the runtime
+ * meanwhile stops it too.
  */
 export async function startChild(
   options: ChildOptions,
   directory: string,
   listener: ChildListener,
-  { sessionId, opening }: { sessionId?: string; opening: Set<RpcConnection> }
+  {
+    sessionId,
+    skills,
+    opening,
+  }: {
+    sessionId?: string
+    skills: readonly RuntimeSkill[]
+    opening: Set<RpcConnection>
+  }
 ) {
   const paths = piPaths(options.stateDir)
   prepare(paths, options.localModel)
@@ -69,7 +79,8 @@ export async function startChild(
       options.entry ?? rpcEntry(),
       options.localModel,
       sessionId,
-      options.extensions
+      options.extensions,
+      skills
     ),
     cwd: directory,
     env: environment(options.environment ?? process.env, paths),

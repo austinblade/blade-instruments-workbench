@@ -10,6 +10,7 @@ export type {
   RuntimeModel,
   RuntimeModelProvider,
   RuntimeSession,
+  RuntimeSkill,
   SignInAttempt,
   SignInMethod,
   SignInRequest,
@@ -17,6 +18,8 @@ export type {
   ThinkingLevel,
   Unsubscribe,
 } from "./port.ts"
+/** The Skill a Prompt's text names, if any (port.ts, `prompt`). */
+export { skillNamed } from "./skills.ts"
 
 /** The Thinking Level a Model runs at when asked for one (host-api). */
 export { clampThinking } from "@workbench/host-api"

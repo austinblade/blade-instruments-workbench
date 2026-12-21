@@ -43,9 +43,12 @@ export class Translation {
   private readonly tools = new Map<string, { name: string; args: unknown }>()
   /**
    * Steers sent that pi hasn't read yet, oldest first: the text a person
-   * wrote, and the message pi was sent, with any text files in it.
+   * wrote, and whether a message pi gives back is the one it was sent.
    */
-  private readonly steers: { text: string; sent: string }[] = []
+  private readonly steers: {
+    text: string
+    is: (message: string) => boolean
+  }[] = []
 
   /**
    * What each Message id starts with: the Session's id and this child's,
@@ -68,10 +71,13 @@ export class Translation {
 
   /**
    * A steer was sent as `sent`: pi reads it as a user message at its next
-   * turn. `text` is what the person wrote.
+   * turn. `text` is what the person wrote. pi gives the message back as
+   * `sent`, or as `sent` says it does (prompt-message.ts, `echoes`).
    */
-  steering(text: string, sent = text) {
-    this.steers.push({ text, sent })
+  steering(text: string, sent: string | ((message: string) => boolean) = text) {
+    const is =
+      typeof sent === "string" ? (message: string) => message === sent : sent
+    this.steers.push({ text, is })
   }
 
   /**
@@ -80,7 +86,7 @@ export class Translation {
    */
   tookBack(sent: readonly string[]) {
     return sent.map((message) => {
-      const at = this.steers.findIndex((steer) => steer.sent === message)
+      const at = this.steers.findIndex((steer) => steer.is(message))
       return at === -1 ? message : this.steers.splice(at, 1)[0]!.text
     })
   }
@@ -176,7 +182,7 @@ export class Translation {
       typeof message.content === "string"
         ? message.content
         : (textOf({ content: message.content }) ?? "")
-    if (this.steers[0]?.sent !== text) return []
+    if (!this.steers[0]?.is(text)) return []
     const steer = this.steers.shift()!
     return [{ type: "steered", text: steer.text }]
   }

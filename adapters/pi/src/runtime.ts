@@ -5,6 +5,7 @@ import type {
   ModelChoice,
   PromptAttachment,
   RuntimeSession,
+  RuntimeSkill,
   SignInRequest,
   SignInStep,
   Unsubscribe,
@@ -14,8 +15,8 @@ import type { ProcessExit } from "@workbench/sandbox"
 import { REFRESH_COMMAND, REFRESHED_ENTRY } from "./model-refresh.ts"
 import { requestRefresh } from "./refresh.ts"
 import type { PiRecord, RpcConnection } from "./rpc.ts"
-import { runOn, runsOn, usageOf } from "./session-model.ts"
-import { piPrompt } from "./prompt-message.ts"
+import { providersOf, runOn, runsOn, usageOf } from "./session-model.ts"
+import { echoes, piPrompt } from "./prompt-message.ts"
 import { startChild, type ChildOptions } from "./start-child.ts"
 import { Dialogs } from "./questions.ts"
 import { removeSessionFiles } from "./session-files.ts"
@@ -38,8 +39,12 @@ export type PiRuntimeOptions = ChildOptions & {
   accounts: PiAccounts
 }
 
+type Skills = readonly RuntimeSkill[]
+
 type Kept = RuntimeSession & {
   connection: RpcConnection
+  /** The Skills its Agent is offered: pi's child has each by `--skill`. */
+  skills: Skills
   translation: Translation
   dialogs: Dialogs
   listeners: Set<(event: AgentEvent) => void>
@@ -66,11 +71,16 @@ export class PiRuntime implements AgentRuntime {
     this.log = options.log ?? (() => {})
   }
 
-  open(directory: string, model?: ModelChoice) {
-    return this.start(directory, model)
+  open(directory: string, model?: ModelChoice, skills: Skills = []) {
+    return this.start(directory, model, { skills })
   }
 
-  async resume(sessionId: string, directory: string, model?: ModelChoice) {
+  async resume(
+    sessionId: string,
+    directory: string,
+    model?: ModelChoice,
+    skills: Skills = []
+  ) {
     const open = this.sessions.get(sessionId)
     if (open && !open.ended)
       return {
@@ -78,14 +88,14 @@ export class PiRuntime implements AgentRuntime {
         directory: open.directory,
         model: await runsOn(open.connection),
       }
-    return this.start(directory, model, sessionId)
+    return this.start(directory, model, { sessionId, skills })
   }
 
   /** A pi child for a Session: a new one, or `sessionId` resumed. */
   private async start(
     directory: string,
-    model?: ModelChoice,
-    sessionId?: string
+    model: ModelChoice | undefined,
+    { sessionId, skills }: { sessionId?: string; skills: Skills }
   ) {
     if (this.closed) throw new Error("The Agent Runtime is closed")
     const revision = this.modelRevision
@@ -104,7 +114,7 @@ export class PiRuntime implements AgentRuntime {
             this.emit(kept, kept.translation.started())
         },
       },
-      { sessionId, opening: this.opening }
+      { sessionId, skills, opening: this.opening }
     )
     if (this.closed) {
       await connection.stop(1_000)
@@ -114,6 +124,7 @@ export class PiRuntime implements AgentRuntime {
       id,
       directory,
       connection,
+      skills,
       translation: new Translation(id, this.log),
       dialogs: new Dialogs(),
       listeners: this.sessions.get(id)?.listeners ?? new Set(),
@@ -150,10 +161,10 @@ export class PiRuntime implements AgentRuntime {
     if (text.split(" ", 1)[0] === `/${REFRESH_COMMAND}`)
       throw new Error("That command is reserved by the Agent Runtime")
     const session = this.live(sessionId)
-    const sent = piPrompt(text, attachments)
+    const sent = piPrompt(text, attachments, session.skills)
     // A prompt in preflight may be about to start even before run_started.
     const steer = session.translation.working || session.prompting > 0
-    if (steer) session.translation.steering(text, sent.message)
+    if (steer) session.translation.steering(text, echoes(sent.message))
     session.prompting++
     try {
       if (session.refreshing)
@@ -251,14 +262,8 @@ export class PiRuntime implements AgentRuntime {
   }
 
   /** The live child's model snapshot, for composition to supply via usableBy. */
-  async availableProviders(sessionId: string): Promise<string[]> {
-    const session = this.live(sessionId)
-    const response = await session.connection.send({
-      type: "get_available_models",
-    })
-    if (response.command !== "get_available_models")
-      throw new Error("pi answered oddly")
-    return [...new Set(response.data.models.map((model) => model.provider))]
+  availableProviders(sessionId: string): Promise<string[]> {
+    return providersOf(this.live(sessionId).connection)
   }
 
   /** Call after a Credential changes. Busy children refresh when their Run settles. */

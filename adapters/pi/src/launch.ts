@@ -3,6 +3,8 @@ import { homedir } from "node:os"
 import { isAbsolute, join, relative, resolve, sep } from "node:path"
 import { fileURLToPath } from "node:url"
 
+import type { RuntimeSkill } from "@workbench/agent-runtime"
+
 /*
  * How a pi child starts (adr/0004): the pinned package's `./rpc-entry`,
  * under the Host's own Node, with a private agent dir in the State Dir, an
@@ -33,7 +35,8 @@ export const PASSED_ENV = [
 
 /**
  * pi's flags. Its discovery is off (skills, extensions, prompt templates,
- * themes, MCP, a Project's own .pi/), and so is its startup network.
+ * themes, MCP, a Project's own .pi/), and so is its startup network. A
+ * Session's Skills are each passed with `--skill`, so pi offers only them.
  */
 export const PI_FLAGS = [
   "--no-skills",
@@ -142,18 +145,21 @@ export function environment(
 /**
  * The arguments after Node's own: the entry, then pi's flags; with
  * `sessionId`, the Session pi resumes in its working folder (adr/0010);
- * the adapter's own pi extension, and `extensions` after it.
+ * a `--skill` for each of `skills`' SKILL.md; the adapter's own pi
+ * extension, and `extensions` after it.
  */
 export function piArgs(
   entry: string,
   localModel?: LocalModel,
   sessionId?: string,
-  extensions: readonly string[] = []
+  extensions: readonly string[] = [],
+  skills: readonly RuntimeSkill[] = []
 ) {
   return [
     entry,
     ...PI_FLAGS,
     ...(sessionId ? ["--session-id", sessionId] : []),
+    ...skills.flatMap((skill) => ["--skill", skill.path]),
     "-e",
     fileURLToPath(new URL("./model-refresh.ts", import.meta.url)),
     ...extensions.flatMap((path) => ["-e", path]),

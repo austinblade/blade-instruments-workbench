@@ -28,6 +28,10 @@ agentRuntimeContract("the composed pi adapter", async () => {
   /** The last Session child started, which a Scenario's turn finishes. */
   let current: { finishTurn(reply: string): void } | undefined
   let signedIn: RuntimeModelProvider["signedIn"] = null
+  /** The SKILL.md each Session's child was given by `--skill`. */
+  const offered = new Map<string, string[]>()
+  /** Every Prompt's message, as pi was sent it. */
+  const prompts: string[] = []
   const auth = (input: AuthInput): AuthOutput[] => {
     switch (input.type) {
       case "providers":
@@ -98,8 +102,13 @@ agentRuntimeContract("the composed pi adapter", async () => {
       let snapshot = signedIn
       // pi resumes the Session `--session-id` names, as the smoke proves.
       const resumed = args[args.indexOf("--session-id") + 1]
+      const id = args.includes("--session-id") ? resumed! : randomUUID()
+      offered.set(
+        id,
+        args.flatMap((arg, at) => (arg === "--skill" ? [args[at + 1]!] : []))
+      )
       const reply = replay(
-        args.includes("--session-id") ? resumed! : randomUUID(),
+        id,
         () => queue.shift(),
         (p, id) =>
           snapshot && p === provider && id === "claude-opus-5-5"
@@ -134,6 +143,7 @@ agentRuntimeContract("the composed pi adapter", async () => {
             response({ disposition: "handled" }),
           ]
         }
+        if (command.type === "prompt") prompts.push(command.message as string)
         if (command.type === "get_available_models") {
           return [response({ models: snapshot ? [{ provider }] : [] })]
         }
@@ -163,6 +173,14 @@ agentRuntimeContract("the composed pi adapter", async () => {
       runtime = compose()
       return runtime
     },
+    offered: (id) => offered.get(id) ?? [],
+    read: () =>
+      prompts.map((message) => {
+        const skill = /^\/skill:(\S+)(?: ([\s\S]*))?$/.exec(message)
+        return skill
+          ? { skill: skill[1]!, text: skill[2] ?? "" }
+          : { text: message }
+      }),
     async dispose() {
       await runtime.close()
       rmSync(root, { recursive: true, force: true })

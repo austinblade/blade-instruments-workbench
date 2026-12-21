@@ -136,3 +136,23 @@ test("a steer carrying a text file reads as what the person wrote, and comes bac
     translation.tookBack(['And that\n\n<file name="b.csv">\nx\n</file>'])
   ).toEqual(["And that"])
 })
+
+test("a steer that names a Skill reads as what the person wrote, however pi echoes it", () => {
+  const translation = new Translation("s1", () => {})
+  translation.read({ type: "agent_start" } as JsonAgentSessionEvent)
+  const read = '<skill name="tdd" location="/s">\nTest first.\n</skill>'
+  translation.steering("/tdd add a flag", (m) => m === `${read}\n\nadd a flag`)
+  translation.steering("/tdd and another", (m) => m === `${read}\n\nanother`)
+  expect(
+    translation.read({
+      type: "message_start",
+      message: {
+        role: "user",
+        content: [{ type: "text", text: `${read}\n\nadd a flag` }],
+      },
+    } as unknown as JsonAgentSessionEvent)
+  ).toEqual([{ type: "steered", text: "/tdd add a flag" }])
+  expect(translation.tookBack([`${read}\n\nanother`])).toEqual([
+    "/tdd and another",
+  ])
+})

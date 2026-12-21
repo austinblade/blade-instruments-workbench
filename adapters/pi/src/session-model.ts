@@ -8,7 +8,8 @@ type Usage = Extract<AgentEvent, { type: "usage" }>["usage"]
  * A pi child's model, Thinking Level and Usage, through its RPC: what a
  * Session runs on (get_state), choosing another (set_model and
  * set_thinking_level, which pi applies from its next model request), and
- * what it has used (get_session_stats).
+ * what it has used (get_session_stats), and whose Models it can use
+ * (get_available_models).
  */
 
 /** What the child runs on now, or null if pi has no model. */
@@ -48,4 +49,12 @@ export async function usageOf(connection: RpcConnection): Promise<Usage> {
     ...(typeof context === "number" ? { context } : {}),
     ...(typeof cost === "number" ? { cost } : {}),
   }
+}
+
+/** The Model Providers whose Models the child can use now, by id. */
+export async function providersOf(connection: RpcConnection) {
+  const response = await connection.send({ type: "get_available_models" })
+  if (response.command !== "get_available_models")
+    throw new Error("pi answered oddly")
+  return [...new Set(response.data.models.map((model) => model.provider))]
 }

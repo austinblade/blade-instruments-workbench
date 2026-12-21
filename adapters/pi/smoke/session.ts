@@ -18,6 +18,7 @@ import { createPiRuntime } from "../src/index.ts"
 import { LOCAL_PROVIDER, piPaths } from "../src/launch.ts"
 import { startFakeModel } from "./fake-model.ts"
 import { attaching } from "./attaching.ts"
+import { skills } from "./skills.ts"
 import { assertStayedOffline, guarded } from "./offline.ts"
 import { bounded, until } from "./waiting.ts"
 
@@ -116,7 +117,6 @@ export async function smoke(runner: ProcessRunner, capture = false) {
         .join("")
   const textOf = said("message_text")
   const thoughtOf = said("thinking_text")
-
   try {
     const idle = await runtime.open(directory)
     assert.deepEqual(await runtime.list(), [{ id: idle.id, directory }])
@@ -231,6 +231,8 @@ export async function smoke(runner: ProcessRunner, capture = false) {
 
     scenario = "attach"
     await attaching(runtime, model, directory, untilSettled)
+    scenario = "skills"
+    await skills(runtime, model, { directory, home, root }, untilSettled)
 
     scenario = "model"
     const offered = await bounded(runtime.models())
@@ -325,9 +327,9 @@ export async function smoke(runner: ProcessRunner, capture = false) {
     )
     assert.deepEqual(runtime.pids, pids)
     assert.deepEqual(idleEvents, [])
-    assert.equal(model.requests.length, 15)
-    assert.equal(pids.length, 10)
-    assert.equal(children.size, 15)
+    assert.equal(model.requests.length, 18)
+    assert.equal(pids.length, 11)
+    assert.equal(children.size, 16)
 
     // The Host restarts: a new runtime resumes a Session pi wrote, and its
     // Agent remembers it (adr/0010).
@@ -366,7 +368,7 @@ export async function smoke(runner: ProcessRunner, capture = false) {
       const fixtures = new URL("../fixtures/", import.meta.url)
       mkdirSync(fixtures, { recursive: true })
       for (const [name, lines] of transcripts) {
-        if (!["refresh", "resume", "forget"].includes(name))
+        if (!["refresh", "resume", "forget", "skills"].includes(name))
           writeFileSync(
             new URL(`${name}.jsonl`, fixtures),
             `${lines.join("\n")}\n`
@@ -387,7 +389,7 @@ export async function smoke(runner: ProcessRunner, capture = false) {
     }
   }
   console.log(
-    "Real pi: open, reply, tool, stop, a Question, steer, take back steers, attachments, choose a model, usage, thinking, API-key sign-in, refresh, resume, forget and clean shutdown passed"
+    "Real pi: open, reply, tool, stop, a Question, steer, take back steers, attachments, skills, choose a model, usage, thinking, API-key sign-in, refresh, resume, forget and clean shutdown passed"
   )
 }
 

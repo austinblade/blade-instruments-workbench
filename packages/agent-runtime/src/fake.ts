@@ -2,6 +2,7 @@ import { FakeAccounts, type FakeAccountsOptions } from "./fake-accounts.ts"
 import { askAndWait } from "./fake-ask.ts"
 import { FakeModels, type FakeModel } from "./fake-models.ts"
 import { useTool } from "./fake-tools.ts"
+import { think, write, type Page } from "./fake-write.ts"
 import type {
   Answered,
   Ask,
@@ -19,10 +20,12 @@ import type {
   ModelChoice,
   PromptAttachment,
   RuntimeSession,
+  RuntimeSkill,
   SignInRequest,
   SignInStep,
   Unsubscribe,
 } from "./port.ts"
+import { skillNamed } from "./skills.ts"
 
 /*
  * The Fake Runtime: an Adapter scripted in the workbench's words, for tests
@@ -37,13 +40,16 @@ import type {
  *
  * It remembers nothing between instances, as a Host restart makes a new
  * one, but it resumes any Session by its id: `resumed` lists them. Set
- * `resumes` false for one that can't.
+ * `resumes` false for one that can't. `offered` is the Skills each Session
+ * was opened or resumed with; a Prompt or steer that names one records it.
  *
  * Its Accounts are fake-accounts.ts's. Each Session's Agent can use what
  * was signed in to when it last took up the Accounts: at once when it is
  * waiting, and when its Run settles if it is working, as a real Agent that
  * has to restart to see a new Credential does.
  */
+
+type Skills = readonly RuntimeSkill[]
 
 type Kept = RuntimeSession & {
   model: ModelChoice | null
@@ -82,6 +88,8 @@ export class FakeRuntime implements AgentRuntime {
   readonly answers: Answered[] = []
   /** Every Session it resumed, as `resume` was asked. */
   readonly resumed: { sessionId: string; directory: string }[] = []
+  /** The Skills each Session's Agent was offered, by the Session's id. */
+  readonly offered = new Map<string, readonly RuntimeSkill[]>()
   /** Whether it can resume a Session it doesn't have open. */
   resumes = true
   /** Unique to this instance, so a restarted Host's new Sessions are new. */
@@ -154,21 +162,33 @@ export class FakeRuntime implements AgentRuntime {
     return [...this.sessions.values()].some((s) => s.run?.release)
   }
 
-  async open(directory: string, wanted?: ModelChoice) {
-    return this.keep(`fake-${this.instance}-${++this.ids}`, directory, wanted)
+  async open(directory: string, wanted?: ModelChoice, skills: Skills = []) {
+    const id = `fake-${this.instance}-${++this.ids}`
+    return this.keep(id, directory, wanted, skills)
   }
 
-  async resume(sessionId: string, directory: string, wanted?: ModelChoice) {
+  async resume(
+    sessionId: string,
+    directory: string,
+    wanted?: ModelChoice,
+    skills: Skills = []
+  ) {
     const open = this.sessions.get(sessionId)
     if (open)
       return { id: open.id, directory: open.directory, model: open.model }
     if (!this.resumes) throw new Error("This Agent Runtime can't resume it")
     this.resumed.push({ sessionId, directory })
-    return this.keep(sessionId, directory, wanted)
+    return this.keep(sessionId, directory, wanted, skills)
   }
 
-  private keep(id: string, directory: string, wanted?: ModelChoice) {
+  private keep(
+    id: string,
+    directory: string,
+    wanted: ModelChoice | undefined,
+    skills: Skills
+  ) {
     const model = this.catalog.resolve(this.accounts.signedIn, wanted)
+    this.offered.set(id, skills)
     this.sessions.set(id, {
       id,
       directory,
@@ -202,7 +222,7 @@ export class FakeRuntime implements AgentRuntime {
       pause: "none" as const,
     }
     session.run = { stopped: false, rest: [...script.parts], steers: [] }
-    this.received.push({ sessionId, text, attachments, as: "prompt" })
+    this.read(sessionId, text, attachments, "prompt")
     this.emit(session, { type: "run_started" })
     void this.work(session, script.pause)
   }
@@ -290,6 +310,9 @@ export class FakeRuntime implements AgentRuntime {
 
   private async work(session: Kept, pause: Pause) {
     const run = session.run!
+    const page = this.page(session)
+    const id = (of: string) =>
+      `${session.id}-${this.instance}-${of}-${++this.ids}`
     let messages = 0
     let tools = 0
     for (let first = true; ; first = false) {
@@ -302,17 +325,10 @@ export class FakeRuntime implements AgentRuntime {
       const part = run.rest.shift()
       if (part === undefined) break
       if (typeof part === "string")
-        await this.write(session, `m${++messages}`, part)
-      else if ("think" in part) await this.think(session, part.think)
+        await write(page, id(`m${++messages}`), part)
+      else if ("think" in part) await think(page, id("k"), part.think)
       else if ("ask" in part) await this.ask(session, run, part)
-      else
-        await useTool(
-          run,
-          `${session.id}-${this.instance}-t${++tools}-${++this.ids}`,
-          part,
-          (event) => this.emit(session, event),
-          this.options.wordDelay
-        )
+      else await useTool(run, id(`t${++tools}`), part, page.emit, page.delay)
       if (run.stopped) return
     }
     this.settle(session)
@@ -321,47 +337,27 @@ export class FakeRuntime implements AgentRuntime {
   /** The Agent reads every steer waiting, at its next step. */
   private readSteers(session: Kept, run: Run) {
     for (const { text, attachments } of run.steers.splice(0)) {
-      this.received.push({
-        sessionId: session.id,
-        text,
-        attachments,
-        as: "steer",
-      })
+      this.read(session.id, text, attachments, "steer")
       this.emit(session, { type: "steered", text })
     }
   }
 
-  private async write(session: Kept, id: string, text: string) {
-    const messageId = `${session.id}-${this.instance}-${id}-${++this.ids}`
-    await this.stream(session, text, (word) => ({
-      type: "message_text",
-      messageId,
-      text: word,
-    }))
-  }
-
-  private async think(session: Kept, text: string) {
-    const thinkingId = `${session.id}-${this.instance}-k${++this.ids}`
-    await this.stream(session, text, (word) => ({
-      type: "thinking_text",
-      thinkingId,
-      text: word,
-    }))
-    if (!session.run?.stopped)
-      this.emit(session, { type: "thinking_ended", thinkingId })
-  }
-
-  /** `text` word by word, as `event` says each, until a Stop. */
-  private async stream(
-    session: Kept,
+  /** What the Agent read, and the Skill it names, if it names one. */
+  private read(
+    sessionId: string,
     text: string,
-    event: (word: string) => AgentEvent
+    attachments: readonly PromptAttachment[],
+    as: Received["as"]
   ) {
-    for (const word of text.match(/\S+\s*/g) ?? [text]) {
-      await sleep(this.options.wordDelay)
-      if (session.run?.stopped) return
-      this.emit(session, event(word))
-    }
+    const named = skillNamed(text, this.offered.get(sessionId) ?? [])
+    const skill = named ? { skill: named.skill } : {}
+    this.received.push({ sessionId, text, attachments, as, ...skill })
+  }
+
+  /** Where the Agent writes in `session` (fake-write.ts). */
+  private page(session: Kept): Page {
+    const emit = (event: AgentEvent) => this.emit(session, event)
+    return { run: () => session.run, emit, delay: this.options.wordDelay }
   }
 
   /** Ask, and wait for an answer or the time limit; then go on. */
@@ -395,5 +391,3 @@ export class FakeRuntime implements AgentRuntime {
     return session
   }
 }
-
-const sleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms))
