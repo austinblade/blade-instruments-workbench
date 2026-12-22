@@ -37,3 +37,12 @@ the pinned adapter against a local model with no real credentials, and
 | Why it is shaped this way | `docs/adr/` |
 | What a word means | `CONTEXT-MAP.md`, then the context it points to |
 | How to work on it | `AGENTS.md` |
+
+## License
+
+The Workbench is licensed under the [GNU Affero General Public License,
+version 3 only](LICENSE) (`AGPL-3.0-only`). Vendored Blade Instruments UI
+components, styles, utilities, and lint rules retain their
+[MIT license](licenses/blade-instruments-ui-MIT.txt), as does the
+[shadcn code](licenses/shadcn-MIT.txt) they incorporate. Dependencies retain
+their own licenses.
