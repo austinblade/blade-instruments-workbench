@@ -12,21 +12,19 @@
 //   WORKBENCH_DESKTOP_VERSION  run as this version, as an installed one would
 import { app, BrowserWindow } from "electron"
 import { join } from "node:path"
-import { fileURLToPath } from "node:url"
 
 import { codeVersion, stateDirFrom } from "@workbench/local-host"
 
+import { githubUpdates } from "./github-updates.ts"
 import { openLocalHost } from "./host.ts"
 import { automaticStore, feedUpdates, noUpdates } from "./local-updates.ts"
 import { lockTo } from "./lockdown.ts"
 import { watchForAttention } from "./notifying.ts"
+import { desktopPaths } from "./paths.ts"
 import { DesktopUpdates, CHECK_EVERY_MS } from "./updates.ts"
 import { lendUpdates } from "./updates-bridge.ts"
 
-const PRELOAD = fileURLToPath(new URL("./preload.cjs", import.meta.url))
-const HOST_ENTRY =
-  process.env.WORKBENCH_HOST_ENTRY ??
-  fileURLToPath(new URL("../../host/src/main.ts", import.meta.url))
+const PATHS = desktopPaths(app.isPackaged)
 const HIDDEN = process.env.WORKBENCH_HIDE_WINDOWS === "1"
 const UPDATE_FEED = process.env.WORKBENCH_UPDATE_FEED
 // From source, any change to the code is a new Version, so a Host running
@@ -39,6 +37,11 @@ const TRAFFIC_LIGHTS = { x: 14, y: 14 }
 const CUSTOM_TITLE_BAR = process.platform === "darwin"
 
 let window: BrowserWindow | undefined
+
+// Installed, Electron's own data goes beside the State Dir, not in it:
+// both would otherwise be "Workbench" under Application Support.
+if (app.isPackaged && !app.commandLine.hasSwitch("user-data-dir"))
+  app.setPath("userData", join(app.getPath("appData"), "Workbench Desktop"))
 
 // One Desktop at a time, so two never start a Host each on one State Dir.
 if (!app.requestSingleInstanceLock()) app.exit(0)
@@ -53,7 +56,8 @@ app.whenReady().then(async () => {
     stateDir: stateDirFrom(),
     version: VERSION,
     execPath: process.execPath,
-    entry: HOST_ENTRY,
+    entry: PATHS.hostEntry,
+    webDir: PATHS.webDir,
   })
   console.log(
     `${host.adopted ? "Adopted" : "Started"} the Host at ${host.origin} (pid ${host.pid})`
@@ -64,7 +68,9 @@ app.whenReady().then(async () => {
     running: VERSION,
     source: UPDATE_FEED
       ? feedUpdates(UPDATE_FEED, VERSION, relaunch)
-      : noUpdates,
+      : app.isPackaged
+        ? githubUpdates()
+        : noUpdates,
     store: automaticStore(join(app.getPath("userData"), "updates.json")),
     // A new version replaces the Host: not while an Agent works or asks.
     holds: () =>
@@ -82,7 +88,7 @@ app.whenReady().then(async () => {
       ? { titleBarStyle: "hidden", trafficLightPosition: TRAFFIC_LIGHTS }
       : {}),
     webPreferences: {
-      preload: PRELOAD,
+      preload: PATHS.preload,
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,
