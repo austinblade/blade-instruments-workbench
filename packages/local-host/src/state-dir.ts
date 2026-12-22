@@ -1,5 +1,6 @@
 import { randomBytes, timingSafeEqual } from "node:crypto"
 import {
+  existsSync,
   mkdirSync,
   readFileSync,
   renameSync,
@@ -10,10 +11,18 @@ import { homedir } from "node:os"
 import { isAbsolute, join, relative, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 
-/** This repository: the State Dir is never inside it. */
-const REPO = fileURLToPath(new URL("../../..", import.meta.url))
+/**
+ * This repository, when the workbench runs from source: the State Dir is
+ * never inside it. A packaged build is bundled, so the same relative path
+ * names wherever the app happens to be installed, which is no repository.
+ */
+const CHECKOUT = fileURLToPath(new URL("../../..", import.meta.url))
+const REPO = existsSync(join(CHECKOUT, "pnpm-workspace.yaml"))
+  ? CHECKOUT
+  : undefined
 
-const inside = (path: string, folder: string) => {
+const inside = (path: string, folder: string | undefined) => {
+  if (folder === undefined) return false
   const rel = relative(resolve(folder), resolve(path))
   return !rel.startsWith("..") && !isAbsolute(rel)
 }
