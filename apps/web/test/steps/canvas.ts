@@ -212,6 +212,20 @@ export const canvasSteps: Steps = (step) => {
     await poll(canvasToggle).toBeNull()
   })
 
+  step("the Canvas does not offer a {string} View", async (label: string) => {
+    const toggle = canvasToggle()
+    if (!toggle) return
+    if (!isCanvasShown()) {
+      await page.elementLocator(toggle).click()
+      await poll(isCanvasShown).toBe(true)
+    }
+    await openPicker()
+    const offered = [
+      ...(tabPicker()?.querySelectorAll("[data-view]") ?? []),
+    ].some((el) => el.textContent?.includes(label))
+    expect(offered).toBe(false)
+  })
+
   step("the Canvas has active Tab {string}", async (label: string) => {
     await poll(activeTabLabel).toBe(label)
   })

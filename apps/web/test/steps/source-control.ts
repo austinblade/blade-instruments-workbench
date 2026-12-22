@@ -131,9 +131,15 @@ export const sourceControlSteps: Steps = (step) => {
     await poll(() =>
       document.querySelector("[data-slot=workbench-tab-picker]")
     ).toBeNull()
-    await poll(() =>
-      document.querySelector("[data-changes-view]")
-    ).not.toBeNull()
+    if (label === "Changes") {
+      await poll(() =>
+        document.querySelector("[data-changes-view]")
+      ).not.toBeNull()
+    } else if (label === "Terminal") {
+      await poll(() =>
+        document.querySelector("[data-terminal-view]")
+      ).not.toBeNull()
+    }
   })
 
   step("I stage {string}", async (file: string) => {
@@ -301,15 +307,6 @@ export const sourceControlSteps: Steps = (step) => {
       ).toBe(true)
     }
   )
-
-  step("the Canvas does not offer a {string} View", async () => {
-    await poll(
-      () =>
-        document.querySelector(
-          "button[aria-label='Show the Canvas'], button[aria-label='Hide the Canvas']"
-        ) === null
-    ).toBe(true)
-  })
 
   step(
     "I see {string} in the Changes View and the Commit message stays {string}",

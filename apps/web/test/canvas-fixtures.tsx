@@ -42,7 +42,7 @@ export function createTestApp(path: string) {
 
 /** Reactive fixture store backing `@web` Canvas Scenarios. */
 export class CanvasFixtureStore {
-  private views: readonly CanvasView[] = []
+  private views: readonly CanvasView[] | undefined = undefined
   private readonly listeners = new Set<() => void>()
 
   readonly subscribe = (listener: () => void) => {

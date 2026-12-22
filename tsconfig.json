@@ -12,6 +12,7 @@
     { "path": "contexts/accounts" },
     { "path": "contexts/projects" },
     { "path": "contexts/source-control" },
+    { "path": "contexts/terminals" },
     { "path": "adapters/processes-node" },
     { "path": "adapters/project-files" },
     { "path": "adapters/git" },

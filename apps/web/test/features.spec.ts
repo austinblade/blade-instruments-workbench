@@ -16,6 +16,7 @@ import { sessionSteps } from "./steps/sessions"
 import { skillSteps } from "./steps/skills"
 import { sourceControlSteps } from "./steps/source-control"
 import { steeringSteps } from "./steps/steering"
+import { terminalSteps } from "./steps/terminals"
 import { toolCallSteps } from "./steps/tool-calls"
 import { transcriptSteps } from "./steps/transcript"
 
@@ -48,6 +49,7 @@ for (const path of features)
       keyboardSearchSteps,
       canvasSteps,
       sourceControlSteps,
+      terminalSteps,
     ])
   )
     any = true

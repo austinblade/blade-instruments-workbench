@@ -74,3 +74,4 @@ export {
   type HostEndpoint,
   type ResultOf,
 } from "./protocol.ts"
+export { TerminalId, TerminalStatus, TerminalSummary } from "./terminals.ts"

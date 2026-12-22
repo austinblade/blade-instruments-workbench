@@ -278,6 +278,69 @@ export abstract class HostCommands {
     return this.request({ type: "merge_worktree", project })
   }
 
+  /** List Terminals kept by the Host for a Project. */
+  async listTerminals(project: string) {
+    return (await this.request({ type: "list_terminals", project })).terminals
+  }
+
+  /** Open a new interactive Terminal in `project` (or `cwd`). */
+  async openTerminal(
+    project: string,
+    options?: { cwd?: string; cols?: number; rows?: number }
+  ) {
+    return (
+      await this.request({
+        type: "open_terminal",
+        project,
+        ...(options?.cwd ? { cwd: options.cwd } : {}),
+        ...(options?.cols ? { cols: options.cols } : {}),
+        ...(options?.rows ? { rows: options.rows } : {}),
+      })
+    ).terminal
+  }
+
+  /** Attach to a Terminal's live output stream and receive its scrollback. */
+  attachTerminal(terminalId: string) {
+    return this.request({ type: "attach_terminal", terminalId })
+  }
+
+  /** Stop receiving live output from a Terminal (leaves the shell running). */
+  detachTerminal(terminalId: string) {
+    return this.request({ type: "detach_terminal", terminalId })
+  }
+
+  /** Write input bytes to a running Terminal. */
+  writeTerminal(terminalId: string, data: string) {
+    return this.request({ type: "write_terminal", terminalId, data })
+  }
+
+  /** Resize a running Terminal. */
+  resizeTerminal(terminalId: string, cols: number, rows: number) {
+    return this.request({ type: "resize_terminal", terminalId, cols, rows })
+  }
+
+  /** Stop and remove a Terminal on the Host. */
+  closeTerminal(terminalId: string) {
+    return this.request({ type: "close_terminal", terminalId })
+  }
+
+  /** Rename a Terminal's tab label on the Host. */
+  async renameTerminal(terminalId: string, title: string) {
+    return (await this.request({ type: "rename_terminal", terminalId, title }))
+      .terminal
+  }
+
+  /** Reorder a Project's Terminals on the Host. */
+  async reorderTerminals(project: string, terminalIds: string[]) {
+    return (
+      await this.request({
+        type: "reorder_terminals",
+        project,
+        terminalIds,
+      })
+    ).terminals
+  }
+
   /**
    * Stop the Host (the Stop command). It answers before it goes, and then
    * the link is lost: `close()` this Client after.

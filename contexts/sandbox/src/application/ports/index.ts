@@ -48,6 +48,27 @@ export interface RunningProcess {
   stop(options?: { graceMs?: number }): Promise<ProcessExit>
 }
 
+export type PtyStart = ProcessStart & {
+  cols: number
+  rows: number
+}
+
+/** An interactive pseudo-terminal process started by the Runner. */
+export interface RunningPty {
+  readonly pid: number
+  /** Write keystrokes or bytes to the terminal. */
+  write(data: string): void
+  /** Change the terminal's column and row dimensions. */
+  resize(cols: number, rows: number): void
+  /** Hear output written by the terminal, in order. */
+  onData(listener: (data: string) => void): Unsubscribe
+  /** Settles once the terminal process has exited. */
+  readonly exited: Promise<ProcessExit>
+  /** Stop the terminal process and wait for it to exit. */
+  stop(options?: { graceMs?: number }): Promise<ProcessExit>
+}
+
 export interface ProcessRunner {
   start(start: ProcessStart): RunningProcess
+  startPty?(start: PtyStart): RunningPty
 }

@@ -10,6 +10,11 @@ import {
   SourceControlCommands,
   SourceControlResults,
 } from "./source-control.ts"
+import {
+  TerminalCommands,
+  TerminalMessages,
+  TerminalResults,
+} from "./terminals.ts"
 
 /*
  * What a Client and a Host say to each other over one connection
@@ -249,6 +254,7 @@ export const Command = z.discriminatedUnion("type", [
     sessionId: SessionId,
   }),
   ...SourceControlCommands,
+  ...TerminalCommands,
 ])
 export type Command = z.infer<typeof Command>
 export type CommandType = Command["type"]
@@ -303,6 +309,7 @@ export const Results = {
   clone_session: z.object({ sessionId: SessionId }),
   export_session: z.object({ filename: z.string(), html: z.string() }),
   ...SourceControlResults,
+  ...TerminalResults,
 } satisfies Record<CommandType, z.ZodType>
 export type ResultOf<T extends CommandType> = z.infer<(typeof Results)[T]>
 
@@ -329,6 +336,7 @@ export const HostMessage = z.discriminatedUnion("type", [
   }),
   /** A Sign-in this Client started moved on a step. */
   z.object({ type: z.literal("sign_in"), signIn: SignIn }),
+  ...TerminalMessages,
 ])
 export type HostMessage = z.infer<typeof HostMessage>
 

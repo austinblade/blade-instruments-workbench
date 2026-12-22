@@ -23,6 +23,7 @@ import { FakeModels } from "./fake-models"
 import { runRework } from "./fake-rework"
 import { FakeSkills } from "./fake-skills"
 import { FakeSourceControl } from "./fake-source-control"
+import { FakeTerminals } from "./fake-terminals"
 
 /*
  * A Host for the `@web` Seam: it speaks the Host API, typed by host-api and
@@ -66,6 +67,7 @@ export class FakeHost implements HostEndpoint {
   readonly skills = new FakeSkills()
   readonly folders = new FakeFolders(this.home)
   readonly sourceControl = new FakeSourceControl(this.home)
+  readonly terminals = new FakeTerminals(this.home)
   readonly openedWith: { project: string; text: string; sessionId: string }[] =
     []
 
@@ -75,13 +77,10 @@ export class FakeHost implements HostEndpoint {
   holds(path: string, files: string[]) {
     this.folders.holds(path, files)
   }
-
-  /** Set a Session's `activeAt` timestamp, for recent-Project ordering. */
   setActiveAt(sessionId: string, activeAt: number) {
     this.find(sessionId).summary.activeAt = activeAt
     this.broadcast()
   }
-
   private resolve(path: string) {
     return this.folders.resolve(path)
   }
@@ -244,6 +243,7 @@ export class FakeHost implements HostEndpoint {
       },
       close: () => {
         this.sends.delete(send)
+        this.terminals.detachSend(send)
         for (const sessionId of following)
           this.followers.get(sessionId)?.delete(send)
       },
@@ -300,6 +300,7 @@ export class FakeHost implements HostEndpoint {
 
   private runDelegated(command: Command, send: (m: HostMessage) => void) {
     return (
+      this.terminals.run(command, send) ??
       this.sourceControl.run(command) ??
       this.folders.run(
         command,

@@ -30,6 +30,8 @@ type Pending = {
 }
 
 type Listener = () => void
+type TerminalOutputListener = (terminalId: string, data: string) => void
+type TerminalExitListener = (terminalId: string, code: number | null) => void
 
 /**
  * A Client of one Host (adr/0001): it sends commands, keeps the Session
@@ -55,6 +57,8 @@ export class HostClient extends HostCommands {
   /** Every Hold following each Session; the Host sees one follow. */
   private readonly attached = new Map<string, Set<Hold>>()
   private readonly listeners = new Set<Listener>()
+  private readonly terminalOutputListeners = new Set<TerminalOutputListener>()
+  private readonly terminalExitListeners = new Set<TerminalExitListener>()
   private readonly transport: Transport
   private readonly retry: number[]
   private attempt = 0
@@ -74,6 +78,18 @@ export class HostClient extends HostCommands {
   subscribe(listener: Listener) {
     this.listeners.add(listener)
     return () => void this.listeners.delete(listener)
+  }
+
+  /** Hear live output chunks for Terminals this Client attached to. */
+  onTerminalOutput(listener: TerminalOutputListener) {
+    this.terminalOutputListeners.add(listener)
+    return () => void this.terminalOutputListeners.delete(listener)
+  }
+
+  /** Hear when an attached Terminal's shell exits. */
+  onTerminalExited(listener: TerminalExitListener) {
+    this.terminalExitListeners.add(listener)
+    return () => void this.terminalExitListeners.delete(listener)
   }
 
   /** Send a command and wait for the Host's answer. */
@@ -208,6 +224,14 @@ export class HostClient extends HostCommands {
       case "sign_in":
         this.keepSignIn(message.signIn)
         return this.notify()
+      case "terminal_output":
+        for (const listener of this.terminalOutputListeners)
+          listener(message.terminalId, message.data)
+        return
+      case "terminal_exited":
+        for (const listener of this.terminalExitListeners)
+          listener(message.terminalId, message.code)
+        return
       case "event":
         for (const hold of this.attached.get(message.event.sessionId) ?? [])
           hold.receive(message.event)

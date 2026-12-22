@@ -8,6 +8,8 @@ import type {
   RunningProcess,
 } from "@workbench/sandbox"
 
+import { startPty } from "./pty.ts"
+
 /** How long a child may take to exit after its stdin closes, by default. */
 const GRACE_MS = 5_000
 
@@ -19,7 +21,7 @@ const GRACE_MS = 5_000
  * leaves its child running unaudited.)
  */
 export function createProcessRunner(): ProcessRunner {
-  return { start }
+  return { start, startPty }
 }
 
 function start({ command, args, cwd, env }: ProcessStart): RunningProcess {

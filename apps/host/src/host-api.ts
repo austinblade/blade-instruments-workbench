@@ -14,9 +14,11 @@ import {
 } from "@workbench/projects"
 import type { Hold, Sessions } from "@workbench/sessions"
 import type { SourceControl } from "@workbench/source-control"
+import type { Terminals } from "@workbench/terminals"
 
 import type { HostSkills } from "./skills.ts"
 import { runSourceControl } from "./source-control-api.ts"
+import { runTerminals, TERMINAL_COMMANDS } from "./terminals-api.ts"
 
 export type HostApiOptions = {
   sessions: Sessions
@@ -29,6 +31,8 @@ export type HostApiOptions = {
   skills: Pick<HostSkills, "folder" | "list" | "forProject">
   /** Source control operations over a Project's git repository. */
   sourceControl: SourceControl
+  /** Interactive Terminals kept by the Host per Project. */
+  terminals: Terminals
   epoch: string
   /** A Project's folder as a Client named it, as an absolute path; or throw. */
   resolveProject(path: string): Promise<string>
@@ -48,6 +52,7 @@ export function hostApi(options: HostApiOptions): HostEndpoint {
   return {
     connect(send) {
       const attached = new Map<string, Hold>()
+      const attachedTerminals = new Map<string, () => void>()
       const signingIn = new Set<string>()
       let open = true
       const sendOpen: Send = (message) => open && send(message)
@@ -77,6 +82,7 @@ export function hostApi(options: HostApiOptions): HostEndpoint {
             ...options,
             send: sendOpen,
             attached,
+            attachedTerminals,
             signingIn,
           }).then(
             (result) => {
@@ -98,6 +104,8 @@ export function hostApi(options: HostApiOptions): HostEndpoint {
           }
           for (const hold of attached.values()) hold.detach()
           attached.clear()
+          for (const detach of attachedTerminals.values()) detach()
+          attachedTerminals.clear()
         },
       }
     },
@@ -107,6 +115,7 @@ export function hostApi(options: HostApiOptions): HostEndpoint {
 type Context = HostApiOptions & {
   send: Send
   attached: Map<string, Hold>
+  attachedTerminals: Map<string, () => void>
   /** The Sign-ins this connection started, by id. */
   signingIn: Set<string>
 }
@@ -167,6 +176,7 @@ const SOURCE_CONTROL_COMMANDS = new Set<Command["type"]>([
 ])
 
 function run(command: Command, context: Context) {
+  if (TERMINAL_COMMANDS.has(command.type)) return runTerminals(command, context)
   if (SOURCE_CONTROL_COMMANDS.has(command.type))
     return runSourceControl(
       command,

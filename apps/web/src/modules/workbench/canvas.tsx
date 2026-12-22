@@ -47,7 +47,7 @@ const CanvasRegistryContext = createContext<CanvasRegistryValue | null>(null)
  * `useCanvasView`.
  */
 export function CanvasRegistryProvider({
-  views: provided = [],
+  views: provided,
   children,
 }: {
   readonly views?: readonly CanvasView[]
@@ -70,11 +70,10 @@ export function CanvasRegistryProvider({
     setRegistered((prev) => prev.filter((v) => v.id !== id))
   }, [])
 
-  const views = useMemo(() => {
-    if (provided.length === 0) return registered
-    const seen = new Set(provided.map((v) => v.id))
-    return [...provided, ...registered.filter((v) => !seen.has(v.id))]
-  }, [provided, registered])
+  const views = useMemo(
+    () => (provided !== undefined ? provided : registered),
+    [provided, registered]
+  )
 
   const value = useMemo(
     () => ({ views, register, unregister }),

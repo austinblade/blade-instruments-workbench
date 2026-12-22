@@ -8,6 +8,7 @@ import { createProcessRunner } from "@workbench/processes-node"
 import { hostFolders, projectFiles } from "@workbench/project-files"
 import { createSessions } from "@workbench/sessions"
 import { createSourceControl } from "@workbench/source-control"
+import { createTerminals } from "@workbench/terminals"
 
 import { attachmentFiles } from "./attachment-files.ts"
 import { baseBranchesFile } from "./base-branches.ts"
@@ -17,6 +18,7 @@ import { hostApi } from "./host-api.ts"
 import { projectResolver } from "./projects.ts"
 import { createHostServer } from "./server.ts"
 import { hostSkillsIn } from "./skills.ts"
+import { createShellRunner } from "./terminals-shell.ts"
 import { pairingToken } from "@workbench/local-host"
 import { HOST_API_PATH, serveHostApi } from "./websocket.ts"
 
@@ -83,6 +85,9 @@ export async function startHost(options: StartOptions): Promise<StartedHost> {
     repository: createGitRepository(runner),
     baseBranches: baseBranchesFile(options.stateDir),
   })
+  const terminals = createTerminals({
+    runner: createShellRunner({ runner, home: options.home }),
+  })
   const endpoint = hostApi({
     sessions,
     accounts,
@@ -90,6 +95,7 @@ export async function startHost(options: StartOptions): Promise<StartedHost> {
     hostFolders: hostFolders({ home: options.home, runner }),
     skills,
     sourceControl,
+    terminals,
     epoch,
     resolveProject: projectResolver(options.home),
     stop: () => stop(),
@@ -116,6 +122,7 @@ export async function startHost(options: StartOptions): Promise<StartedHost> {
         server.close(() => closed())
       })
       sessions.close()
+      await terminals.stopAll()
       await options.closeRuntime?.()
     })())
   const stopped = new Promise<void>((done, failed) => {

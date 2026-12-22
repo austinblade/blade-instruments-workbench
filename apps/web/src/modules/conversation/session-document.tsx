@@ -1,5 +1,6 @@
 import { useConversation, useSessions } from "@/modules/connection"
 import { useChangesView } from "@/modules/source-control"
+import { useTerminalView } from "@/modules/terminals"
 
 import { Composer } from "./composer/composer"
 import { QuestionCard } from "./question"
@@ -20,6 +21,7 @@ export function SessionDocument({ sessionId }: { sessionId: string }) {
   const project = useSessionProject(sessionId)
   const status = conversation?.status ?? "idle"
   useChangesView(project, status)
+  useTerminalView(project)
   return (
     <section
       aria-label="Session"

@@ -22,8 +22,10 @@
     "@workbench/processes-node": "workspace:*",
     "@workbench/project-files": "workspace:*",
     "@workbench/projects": "workspace:*",
+    "@workbench/sandbox": "workspace:*",
     "@workbench/sessions": "workspace:*",
     "@workbench/source-control": "workspace:*",
+    "@workbench/terminals": "workspace:*",
     "ws": "8.23.4"
   }
 }
