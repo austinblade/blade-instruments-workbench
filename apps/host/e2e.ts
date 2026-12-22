@@ -1,5 +1,11 @@
 import assert from "node:assert/strict"
-import { mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs"
+import {
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -206,6 +212,37 @@ try {
   assert.ok(JSON.stringify(resumed.messages).includes("Add a --json flag"))
   assert.ok(JSON.stringify(resumed.messages).includes("Call it --format"))
   assert.ok(JSON.stringify(resumed.messages).includes("Keep going"))
+
+  const report = join(project, "report.md")
+  writeFileSync(report, "# Test report\n")
+  writeFileSync(
+    join(project, "report.html"),
+    '<!doctype html><html><body><h1>HTML report</h1><script>document.body.dataset.ready = "yes"</script></body></html>'
+  )
+  const opening = model.requests.length
+  model.next({ tool: "open_viewer", args: { path: "report.md" } })
+  model.next({ tool: "open_viewer", args: { path: "report.html" } })
+  model.next({ text: "Opened both reports." })
+  await prompt(page, "Open the report beside the conversation")
+  const viewer = page.locator("[data-viewer]")
+  const htmlFrame = viewer.frameLocator('[data-viewer-frame="report.html"]')
+  await htmlFrame
+    .getByRole("heading", { name: "HTML report", exact: true })
+    .waitFor()
+  await htmlFrame.locator('body[data-ready="yes"]').waitFor()
+  await viewer.getByRole("tab", { name: "report.md", exact: true }).click()
+  await viewer
+    .getByRole("heading", { name: "Test report", exact: true })
+    .waitFor()
+  await page.getByText("Opened both reports.", { exact: true }).waitFor()
+  assert.ok(model.requests[opening]?.tools.includes("open_viewer"))
+  assert.ok(
+    JSON.stringify(model.requests[opening + 1]?.messages).includes(
+      "Opened report.md in the Viewer."
+    )
+  )
+  await settled(page)
+  await shot(page, "6-viewer")
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()
@@ -218,7 +255,7 @@ try {
   }
 }
 console.log(
-  "End to end on real pi: sign in, open, choose a model, prompt, steer, queue, stop, restart the Host and resume passed"
+  "End to end on real pi: sign in, open, choose a model, prompt, steer, queue, stop, restart the Host, resume and open the Viewer passed"
 )
 
 async function prompt(page: Page, text: string) {

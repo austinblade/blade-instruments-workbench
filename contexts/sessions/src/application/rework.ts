@@ -2,7 +2,12 @@ import type { Attachment, Event, SessionSummary } from "@workbench/host-api"
 
 import { exportSessionHtml } from "../domain/export-html.ts"
 import type { Session } from "../domain/index.ts"
-import type { Agents, AttachmentStore, Clock } from "./ports/index.ts"
+import type {
+  Agents,
+  AttachmentStore,
+  Clock,
+  ToolCatalog,
+} from "./ports/index.ts"
 import { forRuntime, type Offering } from "./offering.ts"
 
 /** Metadata or transient Events that aren't copied into a Fork or Clone. */
@@ -42,6 +47,7 @@ export type ReworkDeps = {
   clock: Clock
   attachments: AttachmentStore
   offering: Offering
+  tools?: ToolCatalog
   find(id: string): Session
   add(id: string, project: string): Session
   listen(session: Session): void
@@ -58,6 +64,7 @@ export function createRework({
   clock,
   attachments,
   offering,
+  tools,
   find,
   add,
   listen,
@@ -103,16 +110,24 @@ export function createRework({
     if (source.status !== "idle") throw new Error("Wait for the Run to finish")
     const offered = await offering.forProject(source.project)
     const runtimeSkills = forRuntime(offered)
+    const sessionTools = await tools?.forProject(source.project)
     const model = source.model ?? undefined
     const opened =
       promptIndex === undefined
-        ? await agents.clone(source.id, source.project, model, runtimeSkills)
+        ? await agents.clone(
+            source.id,
+            source.project,
+            model,
+            runtimeSkills,
+            sessionTools
+          )
         : await agents.fork(
             source.id,
             source.project,
             promptIndex,
             model,
-            runtimeSkills
+            runtimeSkills,
+            sessionTools
           )
     const target = add(opened.id, source.project)
     offering.keep(target, offered)
@@ -120,6 +135,7 @@ export function createRework({
       type: "opened",
       project: source.project,
       forkedFrom: source.id,
+      enabledExtensions: sessionTools?.enabledIds,
       at: clock.now(),
     })
     replayCopied(source.id, target, sliceHistory(source.history, promptIndex))

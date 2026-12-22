@@ -5,6 +5,7 @@ import { accountSteps } from "./steps/accounts"
 import { attachmentSteps } from "./steps/attachments"
 import { attentionSteps } from "./steps/attention"
 import { canvasSteps } from "./steps/canvas"
+import { extensionSteps } from "./steps/extensions"
 import { frontDoorSteps } from "./steps/front-door"
 import { keyboardSearchSteps } from "./steps/keyboard-search"
 import { listingSteps } from "./steps/listing"
@@ -50,6 +51,7 @@ for (const path of features)
       canvasSteps,
       sourceControlSteps,
       terminalSteps,
+      extensionSteps,
     ])
   )
     any = true

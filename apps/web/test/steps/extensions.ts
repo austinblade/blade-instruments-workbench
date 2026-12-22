@@ -1,0 +1,133 @@
+import { expect } from "vitest"
+import { page } from "vitest/browser"
+
+import type { Steps } from "../features"
+import { world } from "../world"
+
+const notes = "docs/notes.md"
+const markdown = "## Hello Viewer"
+const pane = () => document.querySelector("[data-viewer]")
+
+async function start(path: string, enabled: boolean) {
+  const w = world()
+  w.host.extensions.setEnabled(path, enabled)
+  w.sessionId = w.host.openSession(path)
+  await w.workbench.start(w.client, `/sessions/${w.sessionId}`)
+  await expect.poll(() => w.workbench.sessionOpen).toBe(true)
+}
+
+function open(path: string) {
+  world().host.extensions.open(
+    world().sessionId!,
+    path,
+    path.endsWith(".html") ? "<h1>Report</h1>" : markdown
+  )
+}
+
+export const extensionSteps: Steps = (step) => {
+  step(
+    "a Session in {string} with the {string} Extension Enabled",
+    (path: string) => start(path, true)
+  )
+  step(
+    "a Session in {string} with the {string} Extension disabled",
+    (path: string) => start(path, false)
+  )
+  step(
+    "a Session in {string} with {string} open in the Viewer",
+    async (path: string, file: string) => {
+      await start(path, true)
+      open(file)
+      await expect
+        .poll(() => pane()?.getAttribute("data-viewer-doc"))
+        .toBe(file)
+    }
+  )
+  step("I open Settings to {string}", async (section: string) => {
+    await page.getByRole("button", { name: "Settings", exact: true }).click()
+    await page.getByRole("button", { name: section, exact: true }).click()
+  })
+  step(
+    "I see the {string} Extension enabled for {string}",
+    async (name: string, path: string) => {
+      await expect.element(page.getByRole("switch", { name })).toBeChecked()
+      await expect
+        .element(page.getByRole("combobox", { name: "Project" }))
+        .toHaveValue(path.replace("~", world().host.home))
+    }
+  )
+  step("I toggle the {string} Extension off", (name: string) =>
+    page.getByRole("switch", { name }).click()
+  )
+  step(
+    "the {string} Extension is disabled for {string}",
+    async (name: string, path: string) => {
+      await expect.element(page.getByRole("switch", { name })).not.toBeChecked()
+      expect((await world().client.listExtensions(path))[0]?.enabled).toBe(
+        false
+      )
+    }
+  )
+  step("Settings notes that changes apply to new Sessions", async () => {
+    await expect
+      .element(page.getByText(/Changes apply to new Sessions/))
+      .toBeVisible()
+  })
+  step("the Agent opens {string} in the Viewer", open)
+  step("the Canvas is open on the {string} Tab", async (name: string) => {
+    await expect
+      .element(page.getByRole("tab", { name, exact: true }))
+      .toBeVisible()
+    await expect
+      .element(page.getByRole("tab", { name, exact: true }))
+      .toHaveAttribute("aria-selected", "true")
+  })
+  step(
+    "the Viewer shows rendered markdown for {string}",
+    async (path: string) => {
+      await expect
+        .poll(() => pane()?.getAttribute("data-viewer-doc"))
+        .toBe(path)
+      await expect
+        .element(page.getByRole("heading", { name: "Hello Viewer" }))
+        .toBeVisible()
+    }
+  )
+  step("I switch the Viewer to {string}", (name: string) =>
+    page.getByRole("button", { name, exact: true }).click()
+  )
+  step("the Viewer shows the raw source of {string}", async (path: string) => {
+    expect(pane()?.getAttribute("data-viewer-doc")).toBe(path)
+    await expect
+      .poll(() => pane()?.querySelector("[data-viewer-source]")?.textContent)
+      .toBe(markdown)
+  })
+  step(
+    "the Viewer renders {string} in a sandboxed frame",
+    async (path: string) => {
+      await expect
+        .poll(
+          () =>
+            pane()?.querySelector<HTMLIFrameElement>("[data-viewer-frame]")
+              ?.dataset.viewerFrame
+        )
+        .toBe(path)
+      const frame = pane()!.querySelector<HTMLIFrameElement>(
+        "[data-viewer-frame]"
+      )!
+      expect(frame.getAttribute("sandbox")).toBe("allow-scripts")
+      expect(frame.srcdoc).toContain("<h1>Report</h1>")
+      expect(frame.srcdoc).toContain("Content-Security-Policy")
+    }
+  )
+  step(
+    "{string} changes on the Host to {string}",
+    (path: string, content: string) => {
+      world().host.extensions.change(world().sessionId!, path, content)
+    }
+  )
+  step("the Viewer shows {string}", async (content: string) => {
+    expect(pane()?.getAttribute("data-viewer-doc")).toBe(notes)
+    await expect.element(page.getByText(content, { exact: true })).toBeVisible()
+  })
+}

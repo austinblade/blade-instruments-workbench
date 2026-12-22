@@ -20,6 +20,7 @@ export type SessionId = z.infer<typeof SessionId>
 const Opened = z.object({
   type: z.literal("opened"),
   project: z.string(),
+  enabledExtensions: z.array(z.string()).optional(),
   /** The Session this one was forked or cloned from, if any. */
   forkedFrom: SessionId.optional(),
   at: z.number().optional(),

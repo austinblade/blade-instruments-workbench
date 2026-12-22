@@ -4,6 +4,11 @@ import { ModelProvider, SignIn, SignInUsing } from "./accounts.ts"
 import { Attachment, NewAttachment } from "./attachments.ts"
 import { Conversation, Status } from "./conversation-items.ts"
 import { LoggedEvent, Position, SessionId, Waiting } from "./events.ts"
+import {
+  ExtensionCommands,
+  ExtensionMessages,
+  ExtensionResults,
+} from "./extensions.ts"
 import { Model, ModelChoice } from "./models.ts"
 import { FolderSkill, Skill } from "./skills.ts"
 import {
@@ -30,6 +35,8 @@ export const SessionSummary = z.object({
   id: SessionId,
   /** The Project's folder on the Host, as an absolute path. */
   project: z.string(),
+  /** Extensions offered to this Session when it opened. */
+  enabledExtensions: z.array(z.string()).optional(),
   /** The name a person gave it, or else its first Prompt; null before either. */
   name: z.string().nullable(),
   status: Status,
@@ -255,6 +262,7 @@ export const Command = z.discriminatedUnion("type", [
   }),
   ...SourceControlCommands,
   ...TerminalCommands,
+  ...ExtensionCommands,
 ])
 export type Command = z.infer<typeof Command>
 export type CommandType = Command["type"]
@@ -310,6 +318,7 @@ export const Results = {
   export_session: z.object({ filename: z.string(), html: z.string() }),
   ...SourceControlResults,
   ...TerminalResults,
+  ...ExtensionResults,
 } satisfies Record<CommandType, z.ZodType>
 export type ResultOf<T extends CommandType> = z.infer<(typeof Results)[T]>
 
@@ -337,6 +346,7 @@ export const HostMessage = z.discriminatedUnion("type", [
   /** A Sign-in this Client started moved on a step. */
   z.object({ type: z.literal("sign_in"), signIn: SignIn }),
   ...TerminalMessages,
+  ...ExtensionMessages,
 ])
 export type HostMessage = z.infer<typeof HostMessage>
 

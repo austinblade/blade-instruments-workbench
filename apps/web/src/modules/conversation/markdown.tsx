@@ -41,10 +41,34 @@ function fence(children: ReactNode) {
   )
 }
 
-export function Markdown({ text }: { text: string }) {
+export function Markdown({
+  text,
+  onNavigate,
+}: {
+  text: string
+  onNavigate?: (href: string) => boolean
+}) {
+  const components: Components = !onNavigate
+    ? COMPONENTS
+    : {
+        ...COMPONENTS,
+        a: ({ node: _node, href, ...props }) => (
+          <a
+            {...props}
+            href={href}
+            target="_blank"
+            rel="noreferrer"
+            onClick={(event) => {
+              if (href && onNavigate(href)) event.preventDefault()
+            }}
+          />
+        ),
+        // A viewed local document must not load images or disclose its contents over the network.
+        img: ({ alt }) => <span>{alt}</span>,
+      }
   return (
     <div data-markdown className="doc">
-      <ReactMarkdown remarkPlugins={[remarkGfm]} components={COMPONENTS}>
+      <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
         {text}
       </ReactMarkdown>
     </div>

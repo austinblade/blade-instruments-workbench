@@ -163,6 +163,15 @@ importers:
       '@workbench/agent-runtime':
         specifier: workspace:*
         version: link:../../packages/agent-runtime
+      '@workbench/ext-viewer':
+        specifier: workspace:*
+        version: link:../../extensions/viewer
+      '@workbench/extension-api':
+        specifier: workspace:*
+        version: link:../../packages/extension-api
+      '@workbench/extensions':
+        specifier: workspace:*
+        version: link:../../contexts/extensions
       '@workbench/git':
         specifier: workspace:*
         version: link:../../adapters/git
@@ -242,6 +251,12 @@ importers:
       '@workbench/desktop-bridge':
         specifier: workspace:*
         version: link:../../packages/desktop-bridge
+      '@workbench/ext-viewer':
+        specifier: workspace:*
+        version: link:../../extensions/viewer
+      '@workbench/extension-api':
+        specifier: workspace:*
+        version: link:../../packages/extension-api
       '@workbench/host-api':
         specifier: workspace:*
         version: link:../../packages/host-api
@@ -337,6 +352,15 @@ importers:
         specifier: workspace:*
         version: link:../../packages/host-api
 
+  contexts/extensions:
+    dependencies:
+      '@workbench/extension-api':
+        specifier: workspace:*
+        version: link:../../packages/extension-api
+      '@workbench/host-api':
+        specifier: workspace:*
+        version: link:../../packages/host-api
+
   contexts/projects:
     dependencies:
       '@workbench/host-api':
@@ -366,6 +390,25 @@ importers:
         specifier: workspace:*
         version: link:../../packages/host-api
 
+  extensions/viewer:
+    dependencies:
+      '@workbench/extension-api':
+        specifier: workspace:*
+        version: link:../../packages/extension-api
+      lucide-react:
+        specifier: 1.54.0
+        version: 1.54.0(@types/react@19.3.4)(react@19.3.1)
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+    devDependencies:
+      '@types/node':
+        specifier: 24.19.5
+        version: 24.19.5
+      '@types/react':
+        specifier: 19.3.4
+        version: 19.3.4
+
   packages/agent-runtime:
     dependencies:
       '@workbench/host-api':
@@ -377,6 +420,16 @@ importers:
         version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(vite@8.4.4(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.0))
 
   packages/desktop-bridge: {}
+
+  packages/extension-api:
+    dependencies:
+      '@workbench/host-api':
+        specifier: workspace:*
+        version: link:../host-api
+    devDependencies:
+      '@types/react':
+        specifier: 19.3.4
+        version: 19.3.4
 
   packages/host-api:
     dependencies:

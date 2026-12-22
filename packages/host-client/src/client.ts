@@ -3,6 +3,7 @@ import {
   signInEnded,
   type Command,
   type CommandType,
+  type ExtensionInfo,
   type HostMessage,
   type ModelProvider,
   type ResultOf,
@@ -32,6 +33,25 @@ type Pending = {
 type Listener = () => void
 type TerminalOutputListener = (terminalId: string, data: string) => void
 type TerminalExitListener = (terminalId: string, code: number | null) => void
+type ViewOpenedListener = (event: {
+  sessionId: string
+  extensionId: string
+  viewId: string
+  payload?: unknown
+}) => void
+type ExtensionEventListener = (event: {
+  sessionId: string
+  extensionId: string
+  event: string
+  payload?: unknown
+}) => void
+type ViewOpen = { seq: number; payload?: unknown }
+const NO_VIEW_OPENS: readonly ViewOpen[] = []
+
+type ExtensionsChangedListener = (
+  project: string,
+  extensions: ExtensionInfo[]
+) => void
 
 /**
  * A Client of one Host (adr/0001): it sends commands, keeps the Session
@@ -59,6 +79,12 @@ export class HostClient extends HostCommands {
   private readonly listeners = new Set<Listener>()
   private readonly terminalOutputListeners = new Set<TerminalOutputListener>()
   private readonly terminalExitListeners = new Set<TerminalExitListener>()
+  private readonly viewOpenedListeners = new Set<ViewOpenedListener>()
+  private readonly viewOpens = new Map<string, readonly ViewOpen[]>()
+  private viewSequence = 0
+  private readonly extensionEventListeners = new Set<ExtensionEventListener>()
+  private readonly extensionsChangedListeners =
+    new Set<ExtensionsChangedListener>()
   private readonly transport: Transport
   private readonly retry: number[]
   private attempt = 0
@@ -90,6 +116,32 @@ export class HostClient extends HostCommands {
   onTerminalExited(listener: TerminalExitListener) {
     this.terminalExitListeners.add(listener)
     return () => void this.terminalExitListeners.delete(listener)
+  }
+
+  /** Hear when an Extension's Host Part asks to open a Canvas View. */
+  onViewOpened(listener: ViewOpenedListener) {
+    this.viewOpenedListeners.add(listener)
+    return () => void this.viewOpenedListeners.delete(listener)
+  }
+
+  /** Recent requests, including ones that arrived before the Document mounted. */
+  viewOpensFor(sessionId: string, extensionId: string, viewId: string) {
+    return (
+      this.viewOpens.get(JSON.stringify([sessionId, extensionId, viewId])) ??
+      NO_VIEW_OPENS
+    )
+  }
+
+  /** Hear serialisable events pushed by an Extension's Host Part. */
+  onExtensionEvent(listener: ExtensionEventListener) {
+    this.extensionEventListeners.add(listener)
+    return () => void this.extensionEventListeners.delete(listener)
+  }
+
+  /** Hear when a Project's Enabled Extensions change. */
+  onExtensionsChanged(listener: ExtensionsChangedListener) {
+    this.extensionsChangedListeners.add(listener)
+    return () => void this.extensionsChangedListeners.delete(listener)
   }
 
   /** Send a command and wait for the Host's answer. */
@@ -224,14 +276,6 @@ export class HostClient extends HostCommands {
       case "sign_in":
         this.keepSignIn(message.signIn)
         return this.notify()
-      case "terminal_output":
-        for (const listener of this.terminalOutputListeners)
-          listener(message.terminalId, message.data)
-        return
-      case "terminal_exited":
-        for (const listener of this.terminalExitListeners)
-          listener(message.terminalId, message.code)
-        return
       case "event":
         for (const hold of this.attached.get(message.event.sessionId) ?? [])
           hold.receive(message.event)
@@ -249,6 +293,50 @@ export class HostClient extends HostCommands {
         return this.settle(message.id, (p) =>
           p.reject(new Error(message.error))
         )
+      default:
+        return this.receivePush(message)
+    }
+  }
+
+  private receivePush(
+    message: Extract<
+      HostMessage,
+      {
+        type:
+          | "terminal_output"
+          | "terminal_exited"
+          | "view_opened"
+          | "extension_event"
+          | "extensions_changed"
+      }
+    >
+  ) {
+    if (message.type === "terminal_output") {
+      for (const l of this.terminalOutputListeners)
+        l(message.terminalId, message.data)
+    } else if (message.type === "terminal_exited") {
+      for (const l of this.terminalExitListeners)
+        l(message.terminalId, message.code)
+    } else if (message.type === "view_opened") {
+      const key = JSON.stringify([
+        message.sessionId,
+        message.extensionId,
+        message.viewId,
+      ])
+      const previous = this.viewOpens.get(key) ?? NO_VIEW_OPENS
+      this.viewOpens.delete(key)
+      this.viewOpens.set(key, [
+        ...previous.slice(-31),
+        { seq: ++this.viewSequence, payload: message.payload },
+      ])
+      const oldest = this.viewOpens.keys().next().value
+      if (this.viewOpens.size > 128 && oldest) this.viewOpens.delete(oldest)
+      for (const l of this.viewOpenedListeners) l(message)
+    } else if (message.type === "extension_event") {
+      for (const l of this.extensionEventListeners) l(message)
+    } else if (message.type === "extensions_changed") {
+      for (const l of this.extensionsChangedListeners)
+        l(message.project, message.extensions)
     }
   }
 

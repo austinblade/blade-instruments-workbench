@@ -5,6 +5,7 @@ import type {
   ModelChoice,
   PromptAttachment,
   RuntimeSession,
+  RuntimeSessionTools,
   RuntimeSkill,
   SignInRequest,
   SignInStep,
@@ -16,19 +17,13 @@ import { type Branch } from "./branch.ts"
 import { REFRESH_COMMAND, REFRESHED_ENTRY } from "./model-refresh.ts"
 import { scheduleRefresh, waitRefresh } from "./refresh.ts"
 import type { PiRecord, RpcConnection } from "./rpc.ts"
-import { providersOf, runOn, runsOn, usageOf } from "./session-model.ts"
+import { providersOf, reportUsage, runOn, runsOn } from "./session-model.ts"
 import { echoes, piPrompt } from "./prompt-message.ts"
 import { startChild, type ChildOptions } from "./start-child.ts"
 import { Dialogs } from "./questions.ts"
 import { removeSessionFiles } from "./session-files.ts"
+import { handleToolRequest } from "./tool-wire.ts"
 import { Translation } from "./translate.ts"
-
-/*
- * pi behind the Agent Runtime port (adr/0003, adr/0004): one `pi --mode rpc`
- * child per open Session, started through the Process Runner (adr/0008)
- * and stopped by closing its stdin. A Session's id is the id pi gives it,
- * and resuming one starts a child on that id (start-child.ts).
- */
 
 export type PiAccounts = Pick<
   AgentRuntime,
@@ -46,6 +41,7 @@ type Kept = RuntimeSession & {
   connection: RpcConnection
   /** The Skills its Agent is offered: pi's child has each by `--skill`. */
   skills: Skills
+  tools?: RuntimeSessionTools
   translation: Translation
   dialogs: Dialogs
   listeners: Set<(event: AgentEvent) => void>
@@ -56,8 +52,8 @@ type Kept = RuntimeSession & {
   refreshAcknowledged: boolean
 }
 
+/** One private RPC child per Session (adr/0004); see start-child.ts. */
 export class PiRuntime implements AgentRuntime {
-  /** pi reads a steer after its current turn's tool calls. */
   readonly capabilities: Capabilities = { steer: true }
   private readonly sessions = new Map<string, Kept>()
   private readonly opening = new Set<RpcConnection>()
@@ -72,15 +68,21 @@ export class PiRuntime implements AgentRuntime {
     this.log = options.log ?? (() => {})
   }
 
-  open(directory: string, model?: ModelChoice, skills: Skills = []) {
-    return this.start(directory, model, { skills })
+  open(
+    directory: string,
+    model?: ModelChoice,
+    skills: Skills = [],
+    tools?: RuntimeSessionTools
+  ) {
+    return this.start(directory, model, { skills, tools })
   }
 
   async resume(
     sessionId: string,
     directory: string,
     model?: ModelChoice,
-    skills: Skills = []
+    skills: Skills = [],
+    tools?: RuntimeSessionTools
   ) {
     const open = this.sessions.get(sessionId)
     if (open && !open.ended)
@@ -89,7 +91,7 @@ export class PiRuntime implements AgentRuntime {
         directory: open.directory,
         model: await runsOn(open.connection),
       }
-    return this.start(directory, model, { sessionId, skills })
+    return this.start(directory, model, { sessionId, skills, tools })
   }
 
   fork(
@@ -97,11 +99,13 @@ export class PiRuntime implements AgentRuntime {
     directory: string,
     promptIndex: number,
     model?: ModelChoice,
-    skills: Skills = []
+    skills: Skills = [],
+    tools?: RuntimeSessionTools
   ) {
     return this.start(directory, model, {
       sessionId,
       skills,
+      tools,
       branch: { kind: "fork", promptIndex },
     })
   }
@@ -110,16 +114,17 @@ export class PiRuntime implements AgentRuntime {
     sessionId: string,
     directory: string,
     model?: ModelChoice,
-    skills: Skills = []
+    skills: Skills = [],
+    tools?: RuntimeSessionTools
   ) {
     return this.start(directory, model, {
       sessionId,
       skills,
+      tools,
       branch: { kind: "clone" },
     })
   }
 
-  /** A pi child for a Session: a new one, resumed, or branched from one. */
   private async start(
     directory: string,
     model: ModelChoice | undefined,
@@ -127,7 +132,13 @@ export class PiRuntime implements AgentRuntime {
       sessionId,
       skills,
       branch,
-    }: { sessionId?: string; skills: Skills; branch?: Branch }
+      tools,
+    }: {
+      sessionId?: string
+      skills: Skills
+      branch?: Branch
+      tools?: RuntimeSessionTools
+    }
   ) {
     if (this.closed) throw new Error("The Agent Runtime is closed")
     const revision = this.modelRevision
@@ -146,7 +157,7 @@ export class PiRuntime implements AgentRuntime {
             this.emit(kept, kept.translation.started())
         },
       },
-      { sessionId, skills, opening: this.opening, branch }
+      { sessionId, skills, opening: this.opening, branch, tools }
     )
     if (this.closed) {
       await connection.stop(1_000)
@@ -157,6 +168,7 @@ export class PiRuntime implements AgentRuntime {
       directory,
       connection,
       skills,
+      tools,
       translation: new Translation(id, this.log),
       dialogs: new Dialogs(),
       listeners: this.sessions.get(id)?.listeners ?? new Set(),
@@ -242,7 +254,6 @@ export class PiRuntime implements AgentRuntime {
     await session.connection.send({ type: "abort" })
   }
 
-  /** Its child stops, unheard, and pi's file of it goes. */
   async forget(sessionId: string) {
     const session = this.sessions.get(sessionId)
     this.sessions.delete(sessionId)
@@ -308,7 +319,6 @@ export class PiRuntime implements AgentRuntime {
     await Promise.all(sessions.map((session) => this.tryRefresh(session)))
   }
 
-  /** Stop every pi child by closing its stdin, and wait for each to exit. */
   async close(): Promise<ProcessExit[]> {
     this.closed = true
     const connections = [
@@ -318,7 +328,6 @@ export class PiRuntime implements AgentRuntime {
     return Promise.all(connections.map((c) => c.stop()))
   }
 
-  /** The pids of the pi children running now. */
   get pids() {
     return [...this.sessions.values()]
       .filter((s) => !s.ended)
@@ -327,6 +336,7 @@ export class PiRuntime implements AgentRuntime {
 
   private hear(session: Kept, record: PiRecord) {
     if (record.type === "extension_ui_request") {
+      if (handleToolRequest(record, session, this.log)) return
       const question = session.dialogs.asked(record)
       if (question) this.emit(session, [{ type: "question_asked", question }])
       return
@@ -346,18 +356,11 @@ export class PiRuntime implements AgentRuntime {
       void this.logRefreshFailure(session, this.tryRefresh(session))
     this.emit(session, events)
     if (record.type === "turn_end" || record.type === "agent_settled")
-      void this.reportUsage(session)
-  }
-
-  /** Say what the Session has used, if pi can tell. */
-  private async reportUsage(session: Kept) {
-    try {
-      const usage = await usageOf(session.connection)
-      this.emit(session, [{ type: "usage", usage }])
-    } catch (error) {
-      if (!session.ended)
-        this.log(`Session ${session.id}: no usage: ${String(error)}`)
-    }
+      void reportUsage(
+        session,
+        (event) => this.emit(session, [event]),
+        this.log
+      )
   }
 
   private tryRefresh(session: Kept) {

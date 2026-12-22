@@ -1,6 +1,7 @@
 import {
   BookOpenIcon,
   PaletteIcon,
+  PuzzleIcon,
   SettingsIcon,
   UsersRoundIcon,
 } from "lucide-react"
@@ -18,6 +19,7 @@ import { cn } from "@/lib/utils"
 
 import { AccountsSection } from "./accounts"
 import { AppearanceSection, ThemeProvider } from "./appearance"
+import { ExtensionsSection } from "./extensions"
 import { SkillsSection } from "./skills"
 
 /*
@@ -26,7 +28,7 @@ import { SkillsSection } from "./skills"
  * rest under its own header. The Document underneath stays as it was.
  */
 
-export type SectionId = "accounts" | "appearance" | "skills"
+export type SectionId = "accounts" | "appearance" | "skills" | "extensions"
 
 type Section = {
   id: SectionId
@@ -64,6 +66,15 @@ const SECTIONS: Section[] = [
     icon: <BookOpenIcon />,
     keywords: "skill skills slash commands SKILL.md agents",
     body: () => <SkillsSection />,
+  },
+  {
+    id: "extensions",
+    title: "Extensions",
+    blurb:
+      "Optional capabilities enabled per Project. Changes apply to new Sessions.",
+    icon: <PuzzleIcon />,
+    keywords: "extensions viewer views agent tools",
+    body: () => <ExtensionsSection />,
   },
 ]
 

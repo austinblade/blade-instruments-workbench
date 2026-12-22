@@ -2,7 +2,7 @@ import type { Event, ModelChoice } from "@workbench/host-api"
 
 import type { Session } from "../domain/index.ts"
 import { forRuntime, type Offering } from "./offering.ts"
-import type { Agents } from "./ports/index.ts"
+import type { Agents, ToolCatalog } from "./ports/index.ts"
 import { CannotResume } from "./errors.ts"
 
 /** What waking a Session needs from the rest of the sessions context. */
@@ -13,6 +13,8 @@ export type WakingNeeds = {
   record(session: Session, event: Event): void
   /** The Skills each Session offers, taken again as its Agent resumes. */
   offering: Offering
+  /** The Agent Tools a Session receives when its Agent resumes. */
+  tools?: ToolCatalog
 }
 
 /**
@@ -24,6 +26,7 @@ export function createWaking({
   listen,
   record,
   offering,
+  tools,
 }: WakingNeeds) {
   const asleep = new Set<string>()
   const waking = new Map<string, Promise<void>>()
@@ -32,11 +35,16 @@ export function createWaking({
     try {
       const model = session.model ?? undefined
       const offered = await offering.forProject(session.project)
+      const sessionTools = await tools?.forProject(
+        session.project,
+        session.enabledExtensions
+      )
       const resumed = await agents.resume(
         session.id,
         session.project,
         model,
-        forRuntime(offered)
+        forRuntime(offered),
+        sessionTools
       )
       offering.keep(session, offered)
       listen(session)

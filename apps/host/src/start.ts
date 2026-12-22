@@ -1,11 +1,14 @@
 import { randomUUID } from "node:crypto"
+import { realpath } from "node:fs/promises"
 import type { AddressInfo } from "node:net"
 
 import { createAccounts } from "@workbench/accounts"
 import type { AgentRuntime } from "@workbench/agent-runtime"
+import { createExtensions } from "@workbench/extensions"
 import { createGitRepository } from "@workbench/git"
 import { createProcessRunner } from "@workbench/processes-node"
 import { hostFolders, projectFiles } from "@workbench/project-files"
+import { createProjectSettings } from "@workbench/projects"
 import { createSessions } from "@workbench/sessions"
 import { createSourceControl } from "@workbench/source-control"
 import { createTerminals } from "@workbench/terminals"
@@ -14,6 +17,10 @@ import { attachmentFiles } from "./attachment-files.ts"
 import { baseBranchesFile } from "./base-branches.ts"
 import { defaultModelFile } from "./default-model.ts"
 import { eventLogFiles } from "./event-logs.ts"
+import { createExtensionBroadcaster } from "./extensions-api.ts"
+import { extensionsSettingsFile } from "./extensions-store.ts"
+import { extensionTools } from "./extensions-tools.ts"
+import { registeredExtensions } from "./registry.ts"
 import { hostApi } from "./host-api.ts"
 import { projectResolver } from "./projects.ts"
 import { createHostServer } from "./server.ts"
@@ -63,6 +70,17 @@ export type StartedHost = {
 export async function startHost(options: StartOptions): Promise<StartedHost> {
   const epoch = randomUUID().slice(0, 8)
   const skills = hostSkillsIn(options.stateDir)
+  const broadcaster = createExtensionBroadcaster()
+  const runner = createProcessRunner()
+  const repository = createGitRepository(runner)
+  const extensions = createExtensions({
+    extensions: registeredExtensions(),
+    store: createProjectSettings({
+      store: extensionsSettingsFile(options.stateDir),
+      projectKey: async (folder) =>
+        (await repository.commonDir(folder)) ?? realpath(folder),
+    }),
+  })
   const sessions = createSessions({
     agents: options.runtime,
     clock: {
@@ -76,13 +94,14 @@ export async function startHost(options: StartOptions): Promise<StartedHost> {
     store: eventLogFiles(options.stateDir),
     attachments: attachmentFiles(options.stateDir),
     skills: skills.catalog,
+    tools: extensionTools(extensions, broadcaster, options.stateDir),
+    onDrop: (id) => extensions.closeSession(id),
     epoch,
   })
   const accounts = createAccounts({ providers: options.runtime })
   let stop = () => {}
-  const runner = createProcessRunner()
   const sourceControl = createSourceControl({
-    repository: createGitRepository(runner),
+    repository,
     baseBranches: baseBranchesFile(options.stateDir),
   })
   const terminals = createTerminals({
@@ -96,6 +115,9 @@ export async function startHost(options: StartOptions): Promise<StartedHost> {
     skills,
     sourceControl,
     terminals,
+    extensions,
+    broadcaster,
+    stateDir: options.stateDir,
     epoch,
     resolveProject: projectResolver(options.home),
     stop: () => stop(),
@@ -122,6 +144,7 @@ export async function startHost(options: StartOptions): Promise<StartedHost> {
         server.close(() => closed())
       })
       sessions.close()
+      extensions.close()
       await terminals.stopAll()
       await options.closeRuntime?.()
     })())

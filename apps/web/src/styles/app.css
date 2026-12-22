@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@source "../../../../extensions/*/src";
 @import "./blade-instruments/index.css";
 
 /* The workbench's own sizes, beside Blade Instruments UI's. */

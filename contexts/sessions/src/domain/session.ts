@@ -122,12 +122,20 @@ export class Session {
     return this.listing.unread
   }
 
+  get enabledExtensions() {
+    const opened = this.events[0]
+    return opened?.type === "opened" ? opened.enabledExtensions : undefined
+  }
+
   summary(): SessionSummary {
     const { id, project, name, status } = this
     const question = this.question?.title ?? null
     return {
       id,
       project,
+      ...(this.enabledExtensions && {
+        enabledExtensions: this.enabledExtensions,
+      }),
       name,
       status,
       question,

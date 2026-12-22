@@ -7,6 +7,7 @@ import { runFeature } from "./features.ts"
 import { accountSteps } from "./steps/accounts.ts"
 import { attachmentSteps } from "./steps/attachments.ts"
 import { attentionSteps } from "./steps/attention.ts"
+import { extensionSteps } from "./steps/extensions.ts"
 import { frontDoorSteps } from "./steps/front-door.ts"
 import { keepingSteps } from "./steps/keeping.ts"
 import { listingSteps } from "./steps/listing.ts"
@@ -51,6 +52,7 @@ for (const path of features)
       reworkSteps,
       sourceControlSteps,
       terminalSteps,
+      extensionSteps,
     ])
   )
     any = true

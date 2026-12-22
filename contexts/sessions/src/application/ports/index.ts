@@ -1,6 +1,9 @@
 // What the use cases need from outside, named for the need, not for what
 // satisfies it.
-import type { AgentRuntime } from "@workbench/agent-runtime"
+import type {
+  AgentRuntime,
+  RuntimeSessionTools,
+} from "@workbench/agent-runtime"
 import type {
   Attachment,
   Event,
@@ -61,4 +64,12 @@ export type SessionSkill = Skill & { readonly path: string }
 export type SkillCatalog = {
   /** The Skills a Session in `project`, an absolute path, offers now. */
   forProject(project: string): Promise<readonly SessionSkill[]>
+}
+
+/** Which Agent Tools a Session receives when it opens in `project`. */
+export type ToolCatalog = {
+  forProject(
+    project: string,
+    enabledIds?: readonly string[]
+  ): Promise<RuntimeSessionTools & { enabledIds: string[] }>
 }

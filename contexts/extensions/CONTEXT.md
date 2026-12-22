@@ -32,3 +32,13 @@ _Avoid_: client, gui, frontend
 On for a Project, per its Project Settings. A Session gets the Agent Tools
 of the Extensions Enabled when it opens.
 _Avoid_: installed, active, toggled
+
+**Viewer**:
+The Extension that shows a Session's Markdown and HTML in the Canvas,
+with a Preview and a Source view of each open file.
+_Avoid_: previews extension
+
+**Artifacts**:
+Documents kept outside the Project in a folder belonging to one Session,
+under the Host's State Dir. The Viewer accepts files from that folder or
+from the Session's Project, not from another Session's Artifacts.

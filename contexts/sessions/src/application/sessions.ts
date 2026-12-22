@@ -17,6 +17,7 @@ import type {
   DefaultModelStore,
   SessionStore,
   SkillCatalog,
+  ToolCatalog,
 } from "./ports/index.ts"
 import {
   forgetful,
@@ -44,6 +45,10 @@ export type SessionsOptions = {
   attachments?: AttachmentStore
   /** Which Skills a Session offers; none if absent. */
   skills?: SkillCatalog
+  /** Which Agent Tools a Session receives when it opens; none if absent. */
+  tools?: ToolCatalog
+  /** Release capabilities tied to a deleted Session. */
+  onDrop?(id: string): void
   /** This run of the Host: every Sequence it numbers is within it. */
   epoch: string
   /** How many of each Session's latest Events are kept for replay. */
@@ -96,6 +101,8 @@ export function createSessions({
   store = forgetful(),
   attachments = memoryAttachments(),
   skills = noSkills(),
+  tools,
+  onDrop,
   epoch,
   replayWindow = 1000,
 }: SessionsOptions) {
@@ -150,7 +157,7 @@ export function createSessions({
     agents.events(session.id, (event) => hear(session, event))
 
   const offering = createOffering(skills)
-  const waking = createWaking({ agents, listen, record, offering })
+  const waking = createWaking({ agents, listen, record, offering, tools })
   const awake = waking.awake
   const prompting = createPrompting({
     agents,
@@ -193,18 +200,19 @@ export function createSessions({
   const openOn = async (
     project: string,
     model: ModelChoice | undefined,
-    offered: Parameters<typeof forRuntime>[0]
+    offered: Parameters<typeof forRuntime>[0],
+    sessionTools?: Awaited<ReturnType<ToolCatalog["forProject"]>>
   ) => {
     const skills = forRuntime(offered)
-    if (model) return agents.open(project, model, skills)
+    if (model) return agents.open(project, model, skills, sessionTools)
     const preferred = defaults.read()
     if (preferred)
       try {
-        return await agents.open(project, preferred, skills)
+        return await agents.open(project, preferred, skills, sessionTools)
       } catch {
         // Its provider was signed out, or no longer offers it.
       }
-    return agents.open(project, undefined, skills)
+    return agents.open(project, undefined, skills, sessionTools)
   }
 
   /** A Session leaves the Host for good, and its Agent with it. */
@@ -216,6 +224,7 @@ export function createSessions({
     await agents.forget(id)
     store.remove(id)
     attachments.remove(id)
+    onDrop?.(id)
     notify()
   }
 
@@ -238,10 +247,16 @@ export function createSessions({
      */
     async open(project: string, model?: ModelChoice): Promise<SessionSummary> {
       const offered = await offering.forProject(project)
-      const opened = await openOn(project, model, offered)
+      const sessionTools = await tools?.forProject(project)
+      const opened = await openOn(project, model, offered, sessionTools)
       const session = add(opened.id, project)
       offering.keep(session, offered)
-      record(session, { type: "opened", project, at: clock.now() })
+      record(session, {
+        type: "opened",
+        project,
+        at: clock.now(),
+        ...(sessionTools && { enabledExtensions: sessionTools.enabledIds }),
+      })
       if (opened.model)
         record(session, { type: "model_chosen", model: opened.model })
       listen(session)
@@ -296,6 +311,7 @@ export function createSessions({
       clock,
       attachments,
       offering,
+      tools,
       find,
       add,
       listen,
@@ -324,6 +340,11 @@ export function createSessions({
     },
 
     list,
+
+    /** Project and Extension offering of an existing Session. */
+    describe(id: string) {
+      return find(id).summary()
+    },
 
     /**
      * The Host is closing. Nothing its Agents say from now on is kept, so

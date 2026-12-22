@@ -1,6 +1,9 @@
 import { branchChild, type Branch } from "./branch.ts"
 import { within } from "./child.ts"
-import type { RuntimeSkill } from "@workbench/agent-runtime"
+import type {
+  RuntimeSessionTools,
+  RuntimeSkill,
+} from "@workbench/agent-runtime"
 import type { ProcessRunner } from "@workbench/sandbox"
 
 import {
@@ -12,6 +15,8 @@ import {
   type LocalModel,
 } from "./launch.ts"
 import { RpcConnection, type ConnectionOptions, type Direction } from "./rpc.ts"
+
+import { extensionsWithTools, registerTools } from "./tool-wire.ts"
 
 const START_TIMEOUT_MS = 30_000
 
@@ -65,11 +70,13 @@ export async function startChild(
     skills,
     opening,
     branch,
+    tools,
   }: {
     sessionId?: string
     skills: readonly RuntimeSkill[]
     opening: Set<RpcConnection>
     branch?: Branch
+    tools?: RuntimeSessionTools
   }
 ) {
   const paths = piPaths(options.stateDir)
@@ -82,7 +89,7 @@ export async function startChild(
       options.entry ?? rpcEntry(),
       options.localModel,
       sessionId,
-      options.extensions,
+      extensionsWithTools(options.extensions, tools),
       skills
     ),
     cwd: directory,
@@ -109,6 +116,11 @@ export async function startChild(
           "pi didn't branch in time"
         )
       : state.data.sessionId
+    await within(
+      registerTools(connection, tools),
+      options.startTimeoutMs ?? START_TIMEOUT_MS,
+      "pi didn't register Workbench tools in time"
+    )
     return { connection, id }
   } catch (error) {
     await connection.stop(1_000)

@@ -15,6 +15,9 @@
   "dependencies": {
     "@workbench/accounts": "workspace:*",
     "@workbench/agent-runtime": "workspace:*",
+    "@workbench/ext-viewer": "workspace:*",
+    "@workbench/extension-api": "workspace:*",
+    "@workbench/extensions": "workspace:*",
     "@workbench/git": "workspace:*",
     "@workbench/host-api": "workspace:*",
     "@workbench/local-host": "workspace:*",

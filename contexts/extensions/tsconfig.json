@@ -1,0 +1,7 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "references": [
+    { "path": "../../packages/host-api" },
+    { "path": "../../packages/extension-api" }
+  ]
+}

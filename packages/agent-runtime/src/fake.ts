@@ -1,5 +1,6 @@
 import { FakeAccounts, type FakeAccountsOptions } from "./fake-accounts.ts"
 import { FakeModels, type FakeModel } from "./fake-models.ts"
+import { FakeTools } from "./fake-offered-tools.ts"
 import { workRun } from "./fake-run.ts"
 import type { Page } from "./fake-write.ts"
 import type {
@@ -18,6 +19,7 @@ import type {
   ModelChoice,
   PromptAttachment,
   RuntimeSession,
+  RuntimeSessionTools,
   RuntimeSkill,
   SignInRequest,
   SignInStep,
@@ -36,15 +38,10 @@ import { skillNamed } from "./skills.ts"
  * at that moment: `requests` lists them. `offers` scripts a provider's
  * Models (fake-models.ts), and `reportUsage` what a Session has used.
  *
- * It remembers nothing between instances, as a Host restart makes a new
- * one, but it resumes any Session by its id: `resumed` lists them. Set
- * `resumes` false for one that can't. `offered` is the Skills each Session
- * was opened or resumed with; a Prompt or steer that names one records it.
- *
- * Its Accounts are fake-accounts.ts's. Each Session's Agent can use what
- * was signed in to when it last took up the Accounts: at once when it is
- * waiting, and when its Run settles if it is working, as a real Agent that
- * has to restart to see a new Credential does.
+ * It resumes any Session by id unless `resumes` is false. `offered` records
+ * Skills, and `offeredTools` the Extension tools each Session received.
+ * Its Accounts (fake-accounts.ts) change at once for an idle Agent, or when
+ * a working Agent's Run settles.
  */
 
 type Skills = readonly RuntimeSkill[]
@@ -92,6 +89,9 @@ export class FakeRuntime implements AgentRuntime {
   readonly cloned: { from: string; to: string }[] = []
   /** The Skills each Session's Agent was offered, by the Session's id. */
   readonly offered = new Map<string, readonly RuntimeSkill[]>()
+  private readonly tools = new FakeTools()
+  readonly offeredTools = this.tools.offered
+  readonly invokeTool = this.tools.invoke
   /** Whether it can resume a Session it doesn't have open. */
   resumes = true
   /** Unique to this instance, so a restarted Host's new Sessions are new. */
@@ -104,7 +104,6 @@ export class FakeRuntime implements AgentRuntime {
   >
   private readonly accounts: FakeAccounts
   private ids = 0
-
   constructor(options: FakeRuntimeOptions = {}) {
     this.options = {
       reply: options.reply ?? DEFAULT_REPLY,
@@ -164,23 +163,29 @@ export class FakeRuntime implements AgentRuntime {
     return [...this.sessions.values()].some((s) => s.run?.release)
   }
 
-  async open(directory: string, wanted?: ModelChoice, skills: Skills = []) {
+  async open(
+    directory: string,
+    wanted?: ModelChoice,
+    skills: Skills = [],
+    tools?: RuntimeSessionTools
+  ) {
     const id = `fake-${this.instance}-${++this.ids}`
-    return this.keep(id, directory, wanted, skills)
+    return this.keep(id, directory, wanted, skills, tools)
   }
 
   async resume(
     sessionId: string,
     directory: string,
     wanted?: ModelChoice,
-    skills: Skills = []
+    skills: Skills = [],
+    tools?: RuntimeSessionTools
   ) {
     const open = this.sessions.get(sessionId)
     if (open)
       return { id: open.id, directory: open.directory, model: open.model }
     if (!this.resumes) throw new Error("This Agent Runtime can't resume it")
     this.resumed.push({ sessionId, directory })
-    return this.keep(sessionId, directory, wanted, skills)
+    return this.keep(sessionId, directory, wanted, skills, tools)
   }
 
   async fork(
@@ -188,9 +193,10 @@ export class FakeRuntime implements AgentRuntime {
     directory: string,
     promptIndex: number,
     wanted?: ModelChoice,
-    skills: Skills = []
+    skills: Skills = [],
+    tools?: RuntimeSessionTools
   ) {
-    const opened = await this.open(directory, wanted, skills)
+    const opened = await this.open(directory, wanted, skills, tools)
     this.forked.push({ from: sessionId, to: opened.id, promptIndex })
     return opened
   }
@@ -199,9 +205,10 @@ export class FakeRuntime implements AgentRuntime {
     sessionId: string,
     directory: string,
     wanted?: ModelChoice,
-    skills: Skills = []
+    skills: Skills = [],
+    tools?: RuntimeSessionTools
   ) {
-    const opened = await this.open(directory, wanted, skills)
+    const opened = await this.open(directory, wanted, skills, tools)
     this.cloned.push({ from: sessionId, to: opened.id })
     return opened
   }
@@ -210,10 +217,12 @@ export class FakeRuntime implements AgentRuntime {
     id: string,
     directory: string,
     wanted: ModelChoice | undefined,
-    skills: Skills
+    skills: Skills,
+    tools?: RuntimeSessionTools
   ) {
     const model = this.catalog.resolve(this.accounts.signedIn, wanted)
     this.offered.set(id, skills)
+    this.tools.keep(id, tools)
     this.sessions.set(id, {
       id,
       directory,
@@ -280,6 +289,7 @@ export class FakeRuntime implements AgentRuntime {
   async forget(sessionId: string) {
     const session = this.sessions.get(sessionId)
     this.sessions.delete(sessionId)
+    this.tools.forget(sessionId)
     session?.listeners.clear()
     const run = session?.run
     if (!run) return

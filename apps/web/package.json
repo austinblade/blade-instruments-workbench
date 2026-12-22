@@ -17,6 +17,8 @@
     "@tanstack/react-router": "1.171.0",
     "@tanstack/react-start": "1.170.1",
     "@workbench/desktop-bridge": "workspace:*",
+    "@workbench/ext-viewer": "workspace:*",
+    "@workbench/extension-api": "workspace:*",
     "@workbench/host-api": "workspace:*",
     "@workbench/host-client": "workspace:*",
     "@xterm/addon-fit": "^0.11.0",

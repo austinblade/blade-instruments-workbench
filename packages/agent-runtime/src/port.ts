@@ -41,6 +41,34 @@ export type RuntimeSession = {
  */
 export type RuntimeSkill = { readonly name: string; readonly path: string }
 
+/** An Agent Tool offered to a Session's Agent by an Enabled Extension. */
+export type RuntimeTool = {
+  readonly name: string
+  readonly label: string
+  readonly description: string
+  readonly parameters: Readonly<Record<string, unknown>>
+}
+
+/** What a workbench-handled Agent Tool returns to the Agent Runtime. */
+export type RuntimeToolResult = {
+  readonly text: string
+  readonly details?: Readonly<Record<string, unknown>>
+  readonly isError?: boolean
+}
+
+/** Handles an Agent Tool call from a Session back into the Host. */
+export type RuntimeToolHandler = (
+  sessionId: string,
+  name: string,
+  input: Readonly<Record<string, unknown>>
+) => Promise<RuntimeToolResult>
+
+/** The Agent Tools and handler a Session receives when it opens. */
+export type RuntimeSessionTools = {
+  readonly tools: readonly RuntimeTool[]
+  readonly call: RuntimeToolHandler
+}
+
 /** Which optional operations this Agent Runtime supports. */
 export type Capabilities = {
   /** Steering a Run: `steer` and `takeBackSteers`. */
@@ -131,7 +159,8 @@ export interface AgentRuntime {
   open(
     directory: string,
     model?: ModelChoice,
-    skills?: readonly RuntimeSkill[]
+    skills?: readonly RuntimeSkill[],
+    tools?: RuntimeSessionTools
   ): Promise<RuntimeSession & { model: ModelChoice | null }>
   /**
    * Reopen a Session this Agent Runtime opened before, perhaps before a
@@ -143,7 +172,8 @@ export interface AgentRuntime {
     sessionId: string,
     directory: string,
     model?: ModelChoice,
-    skills?: readonly RuntimeSkill[]
+    skills?: readonly RuntimeSkill[],
+    tools?: RuntimeSessionTools
   ): Promise<RuntimeSession & { model: ModelChoice | null }>
   /**
    * Fork a Session before its `promptIndex`-th Prompt (0-based) into a new
@@ -155,7 +185,8 @@ export interface AgentRuntime {
     directory: string,
     promptIndex: number,
     model?: ModelChoice,
-    skills?: readonly RuntimeSkill[]
+    skills?: readonly RuntimeSkill[],
+    tools?: RuntimeSessionTools
   ): Promise<RuntimeSession & { model: ModelChoice | null }>
   /**
    * Clone a Session at its current end into a new Session in `directory`,
@@ -165,7 +196,8 @@ export interface AgentRuntime {
     sessionId: string,
     directory: string,
     model?: ModelChoice,
-    skills?: readonly RuntimeSkill[]
+    skills?: readonly RuntimeSkill[],
+    tools?: RuntimeSessionTools
   ): Promise<RuntimeSession & { model: ModelChoice | null }>
   /**
    * Ask a Session's Agent something. Resolves once the Agent has taken it

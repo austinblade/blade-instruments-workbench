@@ -1,0 +1,20 @@
+{
+  "name": "@workbench/ext-viewer",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./manifest": "./src/manifest.ts",
+    "./web": "./src/web.tsx"
+  },
+  "dependencies": {
+    "@workbench/extension-api": "workspace:*",
+    "lucide-react": "1.54.0",
+    "react": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.4",
+    "@types/node": "24.19.5"
+  }
+}

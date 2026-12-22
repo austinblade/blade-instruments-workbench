@@ -38,6 +38,19 @@ export async function runOn(connection: RpcConnection, choice: ModelChoice) {
   return now
 }
 
+/** Report Usage when the child can still provide it. */
+export async function reportUsage(
+  session: { id: string; connection: RpcConnection; ended: boolean },
+  emit: (event: AgentEvent) => void,
+  log: (line: string) => void
+) {
+  try {
+    emit({ type: "usage", usage: await usageOf(session.connection) })
+  } catch (error) {
+    if (!session.ended) log(`Session ${session.id}: no usage: ${String(error)}`)
+  }
+}
+
 /** What the Session has used, as far as pi knows. */
 export async function usageOf(connection: RpcConnection): Promise<Usage> {
   const stats = await connection.send({ type: "get_session_stats" })

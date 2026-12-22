@@ -3,6 +3,7 @@
 export { findFiles } from "./find-files.ts"
 export { browseFolders, projectBranch } from "./folders.ts"
 export { hostSkills, skillsFor } from "./skills.ts"
+export { createProjectSettings, type ProjectSettingsStore } from "./settings.ts"
 export type {
   HostFolders,
   ListedFolder,

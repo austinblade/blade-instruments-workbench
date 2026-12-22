@@ -5,6 +5,7 @@ import {
   type HostMessage,
 } from "@workbench/host-api"
 import type { Accounts } from "@workbench/accounts"
+import type { Extensions } from "@workbench/extensions"
 import {
   browseFolders,
   findFiles,
@@ -16,6 +17,11 @@ import type { Hold, Sessions } from "@workbench/sessions"
 import type { SourceControl } from "@workbench/source-control"
 import type { Terminals } from "@workbench/terminals"
 
+import {
+  EXTENSION_COMMANDS,
+  runExtensions,
+  type ExtensionBroadcaster,
+} from "./extensions-api.ts"
 import type { HostSkills } from "./skills.ts"
 import { runSourceControl } from "./source-control-api.ts"
 import { runTerminals, TERMINAL_COMMANDS } from "./terminals-api.ts"
@@ -33,6 +39,9 @@ export type HostApiOptions = {
   sourceControl: SourceControl
   /** Interactive Terminals kept by the Host per Project. */
   terminals: Terminals
+  extensions: Extensions
+  broadcaster: ExtensionBroadcaster
+  stateDir: string
   epoch: string
   /** A Project's folder as a Client named it, as an absolute path; or throw. */
   resolveProject(path: string): Promise<string>
@@ -49,8 +58,10 @@ type Send = (message: HostMessage) => void
  * Sign-ins it started.
  */
 export function hostApi(options: HostApiOptions): HostEndpoint {
+  let nextClient = 0
   return {
     connect(send) {
+      const clientId = String(++nextClient)
       const attached = new Map<string, Hold>()
       const attachedTerminals = new Map<string, () => void>()
       const signingIn = new Set<string>()
@@ -65,6 +76,7 @@ export function hostApi(options: HostApiOptions): HostEndpoint {
         (providers) => sendOpen({ type: "providers", providers }),
         () => {}
       )
+      const unwatchExtensions = options.broadcaster.subscribe(sendOpen)
       const unwatchAccounts = options.accounts.watch((providers) =>
         send({ type: "providers", providers })
       )
@@ -81,6 +93,8 @@ export function hostApi(options: HostApiOptions): HostEndpoint {
           run(command, {
             ...options,
             send: sendOpen,
+            clientId,
+            isOpen: () => open,
             attached,
             attachedTerminals,
             signingIn,
@@ -95,6 +109,8 @@ export function hostApi(options: HostApiOptions): HostEndpoint {
           open = false
           unwatch()
           unwatchAccounts()
+          unwatchExtensions()
+          options.extensions.closeClient(clientId)
           for (const id of signingIn) {
             try {
               options.accounts.cancel(id)
@@ -114,6 +130,8 @@ export function hostApi(options: HostApiOptions): HostEndpoint {
 
 type Context = HostApiOptions & {
   send: Send
+  clientId: string
+  isOpen(): boolean
   attached: Map<string, Hold>
   attachedTerminals: Map<string, () => void>
   /** The Sign-ins this connection started, by id. */
@@ -176,6 +194,8 @@ const SOURCE_CONTROL_COMMANDS = new Set<Command["type"]>([
 ])
 
 function run(command: Command, context: Context) {
+  if (EXTENSION_COMMANDS.has(command.type))
+    return runExtensions(command, context)
   if (TERMINAL_COMMANDS.has(command.type)) return runTerminals(command, context)
   if (SOURCE_CONTROL_COMMANDS.has(command.type))
     return runSourceControl(

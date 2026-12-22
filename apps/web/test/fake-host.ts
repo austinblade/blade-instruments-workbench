@@ -17,6 +17,7 @@ import {
 
 import { FakeAccounts } from "./fake-accounts"
 import { FakeAgent, type Script } from "./fake-agent"
+import { FakeExtensions } from "./fake-extensions"
 import { FakeFolders } from "./fake-folders"
 import { archive, listed, runListing, unlisted } from "./fake-listing"
 import { FakeModels } from "./fake-models"
@@ -25,14 +26,7 @@ import { FakeSkills } from "./fake-skills"
 import { FakeSourceControl } from "./fake-source-control"
 import { FakeTerminals } from "./fake-terminals"
 
-/*
- * A Host for the `@web` Seam: it speaks the Host API, typed by host-api and
- * checked on every message, and keeps each Session's Event Log in memory.
- * Its Agent is scripted in the workbench's words, as the Fake Runtime's is,
- * and so are its Accounts (fake-accounts.ts).
- * The Workbench reaches it through host-client's in-memory transport, so
- * everything above the transport is the real Client.
- */
+/** The `@web` Seam: a scripted Host behind the real Client's in-memory transport. */
 
 type Kept = {
   summary: SessionSummary
@@ -68,10 +62,14 @@ export class FakeHost implements HostEndpoint {
   readonly folders = new FakeFolders(this.home)
   readonly sourceControl = new FakeSourceControl(this.home)
   readonly terminals = new FakeTerminals(this.home)
+  readonly extensions = new FakeExtensions(
+    (path) => this.resolve(path),
+    (message) => {
+      for (const send of this.sends) send(message)
+    }
+  )
   readonly openedWith: { project: string; text: string; sessionId: string }[] =
     []
-
-  // ---- What a Scenario says ------------------------------------------------
 
   /** The Project at `path` holds `files`, in the order the Host ranks them. */
   holds(path: string, files: string[]) {
@@ -93,7 +91,10 @@ export class FakeHost implements HostEndpoint {
     const id = `session-${++this.ids}`
     const project = this.resolve(path)
     this.sessions.set(id, {
-      summary: unlisted(id, project),
+      summary: {
+        ...unlisted(id, project),
+        enabledExtensions: this.extensions.offered(project),
+      },
       log: [],
       conversation: emptyConversation,
     })
@@ -300,6 +301,7 @@ export class FakeHost implements HostEndpoint {
 
   private runDelegated(command: Command, send: (m: HostMessage) => void) {
     return (
+      this.extensions.run(command) ??
       this.terminals.run(command, send) ??
       this.sourceControl.run(command) ??
       this.folders.run(
@@ -359,8 +361,6 @@ export class FakeHost implements HostEndpoint {
       conversation: kept.conversation,
     }
   }
-
-  // ---- The Event Log -----------------------------------------------------------
 
   private record(sessionId: string, event: Event) {
     const kept = this.find(sessionId)

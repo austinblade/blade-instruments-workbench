@@ -1,0 +1,13 @@
+{
+  "name": "@workbench/extensions",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@workbench/extension-api": "workspace:*",
+    "@workbench/host-api": "workspace:*"
+  }
+}

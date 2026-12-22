@@ -1,0 +1,15 @@
+{
+  "name": "@workbench/extension-api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@workbench/host-api": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.4"
+  }
+}

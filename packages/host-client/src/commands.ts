@@ -341,6 +341,45 @@ export abstract class HostCommands {
     ).terminals
   }
 
+  /** List Extensions and whether each is Enabled for a Project. */
+  async listExtensions(project: string) {
+    return (await this.request({ type: "list_extensions", project })).extensions
+  }
+
+  /** Enable or disable an Extension for a Project (applies to new Sessions). */
+  async setExtensionEnabled(
+    project: string,
+    extensionId: string,
+    enabled: boolean
+  ) {
+    return (
+      await this.request({
+        type: "set_extension_enabled",
+        project,
+        extensionId,
+        enabled,
+      })
+    ).extensions
+  }
+
+  /** Send a message-only request to an Extension's Host Part. */
+  async extensionRequest(
+    sessionId: string,
+    extensionId: string,
+    action: string,
+    payload?: unknown
+  ) {
+    return (
+      await this.request({
+        type: "extension_request",
+        sessionId,
+        extensionId,
+        action,
+        ...(payload !== undefined ? { payload } : {}),
+      })
+    ).result
+  }
+
   /**
    * Stop the Host (the Stop command). It answers before it goes, and then
    * the link is lost: `close()` this Client after.

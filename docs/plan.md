@@ -120,13 +120,15 @@ green.
    (`Esc` to restore), per-Document Tab and open-state persistence, `⌥⌘B`
    and Search palette toggling, and `useCanvas()`/`useCanvasView()` View
    registration (`hideEmpty` keeps it hidden until a Document offers Views).
-10. **Source control:** the Changes (diffs, stage, discard), a Worktree per
-    Session, commit, and finishing back to the Base Branch.
-11. **Terminal:** a dock of terminals, and a Project's run configurations.
-12. **Extensions:** `extension-api`, the registries and Extensions Enabled
-    per Project (adr/0009); then the **Viewer**, driver's previews: a
-    Session's markdown and HTML rendered in the Canvas, live as the Agent
-    rewrites them, and opened there by the Agent.
+10. **Built:** Source control: review, stage and discard Changes; start a
+    Session in a Worktree; commit staged Changes; finish to the Base Branch.
+11. **Built:** Terminal: interactive shells in a Canvas Tab, kept by the
+    Host across window closes. Run Configurations are deferred.
+12. **Built:** Extensions and Viewer. Settings enables compiled-in
+    Extensions per Project; each new Session keeps its own offering
+    (adr/0009). The Agent opens Markdown and sandboxed HTML from the
+    Project or Session Artifacts in the Canvas. Viewer tabs offer Preview
+    and Source and follow changes to open files.
 
 Not now: web search and fetch (pi has none of its own, so the Agent works
 without the web), checkpoints and rewinding code, and driver's other
