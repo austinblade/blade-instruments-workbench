@@ -1,5 +1,7 @@
 node_modules/
 dist/
+# Desktop's packaged app (apps/desktop/scripts/package.ts).
+release/
 .output/
 .tanstack/
 .vitest/

@@ -1,21 +1,25 @@
 {
   "name": "@workbench/desktop",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "main": "src/main.ts",
   "scripts": {
     "start": "electron .",
-    "smoke": "node scripts/smoke.ts"
+    "smoke": "node scripts/smoke.ts",
+    "package": "node scripts/package.ts"
   },
   "dependencies": {
     "@workbench/desktop-bridge": "workspace:*",
     "@workbench/host-client": "workspace:*",
-    "@workbench/local-host": "workspace:*"
+    "@workbench/local-host": "workspace:*",
+    "electron-updater": "6.8.11"
   },
   "devDependencies": {
     "@types/node": "24.19.5",
     "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "esbuild": "0.28.2",
     "playwright": "1.66.1"
   }
 }

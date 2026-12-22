@@ -22,6 +22,8 @@ export type LocalHostOptions = {
   execPath: string
   /** The Host's entry point, run as a file: apps never import each other. */
   entry: string
+  /** The built Workbench the Host serves; the Host's own default if unset. */
+  webDir?: string
 }
 
 export type LocalHost = {
@@ -107,6 +109,7 @@ async function startHost(options: LocalHostOptions): Promise<Running> {
       WORKBENCH_STATE_DIR: options.stateDir,
       WORKBENCH_VERSION: options.version,
       WORKBENCH_HOST_PORT: "0",
+      ...(options.webDir ? { WORKBENCH_WEB_DIR: options.webDir } : {}),
     },
   })
   closeSync(log)

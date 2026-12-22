@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Desktop's hardened-runtime exceptions (adr/0011), for the app and every
+  binary in it. Each is one the runtime needs; nothing else is relaxed.
+-->
+<plist version="1.0">
+<dict>
+  <!--
+    V8 compiles JavaScript to machine code at run time: in Electron's main
+    process and renderers, and in the Host and each Agent, which run on the
+    same binary as Node (ELECTRON_RUN_AS_NODE, adr/0002).
+  -->
+  <key>com.apple.security.cs.allow-jit</key>
+  <true/>
+  <!--
+    V8 also writes executable memory it doesn't map with MAP_JIT (its
+    WebAssembly and code-space paths), which allow-jit alone doesn't cover;
+    Electron's own guidance is to grant both.
+  -->
+  <key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+  <true/>
+</dict>
+</plist>

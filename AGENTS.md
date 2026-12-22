@@ -39,6 +39,8 @@ below.
   `WORKBENCH_STATE_DIR` for a second, throwaway Host.
 - First run: `pnpm install`, then `pnpm exec playwright install chromium`.
   `pnpm --filter @workbench/desktop smoke` checks Desktop's window by hand.
+- `pnpm --filter @workbench/desktop package` builds Workbench.app, a DMG
+  and a ZIP for Apple Silicon into `apps/desktop/release/` (adr/0011).
 - `pnpm smoke` checks the pinned Agent Runtime against a local model.
   `pnpm e2e` builds the Workbench and uses it through Chromium, on a real
   Host running pinned pi against a local model. Both stay offline. Run them

@@ -13,3 +13,5 @@ allowBuilds:
   esbuild: true
   node-pty: true
   protobufjs: false
+  # electron-builder's Windows installer; Desktop ships for macOS only.
+  electron-winstaller: false

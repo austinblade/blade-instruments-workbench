@@ -8,6 +8,7 @@ import { workbench } from "./eslint.workbench.js"
 export default defineConfig([
   globalIgnores([
     "**/dist/**",
+    "**/release/**",
     "**/.output/**",
     "**/.tanstack/**",
     ".vitest/**",

@@ -113,6 +113,7 @@ module.exports = {
       path: [
         "(^|/)node_modules/",
         "(^|/)dist/",
+        "(^|/)release/",
         "\\.gen\\.ts$",
         "^spikes/",
         "^scripts/checks/fixtures/",
