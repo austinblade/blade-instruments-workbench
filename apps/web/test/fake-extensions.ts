@@ -91,12 +91,21 @@ export class FakeExtensions {
     }
     const content = this.documents.get(key)
     if (content === undefined) throw new Error("No document")
-    return {
+    const document = (text: string) => ({
       path,
       title: path.split("/").at(-1),
       kind: path.endsWith(".html") ? "html" : "markdown",
       source: "project",
-      content,
+      content: text,
+      revision: text,
+    })
+    if (action === "save") {
+      const draft = payload as { content: string; revision: string }
+      if (draft.revision !== content)
+        return { status: "conflict", document: document(content) }
+      this.change(sessionId, path, draft.content)
+      return { status: "saved", document: document(draft.content) }
     }
+    return document(content)
   }
 }

@@ -68,3 +68,33 @@ Feature: View documents
     Scenario: When the Viewer Extension is disabled, the Canvas does not offer a Viewer Tab
       Given a Session in "~/dev/tally" with the "viewer" Extension disabled
       Then the Canvas does not offer a "Viewer" View
+
+  Rule: The rendered Markdown and numbered Source are always editable and share one autosaved draft
+
+    @web
+    Scenario: Editing a rendered heading saves Markdown and updates Source
+      Given a Session in "~/dev/tally" with "docs/notes.md" open in the Viewer
+      When I replace the rendered heading with "Edited in Preview"
+      And I switch the Viewer to "Source"
+      Then the Source editor shows "## Edited in Preview" with line numbers and highlighting
+      And the Host reads "docs/notes.md" as "## Edited in Preview"
+
+    @web
+    Scenario: Editing HTML Source saves and refreshes the sandboxed Preview
+      Given a Session in "~/dev/tally" with the "viewer" Extension Enabled
+      When the Agent opens "report.html" in the Viewer
+      And I switch the Viewer to "Source"
+      And I replace Source with "<h1>Updated</h1>"
+      Then the Host reads "report.html" as "<h1>Updated</h1>"
+      When I switch the Viewer to "Preview"
+      Then the sandboxed Preview contains "<h1>Updated</h1>"
+
+  Rule: Autosave never replaces a newer disk version with an older draft
+
+    @web
+    Scenario: A disk update pauses autosave and preserves my draft
+      Given a Session in "~/dev/tally" with "docs/notes.md" open in the Viewer
+      When I switch the Viewer to "Source"
+      And I replace Source with "My draft" just as "docs/notes.md" changes on disk to "Agent's update"
+      Then the Viewer keeps "My draft" and shows a save conflict
+      And the Host reads "docs/notes.md" as "Agent's update"

@@ -8,6 +8,8 @@ import {
 } from "prosemirror-markdown"
 import { type Node, Schema } from "prosemirror-model"
 
+import { tableNodes, tableTokens, writeTable } from "./markdown-table.ts"
+
 const heading = commonmark.spec.nodes.get("heading")!
 const image = commonmark.spec.nodes.get("image")!
 const link = commonmark.spec.marks.get("link")!
@@ -45,6 +47,7 @@ const schema = new Schema({
       leafText: () => "\n",
       toDOM: () => ["span", " "],
     })
+    .append(tableNodes)
     .addToEnd("raw_markdown", {
       content: "text*",
       group: "block",
@@ -57,21 +60,31 @@ const schema = new Schema({
         0,
       ],
     }),
-  marks: commonmark.spec.marks.update("link", {
-    ...link,
-    parseDOM: [],
-    // Navigation is explicit; even middle click cannot follow untrusted URLs.
-    toDOM: (mark) => [
-      "a",
-      {
-        role: "link",
-        tabindex: "0",
-        "data-markdown-href": mark.attrs.href,
-        title: mark.attrs.title,
+  marks: commonmark.spec.marks
+    .addToEnd("strike", { toDOM: () => ["del", 0] })
+    .update("link", {
+      ...link,
+      parseDOM: [],
+      toDOM(mark) {
+        const href = String(mark.attrs.href)
+        const external = /^(?:https?:\/\/|mailto:)[^\s\\\p{Cc}]+$/iu.test(href)
+        return [
+          "a",
+          {
+            role: "link",
+            tabindex: "0",
+            "data-markdown-href": href,
+            title: mark.attrs.title,
+            ...(external && {
+              href,
+              target: "_blank",
+              rel: "noopener noreferrer",
+            }),
+          },
+          0,
+        ]
       },
-      0,
-    ],
-  }),
+    }),
 })
 
 // Raw HTML is recognized only to delimit it. It never reaches a DOM parser.
@@ -81,11 +94,16 @@ const tokenizer = MarkdownIt("commonmark", { html: true }).enable([
 ])
 const parser = new MarkdownParser(schema, tokenizer, {
   ...defaultMarkdownParser.tokens,
+  ...tableTokens,
+  s: { mark: "strike" },
   softbreak: { node: "soft_break" },
 })
 const serializer = new MarkdownSerializer(
   {
     ...defaultMarkdownSerializer.nodes,
+    table(state, node) {
+      writeTable(state, node, (doc) => serializer.serialize(doc))
+    },
     soft_break(state, _node, parent, index) {
       if (index > 0 && index < parent.childCount - 1) state.write("\n")
     },
@@ -94,7 +112,15 @@ const serializer = new MarkdownSerializer(
       state.closeBlock(node)
     },
   },
-  defaultMarkdownSerializer.marks
+  {
+    ...defaultMarkdownSerializer.marks,
+    strike: {
+      open: "~~",
+      close: "~~",
+      mixable: true,
+      expelEnclosingWhitespace: true,
+    },
+  }
 )
 
 function literal(source: string) {

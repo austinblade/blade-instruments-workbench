@@ -1,5 +1,5 @@
 import { expect } from "vitest"
-import { page } from "vitest/browser"
+import { page, userEvent } from "vitest/browser"
 
 import type { Steps } from "../features"
 import { world } from "../world"
@@ -106,7 +106,7 @@ export const extensionSteps: Steps = (step) => {
   step("the Viewer shows the raw source of {string}", async (path: string) => {
     expect(pane()?.getAttribute("data-viewer-doc")).toBe(path)
     await expect
-      .poll(() => pane()?.querySelector("[data-viewer-source]")?.textContent)
+      .poll(() => pane()?.querySelector(".cm-content")?.textContent)
       .toBe(markdown)
   })
   step(
@@ -131,6 +131,83 @@ export const extensionSteps: Steps = (step) => {
     "{string} changes on the Host to {string}",
     (path: string, content: string) => {
       world().host.extensions.change(world().sessionId!, path, content)
+    }
+  )
+  step("I replace the rendered heading with {string}", async (next: string) => {
+    const heading = page.getByRole("heading", { name: "Hello Viewer" })
+    await heading.click()
+    const range = document.createRange()
+    range.selectNodeContents(heading.element())
+    window.getSelection()?.removeAllRanges()
+    window.getSelection()?.addRange(range)
+    await userEvent.keyboard(next)
+  })
+  const source = () => page.getByRole("textbox", { name: "Source editor" })
+  step("I replace Source with {string}", (text: string) => source().fill(text))
+  step(
+    "I replace Source with {string} just as {string} changes on disk to {string}",
+    async (draft: string, path: string, disk: string) => {
+      await source().fill(draft)
+      world().host.extensions.change(world().sessionId!, path, disk)
+    }
+  )
+  step(
+    "the Host reads {string} as {string}",
+    async (path: string, text: string) => {
+      const w = world()
+      await expect
+        .poll(async () => {
+          const result = await w.client.extensionRequest(
+            w.sessionId!,
+            "viewer",
+            "read",
+            { path }
+          )
+          return (result as { content: string }).content
+        })
+        .toBe(text)
+    }
+  )
+  step(
+    "the Source editor shows {string} with line numbers and highlighting",
+    async (text: string) => {
+      await expect.element(source()).toHaveTextContent(text)
+      expect(
+        pane()?.querySelector(".cm-lineNumbers .cm-gutterElement:last-child")
+          ?.textContent
+      ).toBe("1")
+      const line = pane()!.querySelector(".cm-line")!
+      const plain = getComputedStyle(line)
+      const tokens = [...line.querySelectorAll("span[class]")]
+      expect(
+        tokens.some((token) => {
+          const styled = getComputedStyle(token)
+          return (
+            styled.color !== plain.color ||
+            styled.fontWeight !== plain.fontWeight
+          )
+        })
+      ).toBe(true)
+    }
+  )
+  step("the sandboxed Preview contains {string}", async (text: string) => {
+    await expect
+      .poll(
+        () =>
+          pane()?.querySelector<HTMLIFrameElement>("[data-viewer-frame]")
+            ?.srcdoc
+      )
+      .toContain(text)
+  })
+  step(
+    "the Viewer keeps {string} and shows a save conflict",
+    async (text: string) => {
+      await expect
+        .element(
+          page.getByText("The file changed on disk. Your edits are still here.")
+        )
+        .toBeVisible()
+      await expect.element(source()).toHaveTextContent(text)
     }
   )
   step("the Viewer shows {string}", async (content: string) => {

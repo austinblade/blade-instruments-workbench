@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import {
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   realpathSync,
   rmSync,
   writeFileSync,
@@ -243,6 +244,23 @@ try {
   )
   await settled(page)
   await shot(page, "6-viewer")
+
+  const heading = viewer.getByRole("heading", { name: "Test report" })
+  await heading.click()
+  await heading.selectText()
+  await page.keyboard.insertText("Saved from Preview")
+  await viewer.getByRole("heading", { name: "Saved from Preview" }).waitFor()
+  await viewer.getByText("Saved", { exact: true }).waitFor()
+  assert.equal(readFileSync(report, "utf8").trimEnd(), "# Saved from Preview")
+  await viewer.getByRole("button", { name: "Source", exact: true }).click()
+  await viewer
+    .getByRole("textbox", { name: "Source editor" })
+    .fill("# Saved from Source\n")
+  await viewer.getByText("Saved", { exact: true }).waitFor()
+  assert.equal(readFileSync(report, "utf8").trimEnd(), "# Saved from Source")
+  await shot(page, "7-viewer-source")
+  await viewer.getByRole("button", { name: "Preview", exact: true }).click()
+  await viewer.getByRole("heading", { name: "Saved from Source" }).waitFor()
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()
@@ -255,7 +273,7 @@ try {
   }
 }
 console.log(
-  "End to end on real pi: sign in, open, choose a model, prompt, steer, queue, stop, restart the Host, resume and open the Viewer passed"
+  "End to end on real pi: sign in, open, choose a model, prompt, steer, queue, stop, restart the Host, resume, open the Viewer, and autosave edits from Preview and Source passed"
 )
 
 async function prompt(page: Page, text: string) {

@@ -18,7 +18,7 @@ function linkTarget(event: Event) {
   if (!(event.target instanceof Element)) return null
   return (
     event.target
-      .closest("a[data-markdown-href]")
+      .closest("a[data-markdown-href]:not([href])")
       ?.getAttribute("data-markdown-href") ?? null
   )
 }

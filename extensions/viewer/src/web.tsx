@@ -9,6 +9,8 @@ import type {
 import { useDocuments, type ViewerDocument } from "./documents.ts"
 import { buildSandboxedHtml, type FrameTheme } from "./frame.ts"
 import { VIEWER_EXTENSION_ID, VIEWER_VIEW_ID } from "./manifest.ts"
+import { ViewerMarkdownEditor } from "./markdown-editor.tsx"
+import { ViewerSourceEditor } from "./source-editor.tsx"
 
 type ViewMode = "preview" | "source"
 
@@ -194,9 +196,59 @@ function ViewerSubStrip({
   )
 }
 
+function SaveStatus({
+  draft,
+  retry,
+  loadDisk,
+}: Pick<ReturnType<typeof useDocuments>, "draft" | "retry" | "loadDisk">) {
+  if (draft?.state === "conflict") {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-1 border-b border-rule bg-paper px-3 py-1 text-xs">
+        <span role="status" className="text-vermilion">
+          The file changed on disk. Your edits are still here.
+        </span>
+        <button type="button" className="text-ink underline" onClick={loadDisk}>
+          Load disk version
+        </button>
+      </div>
+    )
+  }
+  if (draft?.state === "error") {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-1 border-b border-rule bg-paper px-3 py-1 text-xs">
+        <span role="status" className="text-vermilion">
+          Not saved. {draft.error}
+        </span>
+        <button type="button" className="text-ink underline" onClick={retry}>
+          Retry
+        </button>
+      </div>
+    )
+  }
+  return (
+    <div
+      role="status"
+      className="border-b border-rule bg-paper px-3 py-1 text-xs text-graphite"
+    >
+      {draft ? "Saving…" : "Saved"}
+    </div>
+  )
+}
+
 function ViewerView(props: ExtensionWebViewProps) {
   const [mode, setMode] = useState<ViewMode>("preview")
-  const { docs, active, error, open, select, close } = useDocuments(props)
+  const {
+    docs,
+    active,
+    draft,
+    edit,
+    retry,
+    loadDisk,
+    error,
+    open,
+    select,
+    close,
+  } = useDocuments(props)
 
   if (!active) {
     return (
@@ -235,30 +287,29 @@ function ViewerView(props: ExtensionWebViewProps) {
           {error}
         </div>
       )}
+      <SaveStatus draft={draft} retry={retry} loadDisk={loadDisk} />
       {mode === "source" ? (
-        <div className="min-h-0 flex-1 overflow-auto p-4">
-          <pre
-            data-viewer-source
-            className="whitespace-pre-wrap font-mono text-xs text-ink"
-          >
-            {active.content}
-          </pre>
-        </div>
+        <ViewerSourceEditor
+          key={active.requestPath}
+          content={active.content}
+          kind={active.kind}
+          onChange={edit}
+        />
       ) : active.kind === "html" ? (
         <div className="min-h-0 flex-1 overflow-hidden">
           <SandboxedFrame doc={active} />
         </div>
       ) : (
-        <div data-viewer-markdown className="min-h-0 flex-1 overflow-auto p-6">
-          {props.renderMarkdown(active.content, {
-            prose: true,
-            onNavigate: (href) => {
-              const target = resolveRelativeLink(active.path, href)
-              if (target) open(target)
-              return target !== null
-            },
-          })}
-        </div>
+        <ViewerMarkdownEditor
+          key={active.requestPath}
+          content={active.content}
+          onChange={edit}
+          onNavigate={(href) => {
+            const target = resolveRelativeLink(active.path, href)
+            if (target) open(target)
+            return target !== null
+          }}
+        />
       )}
     </div>
   )

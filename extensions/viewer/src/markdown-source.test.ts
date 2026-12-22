@@ -31,6 +31,27 @@ it("keeps unrelated Markdown verbatim when a Prose heading changes", () => {
   expect(markdown.write(edited)).toBe("# Ready" + remainder)
 })
 
+it("edits a rendered table cell without losing the table or column alignment", () => {
+  const markdown = readMarkdown(
+    "| Name | Score |\n| --- | ---: |\n| **Ada** | 42 |\n"
+  )
+  expect(markdown.doc.firstChild?.type.name).toBe("table")
+  let score = -1
+  markdown.doc.descendants((node, pos) => {
+    if (node.isText && node.text === "42") score = pos
+  })
+  expect(score).toBeGreaterThan(0)
+  const text = markdown.doc.type.schema.text("99 | 100")
+  const edited = markdown.doc.replace(
+    score,
+    score + 2,
+    new Slice(Fragment.from(text), 0, 0)
+  )
+  expect(markdown.write(edited)).toBe(
+    "| Name | Score |\n| --- | ---: |\n| **Ada** | 99 \\| 100 |\n"
+  )
+})
+
 it("keeps a soft break, emphasis and a link in an edited paragraph", () => {
   const markdown = readMarkdown("Draft\n**bold** and [next](./next.md).\n")
   const text = markdown.doc.type.schema.text("Ready")

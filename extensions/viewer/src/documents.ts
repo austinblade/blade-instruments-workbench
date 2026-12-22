@@ -1,13 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from "react"
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react"
 import type { ExtensionWebViewProps } from "@workbench/extension-api"
 
-type Document = {
-  readonly path: string
-  readonly title: string
-  readonly kind: "markdown" | "html"
-  readonly source: "project" | "artifact"
-  readonly content: string
-}
+import { autosaveFor, type Document } from "./autosave.ts"
 
 export type ViewerDocument = Document & { readonly requestPath: string }
 
@@ -23,7 +24,14 @@ function filePath(payload: unknown) {
 export function useDocuments({
   client,
   opens,
-}: Pick<ExtensionWebViewProps, "client" | "opens">) {
+  sessionId,
+}: Pick<ExtensionWebViewProps, "client" | "opens" | "sessionId">) {
+  const autosave = useMemo(() => autosaveFor(sessionId), [sessionId])
+  const drafts = useSyncExternalStore(
+    autosave.subscribe,
+    autosave.snapshot,
+    autosave.snapshot
+  )
   const [docs, setDocs] = useState<readonly ViewerDocument[]>([])
   const [selected, select] = useState<string>()
   const [error, setError] = useState<string>()
@@ -31,6 +39,15 @@ export function useDocuments({
     new Map<string, { ready: Promise<unknown>; revision: number }>()
   )
   const lastSeq = useRef(0)
+
+  const put = useCallback((path: string, doc: Document) => {
+    setDocs((prev) => {
+      const next = { ...doc, requestPath: path }
+      return prev.some((item) => item.requestPath === path)
+        ? prev.map((item) => (item.requestPath === path ? next : item))
+        : [...prev, next]
+    })
+  }, [])
 
   const unwatch = useCallback(
     (path: string) => {
@@ -59,12 +76,7 @@ export function useDocuments({
         if (!current()) return
         const doc = await client.request<Document>("read", { path })
         if (!current()) return
-        setDocs((prev) => {
-          const next = { ...doc, requestPath: path }
-          return prev.some((item) => item.requestPath === path)
-            ? prev.map((item) => (item.requestPath === path ? next : item))
-            : [...prev, next]
-        })
+        put(path, doc)
         setError(undefined)
       } catch (reason) {
         if (!current()) return
@@ -76,7 +88,19 @@ export function useDocuments({
         )
       }
     },
-    [client]
+    [client, put]
+  )
+
+  useEffect(
+    () =>
+      autosave.onDocument((path, doc) => {
+        const watch = watching.current.get(path)
+        if (!watch) return
+        ++watch.revision
+        put(path, doc)
+        void read(path, false)
+      }),
+    [autosave, put, read]
   )
 
   useEffect(() => {
@@ -110,15 +134,40 @@ export function useDocuments({
   }, [opens, read])
 
   function close(target: string) {
+    if (drafts.has(target)) {
+      if (drafts.get(target)?.state === "saving") return
+      if (!window.confirm("Discard your unsaved edits?")) return
+      autosave.discard(target)
+    }
     unwatch(target)
     const next = docs.filter((doc) => doc.requestPath !== target)
     setDocs(next)
     if (selected === target) select(next.at(-1)?.requestPath)
   }
 
+  const active = docs.find((doc) => doc.requestPath === selected) ?? docs[0]
+  const draft = active && drafts.get(active.requestPath)
   return {
     docs,
-    active: docs.find((doc) => doc.requestPath === selected) ?? docs[0],
+    active: active && { ...active, content: draft?.content ?? active.content },
+    draft,
+    edit: (content: string) => {
+      if (active) autosave.edit(client, active.requestPath, active, content)
+    },
+    retry: () => {
+      if (active) autosave.retry(client, active.requestPath)
+    },
+    loadDisk: () => {
+      if (
+        !active ||
+        !window.confirm(
+          "Discard your unsaved edits and load the file from disk?"
+        )
+      )
+        return
+      if (autosave.discard(active.requestPath))
+        void read(active.requestPath, false)
+    },
     error,
     open: (path: string) => void read(path, true),
     select,
