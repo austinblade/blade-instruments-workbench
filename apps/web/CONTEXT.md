@@ -29,6 +29,12 @@ change to a file stands alone, as its diff. It follows the newest unless
 a person scrolls up to read back; **Latest** takes them down again.
 _Avoid_: chat log, thread
 
+**Prose**:
+Markdown set as a document, in the `.doc` styles: document-sized headings,
+a ruled measure. What the Viewer's Preview shows; a Transcript sets its
+markdown a size smaller.
+_Avoid_: rich text, preview styles
+
 **Composer**:
 Where a person writes a Prompt, at the foot of a Session's Document,
 attaches to it by paste, drop or +, and chooses the Session's Model and

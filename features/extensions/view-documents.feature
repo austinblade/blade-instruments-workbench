@@ -42,6 +42,7 @@ Feature: View documents
       When the Agent opens "docs/notes.md" in the Viewer
       Then the Canvas is open on the "Viewer" Tab
       And the Viewer shows rendered markdown for "docs/notes.md"
+      And the Viewer sets "Hello Viewer" as a Prose heading
 
     @web
     Scenario: Switching between Preview and Source toggles the document view

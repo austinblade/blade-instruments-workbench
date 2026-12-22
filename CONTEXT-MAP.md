@@ -42,8 +42,8 @@ in code. The workbench owns its words. pi's words stay inside
 - [Desktop](apps/desktop/CONTEXT.md): Desktop, Connection, Desktop Bridge,
   Adopt.
 - [Workbench](apps/web/CONTEXT.md): Workbench, Rail, Document, Transcript,
-  Composer, Mention, Session menu, Search palette, View, Canvas, Tab,
-  Settings, Set up page.
+  Prose, Composer, Mention, Session menu, Search palette, View, Canvas,
+  Tab, Settings, Set up page.
 
 ### How we work
 

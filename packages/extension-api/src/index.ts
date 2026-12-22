@@ -100,10 +100,15 @@ export type ExtensionWebViewProps = {
     readonly seq: number
     readonly payload?: unknown
   }[]
-  /** Render markdown using the Workbench's own renderer. */
+  /** Render markdown using the Workbench's own renderer. `prose` sets it
+   * as Prose (Workbench language): document-sized, as the Viewer's Preview
+   * shows a file, rather than at a Transcript's message size. */
   readonly renderMarkdown: (
     source: string,
-    options?: { readonly onNavigate?: (href: string) => boolean }
+    options?: {
+      readonly prose?: boolean
+      readonly onNavigate?: (href: string) => boolean
+    }
   ) => ReactNode
 }
 

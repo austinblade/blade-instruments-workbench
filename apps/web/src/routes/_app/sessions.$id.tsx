@@ -8,7 +8,13 @@ import { ExtensionViews } from "@/modules/extensions/extension-views"
 const renderMarkdown: ExtensionWebViewProps["renderMarkdown"] = (
   text,
   options
-) => <Markdown text={text} onNavigate={options?.onNavigate ?? (() => false)} />
+) => (
+  <Markdown
+    text={text}
+    prose={options?.prose}
+    onNavigate={options?.onNavigate ?? (() => false)}
+  />
+)
 
 export const Route = createFileRoute("/_app/sessions/$id")({
   component: function OpenSession() {

@@ -249,11 +249,9 @@ function ViewerView(props: ExtensionWebViewProps) {
           <SandboxedFrame doc={active} />
         </div>
       ) : (
-        <div
-          data-viewer-markdown
-          className="min-h-0 flex-1 overflow-auto p-6 text-small text-ink"
-        >
+        <div data-viewer-markdown className="min-h-0 flex-1 overflow-auto p-6">
           {props.renderMarkdown(active.content, {
+            prose: true,
             onNavigate: (href) => {
               const target = resolveRelativeLink(active.path, href)
               if (target) open(target)

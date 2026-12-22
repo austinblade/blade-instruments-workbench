@@ -93,6 +93,13 @@ export const extensionSteps: Steps = (step) => {
         .toBeVisible()
     }
   )
+  step("the Viewer sets {string} as a Prose heading", (name: string) => {
+    const heading = pane()?.querySelector("[data-viewer-markdown] h2")
+    expect(heading?.textContent).toBe(name)
+    // Prose is the `.doc` styles on unclassed elements, at document size.
+    expect(heading?.getAttribute("class")).toBeNull()
+    expect(getComputedStyle(heading!).fontSize).toBe("24px")
+  })
   step("I switch the Viewer to {string}", (name: string) =>
     page.getByRole("button", { name, exact: true }).click()
   )
