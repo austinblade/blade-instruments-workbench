@@ -26,3 +26,5 @@ stays, with its status pointing at what replaced it. A new one is
   are packages, enabled per Project, behind a message-only API
 - [0010](0010-sessions-outlive-the-host.md): Sessions outlive the Host: the
   Host keeps their Event Logs, and the Agent resumes
+- [0011](0011-desktop-ships-as-a-signed-dmg-updated-from-github-releases.md):
+  Desktop ships as a signed DMG, updated from GitHub Releases (proposed)
