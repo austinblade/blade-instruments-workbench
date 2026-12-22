@@ -48,6 +48,9 @@ export default defineConfig({
       {
         resolve: { alias: { "@": `${import.meta.dirname}/apps/web/src` } },
         plugins: [tailwindcss(), viteReact()],
+        // The Workbench's version, as a build sets it from package.json:
+        // fixed here, so a release doesn't change what Scenarios read.
+        define: { __WORKBENCH_VERSION__: JSON.stringify("0.1.0") },
         test: {
           name: "web",
           include: [

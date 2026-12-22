@@ -1,5 +1,6 @@
 import { HostClient, inMemoryTransport } from "@workbench/host-client"
 
+import { FakeDesktop } from "./fake-desktop"
 import { FakeHost } from "./fake-host"
 import { WorkbenchDriver } from "./workbench-driver"
 
@@ -31,6 +32,18 @@ export class World {
   }
 
   readonly host = new FakeHost()
+  /** Desktop around the Workbench, once a Scenario says so; else a browser. */
+  desktop: FakeDesktop | undefined
+
+  /** The Workbench is in Desktop: its Bridge is on the page. */
+  inDesktop() {
+    if (!this.desktop) {
+      this.desktop = new FakeDesktop()
+      this.desktop.install()
+    }
+    return this.desktop
+  }
+
   readonly client = new HostClient(inMemoryTransport(this.host))
   readonly workbench = new WorkbenchDriver()
   /** A second window, in Scenarios with two: its own Client and Workbench. */
@@ -48,6 +61,7 @@ export class World {
     window.localStorage.removeItem("workbench:canvas")
     window.localStorage.removeItem("workbench:theme")
     document.documentElement.classList.remove("dark")
+    FakeDesktop.uninstall()
     await this.workbench.stop()
     await this.client.close()
     await this.other?.workbench.stop()

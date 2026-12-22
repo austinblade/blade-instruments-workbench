@@ -33,13 +33,13 @@ Feature: Sign in to model providers
     @web
     Scenario: Signed-in providers come first
       Given I am signed in to "Anthropic"
-      When I open Settings
+      When I open Settings at "Accounts"
       Then Accounts lists "Anthropic" as signed in, above the popular providers
 
     @web
     Scenario: A provider that isn't popular is found by name
       Given no model provider is signed in
-      When I open Settings
+      When I open Settings at "Accounts"
       And I look for "Mistral"
       Then Accounts lists "Mistral"
 

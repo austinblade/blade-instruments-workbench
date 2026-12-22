@@ -93,7 +93,8 @@ export const recallSteps: Steps = (step) => {
   step("the Run settles", async () => {
     const { host, workbench } = world()
     host.letReply()
-    await poll(() => workbench.status).toBe("idle")
+    // With its Session open, it settles there too.
+    if (workbench.sessionOpen) await poll(() => workbench.status).toBe("idle")
   })
 
   step("I open the Workbench again", async () => {

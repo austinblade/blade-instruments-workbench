@@ -7,7 +7,7 @@ import {
 
 import { Button } from "@/components/ui/button"
 import { useWorkbench } from "@/components/ui/workbench"
-import { SettingsButton } from "@/modules/settings"
+import { SettingsButton, UpdateNotice } from "@/modules/settings"
 
 import { useHistoryNavigation } from "./history"
 import { useSearchPalette } from "./search-palette"
@@ -66,11 +66,13 @@ export function RailChrome() {
   )
 }
 
-/** The Rail's foot: opens Settings. */
+/** The Rail's foot: opens Settings, and says when an Update is ready. */
 export function RailFooter() {
   return (
-    <div className="flex h-12 items-center px-2">
+    <div data-rail-foot className="flex h-12 items-center gap-1 px-2">
       <SettingsButton />
+      <span className="flex-1" />
+      <UpdateNotice />
     </div>
   )
 }

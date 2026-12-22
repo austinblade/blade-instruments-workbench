@@ -7,20 +7,33 @@
 // For tests only (the `@desktop` Seam, apps/desktop/test/):
 //   WORKBENCH_HOST_ENTRY    run this file as the Host instead of main.ts
 //   WORKBENCH_HIDE_WINDOWS  "1": open windows hidden, with no Dock icon
+//   WORKBENCH_UPDATE_FEED   a JSON file naming the version published, in
+//                           place of GitHub Releases (local-updates.ts)
+//   WORKBENCH_DESKTOP_VERSION  run as this version, as an installed one would
 import { app, BrowserWindow } from "electron"
+import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 
 import { codeVersion, stateDirFrom } from "@workbench/local-host"
 
 import { openLocalHost } from "./host.ts"
+import { automaticStore, feedUpdates, noUpdates } from "./local-updates.ts"
 import { lockTo } from "./lockdown.ts"
 import { watchForAttention } from "./notifying.ts"
+import { DesktopUpdates, CHECK_EVERY_MS } from "./updates.ts"
+import { lendUpdates } from "./updates-bridge.ts"
 
 const PRELOAD = fileURLToPath(new URL("./preload.cjs", import.meta.url))
 const HOST_ENTRY =
   process.env.WORKBENCH_HOST_ENTRY ??
   fileURLToPath(new URL("../../host/src/main.ts", import.meta.url))
 const HIDDEN = process.env.WORKBENCH_HIDE_WINDOWS === "1"
+const UPDATE_FEED = process.env.WORKBENCH_UPDATE_FEED
+// From source, any change to the code is a new Version, so a Host running
+// older code is replaced rather than adopted.
+const VERSION =
+  process.env.WORKBENCH_DESKTOP_VERSION ??
+  (app.isPackaged ? app.getVersion() : codeVersion())
 // Centered vertically in the Workbench's 40px top bar on macOS.
 const TRAFFIC_LIGHTS = { x: 14, y: 14 }
 const CUSTOM_TITLE_BAR = process.platform === "darwin"
@@ -38,9 +51,7 @@ app.whenReady().then(async () => {
   if (HIDDEN) app.dock?.hide()
   const host = await openLocalHost({
     stateDir: stateDirFrom(),
-    // From source, any change to the code is a new Version, so a Host
-    // running older code is replaced rather than adopted.
-    version: app.isPackaged ? app.getVersion() : codeVersion(),
+    version: VERSION,
     execPath: process.execPath,
     entry: HOST_ENTRY,
   })
@@ -48,6 +59,18 @@ app.whenReady().then(async () => {
     `${host.adopted ? "Adopted" : "Started"} the Host at ${host.origin} (pid ${host.pid})`
   )
   lockTo(host.origin)
+  const watched: { client?: Awaited<ReturnType<typeof watchForAttention>> } = {}
+  const updates = new DesktopUpdates({
+    running: VERSION,
+    source: UPDATE_FEED
+      ? feedUpdates(UPDATE_FEED, VERSION, relaunch)
+      : noUpdates,
+    store: automaticStore(join(app.getPath("userData"), "updates.json")),
+    // A new version replaces the Host: not while an Agent works or asks.
+    holds: () =>
+      watched.client?.sessions.some((s) => s.status !== "idle") ?? true,
+  })
+  lendUpdates(host.origin, updates)
   window = new BrowserWindow({
     width: 1280,
     height: 800,
@@ -68,12 +91,21 @@ app.whenReady().then(async () => {
       backgroundThrottling: !HIDDEN,
     },
   })
-  const watching = await watchForAttention({ window, ...host })
-  app.on("will-quit", () => void watching.close())
+  const client = await watchForAttention({ window, ...host })
+  watched.client = client
+  app.on("will-quit", () => void client.close())
   await window.loadURL(host.workbench)
+  void updates.tick()
+  setInterval(() => void updates.tick(), CHECK_EVERY_MS).unref()
 }, fail)
 
 app.on("window-all-closed", () => app.quit())
+
+/** Quit, and open again: on the new version, once one is installed. */
+function relaunch() {
+  app.relaunch()
+  app.quit()
+}
 
 function fail(error: unknown) {
   console.error("Desktop could not start:", error)

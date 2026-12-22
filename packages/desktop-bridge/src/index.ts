@@ -5,6 +5,31 @@
 // Each ability (pickers, notifications, the badge, the browser view)
 // arrives with the Feature that needs it.
 
+/** Where Desktop is with a newer version of itself: its Update. */
+export type UpdateState =
+  /** Nothing newer, as of `checkedAt` (ms since the epoch) if it looked. */
+  | { readonly kind: "current"; readonly checkedAt?: number }
+  | { readonly kind: "checking" }
+  /** Fetching `version`, `percent` of the way. */
+  | {
+      readonly kind: "downloading"
+      readonly version: string
+      readonly percent: number
+    }
+  /** `version` is fetched and installs when Desktop restarts. */
+  | { readonly kind: "ready"; readonly version: string; readonly notes: string }
+  /** The last check or download failed. */
+  | { readonly kind: "failed" }
+
+/** Desktop's Updates, as the Workbench shows them in Settings. */
+export type Updates = {
+  /** The version of Desktop running now. */
+  readonly running: string
+  readonly state: UpdateState
+  /** Whether new versions download in the background on their own. */
+  readonly automatic: boolean
+}
+
 /** The abilities Desktop lends. `version` says which surface this is. */
 export type DesktopBridge = {
   readonly version: 1
@@ -13,6 +38,17 @@ export type DesktopBridge = {
    * on a Mac. `path` is absolute; anything but a folder is ignored.
    */
   showFolder(path: string): Promise<void>
+  /** Desktop's Updates: watch them, check, and restart onto one. */
+  readonly updates: {
+    /** Hear Desktop's Updates now and on every change; returns a stop. */
+    watch(listener: (updates: Updates) => void): () => void
+    /** Look for a newer version now, and fetch it if there is one. */
+    check(): Promise<void>
+    /** Turn background downloads on or off; kept across restarts. */
+    setAutomatic(on: boolean): Promise<void>
+    /** Quit and open again on the fetched version, if one is ready. */
+    restart(): Promise<void>
+  }
 }
 
 /** The global the preload exposes the bridge under. */

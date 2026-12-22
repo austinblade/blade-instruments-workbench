@@ -1,5 +1,12 @@
 import { spawn } from "node:child_process"
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs"
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { setTimeout as sleep } from "node:timers/promises"
@@ -11,6 +18,7 @@ import electron from "electron"
 import { _electron, type ElectronApplication } from "playwright"
 import { expect } from "vitest"
 
+import { standInForTheSystem } from "./system.ts"
 import { WorkbenchDriver } from "./workbench-driver.ts"
 
 /*
@@ -36,6 +44,10 @@ export class World {
   readonly home = join(this.root, "home")
   readonly stateDir = join(this.root, "state")
   private readonly userData = join(this.root, "user-data")
+  /** Where Desktop marks that it asked to be opened again (a relaunch). */
+  private readonly relaunchMark = join(this.root, "relaunched")
+  /** What Desktop's own environment adds, as a Scenario sets it up. */
+  private readonly desktopEnv: Record<string, string> = {}
   /** Every Host this Scenario has seen, so none outlives it. */
   private readonly hosts = new Set<number>()
   private desktop: ElectronApplication | undefined
@@ -65,47 +77,9 @@ export class World {
     this.desktop = await _electron.launch({
       executablePath: ELECTRON,
       args: [APP, `--user-data-dir=${this.userData}`],
-      env: this.env,
+      env: { ...this.env, ...this.desktopEnv },
     })
-    // The person's own browser: Desktop hands it pages through shell.
-    // And the system's: what it notifies, its Dock's badge, and whether a
-    // window of Desktop's is in front (windows open hidden, so never).
-    await this.desktop.evaluate(
-      ({ app, shell, BrowserWindow, Notification }) => {
-        const opened: string[] = []
-        const shown: string[] = []
-        const system = { notified: [] as Electron.Notification[], badge: 0 }
-        const front = { inFront: false, broughtForward: false }
-        Object.assign(globalThis, {
-          openedExternally: opened,
-          shownFolders: shown,
-          system,
-          front,
-        })
-        shell.openExternal = async (url: string) => {
-          opened.push(url)
-        }
-        shell.openPath = async (path: string) => {
-          shown.push(path)
-          return ""
-        }
-        Notification.prototype.show = function (this: Electron.Notification) {
-          system.notified.push(this)
-        }
-        app.setBadgeCount = (count?: number) => {
-          system.badge = count ?? 0
-          return true
-        }
-        BrowserWindow.getFocusedWindow = () =>
-          front.inFront ? (BrowserWindow.getAllWindows()[0] ?? null) : null
-        BrowserWindow.prototype.show = function () {
-          front.broughtForward = true
-        }
-        BrowserWindow.prototype.focus = function () {
-          front.broughtForward = true
-        }
-      }
-    )
+    await standInForTheSystem(this.desktop, this.relaunchMark)
     const page = await this.desktop.firstWindow()
     this.workbenchDriver = new WorkbenchDriver(page)
     const running = await this.runningHost()
@@ -191,6 +165,30 @@ export class World {
     await this.agent.willReply(parts, "none")
     await client.prompt(this.sessionId, name)
     return this.sessionId
+  }
+
+  /** `version` is published on Desktop's update feed: a file here. */
+  publish(version: string) {
+    const feed = join(this.root, "feed.json")
+    writeFileSync(feed, JSON.stringify({ version }))
+    this.desktopEnv.WORKBENCH_UPDATE_FEED = feed
+  }
+
+  /**
+   * Once Desktop has quit, asking to be opened again, open it as the
+   * system would after installing `version`: as that version.
+   */
+  async relaunchedAs(version: string) {
+    const quit = this.desktop!.process()
+    for (let tries = 0; quit.exitCode === null && tries < 200; tries++)
+      await sleep(50)
+    expect(quit.exitCode).not.toBeNull()
+    expect(existsSync(this.relaunchMark)).toBe(true)
+    rmSync(this.relaunchMark)
+    this.desktop = undefined
+    this.workbenchDriver = undefined
+    this.desktopEnv.WORKBENCH_DESKTOP_VERSION = version
+    await this.openDesktop()
   }
 
   /** Quit Desktop as a person does, and wait until it has gone. */

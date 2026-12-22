@@ -25,6 +25,8 @@ async function workbench() {
 async function settings() {
   const bench = await workbench()
   if (!bench.settingsSection) await bench.openSettingsFromRail()
+  if (bench.settingsSection !== "accounts")
+    await bench.openSettingsSection("Accounts")
   await poll(() => bench.settingsSection).toBe("accounts")
   return bench
 }
@@ -50,7 +52,11 @@ export const accountSteps: Steps = (step) => {
     await bench.openSettingsFromDocument()
   })
 
-  step("I open Settings", settings)
+  step("I open Settings", async () => {
+    const bench = await workbench()
+    if (!bench.settingsSection) await bench.openSettingsFromRail()
+    await poll(() => bench.settingsSection).toBeDefined()
+  })
 
   step("I open that Session", async () => {
     const w = world()

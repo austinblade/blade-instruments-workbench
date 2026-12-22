@@ -20,6 +20,7 @@ import { steeringSteps } from "./steps/steering"
 import { terminalSteps } from "./steps/terminals"
 import { toolCallSteps } from "./steps/tool-calls"
 import { transcriptSteps } from "./steps/transcript"
+import { updateSteps } from "./steps/updates"
 
 /*
  * Every Feature in features/, found rather than listed, so a new one runs
@@ -52,6 +53,7 @@ for (const path of features)
       sourceControlSteps,
       terminalSteps,
       extensionSteps,
+      updateSteps,
     ])
   )
     any = true

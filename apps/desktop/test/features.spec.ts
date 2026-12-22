@@ -8,6 +8,7 @@ import { attentionSteps } from "./steps/attention.ts"
 import { desktopSteps } from "./steps/desktop.ts"
 import { skillSteps } from "./steps/skills.ts"
 import { transcriptSteps } from "./steps/transcript.ts"
+import { updateSteps } from "./steps/updates.ts"
 
 /*
  * Every Feature in features/, found rather than listed, so a new one runs
@@ -25,6 +26,7 @@ for (const path of features)
       attentionSteps,
       transcriptSteps,
       skillSteps,
+      updateSteps,
     ])
   )
     any = true

@@ -1,6 +1,7 @@
 import tailwindcss from "@tailwindcss/vite"
 import { tanstackStart } from "@tanstack/react-start/plugin/vite"
 import viteReact from "@vitejs/plugin-react"
+import { readFileSync } from "node:fs"
 import { defineConfig, type Plugin } from "vite"
 
 import {
@@ -15,6 +16,8 @@ import {
 // prerender re-resolves the config from the cwd.
 export default defineConfig({
   resolve: { tsconfigPaths: true },
+  // The Workbench's version: the repository's, which Desktop's matches.
+  define: { __WORKBENCH_VERSION__: JSON.stringify(workbenchVersion()) },
   plugins: [
     tailwindcss(),
     tanstackStart({
@@ -73,4 +76,9 @@ function hostApiProxy(): Plugin {
       }
     },
   }
+}
+
+function workbenchVersion(): string {
+  const root = new URL("../../package.json", import.meta.url)
+  return (JSON.parse(readFileSync(root, "utf8")) as { version: string }).version
 }

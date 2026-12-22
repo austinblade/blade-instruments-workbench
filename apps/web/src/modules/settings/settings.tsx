@@ -3,6 +3,7 @@ import {
   PaletteIcon,
   PuzzleIcon,
   SettingsIcon,
+  SlidersHorizontalIcon,
   UsersRoundIcon,
 } from "lucide-react"
 import { createContext, useContext, useState, type ReactNode } from "react"
@@ -20,7 +21,9 @@ import { cn } from "@/lib/utils"
 import { AccountsSection } from "./accounts"
 import { AppearanceSection, ThemeProvider } from "./appearance"
 import { ExtensionsSection } from "./extensions"
+import { GeneralSection } from "./general"
 import { SkillsSection } from "./skills"
+import { updateReady, useUpdates } from "./updates"
 
 /*
  * Settings (apps/web/CONTEXT.md): a large modal over the Document, its
@@ -28,7 +31,8 @@ import { SkillsSection } from "./skills"
  * rest under its own header. The Document underneath stays as it was.
  */
 
-export type SectionId = "accounts" | "appearance" | "skills" | "extensions"
+export type SectionId =
+  "general" | "accounts" | "appearance" | "skills" | "extensions"
 
 type Section = {
   id: SectionId
@@ -41,6 +45,14 @@ type Section = {
 }
 
 const SECTIONS: Section[] = [
+  {
+    id: "general",
+    title: "General",
+    blurb: "This copy of Workbench and how it stays current.",
+    icon: <SlidersHorizontalIcon />,
+    keywords: "version update updates restart download about",
+    body: () => <GeneralSection />,
+  },
   {
     id: "accounts",
     title: "Accounts",
@@ -92,7 +104,7 @@ const SettingsContext = createContext<SettingsControl>({
   isOpen: false,
 })
 
-/** Opens Settings, at Accounts unless told which section. */
+/** Opens Settings, at General unless told which section. */
 export const useOpenSettings = () => useContext(SettingsContext).open
 
 /** Full control of Settings (open, close, toggle, isOpen). */
@@ -105,10 +117,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     <ThemeProvider>
       <SettingsContext.Provider
         value={{
-          open: (section) => setOpen(section ?? "accounts"),
+          open: (section) => setOpen(section ?? "general"),
           close: () => setOpen(undefined),
-          toggle: () =>
-            setOpen((current) => (current ? undefined : "accounts")),
+          toggle: () => setOpen((current) => (current ? undefined : "general")),
           isOpen: open !== undefined,
         }}
       >
@@ -122,6 +133,26 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         )}
       </SettingsContext.Provider>
     </ThemeProvider>
+  )
+}
+
+/**
+ * Beside the gear, only once an Update is fetched: says so, quietly, and
+ * opens Settings at General, where I choose when to restart.
+ */
+export function UpdateNotice() {
+  const openSettings = useOpenSettings()
+  if (!updateReady(useUpdates())) return null
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      className="h-7 gap-2 px-2 text-xs text-muted-foreground hover:text-foreground"
+      onClick={() => openSettings("general")}
+    >
+      <span aria-hidden className="size-2 bg-celadon" />
+      Update ready
+    </Button>
   )
 }
 
@@ -156,6 +187,7 @@ function SettingsDialog({
   onClose: () => void
 }) {
   const [query, setQuery] = useState("")
+  const ready = updateReady(useUpdates())
   const section = SECTIONS.find((s) => s.id === id) ?? SECTIONS[0]!
   const listed = SECTIONS.filter((s) => matches(s, query))
   return (
@@ -200,6 +232,13 @@ function SettingsDialog({
               >
                 {s.icon}
                 {s.title}
+                {s.id === "general" && ready && (
+                  <span
+                    aria-hidden
+                    data-update-mark
+                    className="ml-auto size-2 bg-celadon"
+                  />
+                )}
               </Button>
             ))}
             {listed.length === 0 && (

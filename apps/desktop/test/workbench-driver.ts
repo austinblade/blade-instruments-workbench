@@ -54,20 +54,29 @@ export class WorkbenchDriver {
       .click()
   }
 
-  /** Press the button in Settings that reads `text`. */
+  /** Press the button in Settings that reads `text`, opening Settings if need be. */
   async chooseInSettings(text: string) {
+    const settings = this.page.getByRole("dialog", { name: "Settings" })
+    if (!(await settings.count()))
+      await this.page
+        .getByRole("button", { name: "Settings", exact: true })
+        .click()
+    await settings.getByRole("button", { name: text, exact: true }).click()
+  }
+
+  /** Whether the Rail's foot says an Update is ready, waiting until it does. */
+  async updateReady() {
     await this.page
-      .getByRole("dialog", { name: "Settings" })
-      .getByRole("button", { name: text, exact: true })
-      .click()
+      .locator("[data-rail-foot]")
+      .getByRole("button", { name: "Update ready" })
+      .waitFor()
+    return true
   }
 
   /** Start signing in to the provider `name` through the browser, in Settings. */
   async signInThroughBrowser(name: string) {
     // From the Rail's foot, which is always there.
-    await this.page
-      .getByRole("button", { name: "Settings", exact: true })
-      .click()
+    await this.openSettingsAt("Accounts")
     await this.page
       .getByRole("listitem")
       .filter({ has: this.page.getByText(name, { exact: true }) })

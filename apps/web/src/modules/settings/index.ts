@@ -2,6 +2,7 @@ export { SetUpGate } from "./set-up"
 export {
   SettingsButton,
   SettingsProvider,
+  UpdateNotice,
   useOpenSettings,
   useSettings,
 } from "./settings"

@@ -74,9 +74,10 @@ A View open in the Canvas. Tabs belong to the Document.
 _Avoid_: pane, window
 
 **Settings**:
-The modal with the Workbench's preferences, a section at a time: Accounts,
-Appearance, Skills. It opens over the Document from the Rail's foot, and the
-Document stays as it was.
+The modal with the Workbench's preferences, a section at a time: General,
+Accounts, Appearance, Skills, Extensions. It opens over the Document from
+the Rail's foot, at General unless told otherwise, and the Document stays
+as it was.
 _Avoid_: preferences page, config
 
 **Set up page**:
