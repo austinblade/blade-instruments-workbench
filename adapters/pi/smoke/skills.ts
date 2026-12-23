@@ -40,9 +40,9 @@ export async function skills(
 ) {
   skill(join(home, ".agents", "skills"), "mine", MINE)
   const path = skill(join(root, "skills"), "tdd", BODY)
-  const session = await runtime.open(directory, undefined, [
-    { name: "tdd", path },
-  ])
+  const session = await runtime.open(directory, {
+    skills: [{ name: "tdd", path }],
+  })
   const sent = () => JSON.stringify(model.requests.at(-1)!.messages)
 
   model.next({ stall: true })

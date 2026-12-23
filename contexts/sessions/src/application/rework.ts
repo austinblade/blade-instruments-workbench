@@ -109,26 +109,15 @@ export function createRework({
     const source = find(sessionId)
     if (source.status !== "idle") throw new Error("Wait for the Run to finish")
     const offered = await offering.forProject(source.project)
-    const runtimeSkills = forRuntime(offered)
-    const sessionTools = await tools?.forProject(source.project)
-    const model = source.model ?? undefined
+    const opening = {
+      model: source.model ?? undefined,
+      skills: forRuntime(offered),
+      tools: await tools?.forProject(source.project),
+    }
     const opened =
       promptIndex === undefined
-        ? await agents.clone(
-            source.id,
-            source.project,
-            model,
-            runtimeSkills,
-            sessionTools
-          )
-        : await agents.fork(
-            source.id,
-            source.project,
-            promptIndex,
-            model,
-            runtimeSkills,
-            sessionTools
-          )
+        ? await agents.clone(source.id, source.project, opening)
+        : await agents.fork(source.id, source.project, promptIndex, opening)
     const target = add(opened.id, source.project)
     offering.keep(target, offered)
     record(target, {
@@ -136,7 +125,7 @@ export function createRework({
       project: source.project,
       forkedFrom: source.id,
       ...(source.name && { name: source.name }),
-      enabledExtensions: sessionTools?.enabledIds,
+      enabledExtensions: opening.tools?.enabledIds,
       at: clock.now(),
     })
     replayCopied(source.id, target, sliceHistory(source.history, promptIndex))

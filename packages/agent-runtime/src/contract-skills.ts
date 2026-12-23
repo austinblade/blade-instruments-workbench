@@ -17,7 +17,7 @@ export function skillsContract(
 
     test("a Session's Agent is offered the Skills it opens with, and no others", async () => {
       const { runtime, directory, offered } = await start()
-      const one = await runtime.open(directory, undefined, [tdd, review])
+      const one = await runtime.open(directory, { skills: [tdd, review] })
       const other = await runtime.open(directory)
       expect(offered(one.id)).toEqual([tdd.path, review.path])
       expect(offered(other.id)).toEqual([])
@@ -27,20 +27,20 @@ export function skillsContract(
       const harness = await start()
       const { id } = await harness.runtime.open(harness.directory)
       const runtime = await harness.restarted()
-      await runtime.resume(id, harness.directory, undefined, [tdd])
+      await runtime.resume(id, harness.directory, { skills: [tdd] })
       expect(harness.offered(id)).toEqual([tdd.path])
     })
 
     test("resuming a Session it has open keeps the Skills it has", async () => {
       const { runtime, directory, offered } = await start()
-      const { id } = await runtime.open(directory, undefined, [tdd])
-      await runtime.resume(id, directory, undefined, [review])
+      const { id } = await runtime.open(directory, { skills: [tdd] })
+      await runtime.resume(id, directory, { skills: [review] })
       expect(offered(id)).toEqual([tdd.path])
     })
 
     test("a Prompt that starts with a Skill's name asks the Agent to follow it", async () => {
       const { runtime, directory, willReply, read } = await start()
-      const { id } = await runtime.open(directory, undefined, [tdd])
+      const { id } = await runtime.open(directory, { skills: [tdd] })
       willReply("Done.")
       const { settled } = untilSettled(runtime, id)
       await runtime.prompt(id, "/tdd add a --json flag")
@@ -50,7 +50,7 @@ export function skillsContract(
 
     test("a / that names none of the Session's Skills goes as written", async () => {
       const { runtime, directory, willReply, read } = await start()
-      const { id } = await runtime.open(directory, undefined, [tdd])
+      const { id } = await runtime.open(directory, { skills: [tdd] })
       willReply("Done.")
       const { settled } = untilSettled(runtime, id)
       await runtime.prompt(id, "/usr/bin has no git")

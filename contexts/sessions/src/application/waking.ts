@@ -39,13 +39,11 @@ export function createWaking({
         session.project,
         session.enabledExtensions
       )
-      const resumed = await agents.resume(
-        session.id,
-        session.project,
+      const resumed = await agents.resume(session.id, session.project, {
         model,
-        forRuntime(offered),
-        sessionTools
-      )
+        skills: forRuntime(offered),
+        tools: sessionTools,
+      })
       offering.keep(session, offered)
       listen(session)
       asleep.delete(session.id)

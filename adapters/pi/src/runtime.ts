@@ -4,6 +4,8 @@ import type {
   Capabilities,
   ModelChoice,
   PromptAttachment,
+  RuntimeAgent,
+  RuntimeOpening,
   RuntimeSession,
   RuntimeSessionTools,
   RuntimeSkill,
@@ -42,6 +44,8 @@ type Kept = RuntimeSession & {
   /** The Skills its Agent is offered: pi's child has each by `--skill`. */
   skills: Skills
   tools?: RuntimeSessionTools
+  /** The Named Agent it is: pi's child has its flags (launch.ts). */
+  agent?: RuntimeAgent
   translation: Translation
   dialogs: Dialogs
   listeners: Set<(event: AgentEvent) => void>
@@ -68,21 +72,14 @@ export class PiRuntime implements AgentRuntime {
     this.log = options.log ?? (() => {})
   }
 
-  open(
-    directory: string,
-    model?: ModelChoice,
-    skills: Skills = [],
-    tools?: RuntimeSessionTools
-  ) {
-    return this.start(directory, model, { skills, tools })
+  open(directory: string, opening: RuntimeOpening = {}) {
+    return this.start(directory, opening)
   }
 
   async resume(
     sessionId: string,
     directory: string,
-    model?: ModelChoice,
-    skills: Skills = [],
-    tools?: RuntimeSessionTools
+    opening: RuntimeOpening = {}
   ) {
     const open = this.sessions.get(sessionId)
     if (open && !open.ended)
@@ -91,54 +88,30 @@ export class PiRuntime implements AgentRuntime {
         directory: open.directory,
         model: await runsOn(open.connection),
       }
-    return this.start(directory, model, { sessionId, skills, tools })
+    // A child that ended starts again as the Named Agent it was.
+    const agent = opening.agent ?? open?.agent
+    return this.start(directory, { ...opening, agent }, { sessionId })
   }
 
   fork(
     sessionId: string,
     directory: string,
     promptIndex: number,
-    model?: ModelChoice,
-    skills: Skills = [],
-    tools?: RuntimeSessionTools
+    opening: RuntimeOpening = {}
   ) {
-    return this.start(directory, model, {
-      sessionId,
-      skills,
-      tools,
-      branch: { kind: "fork", promptIndex },
-    })
+    const branch = { kind: "fork", promptIndex } as const
+    return this.start(directory, opening, { sessionId, branch })
   }
 
-  clone(
-    sessionId: string,
-    directory: string,
-    model?: ModelChoice,
-    skills: Skills = [],
-    tools?: RuntimeSessionTools
-  ) {
-    return this.start(directory, model, {
-      sessionId,
-      skills,
-      tools,
-      branch: { kind: "clone" },
-    })
+  clone(sessionId: string, directory: string, opening: RuntimeOpening = {}) {
+    const branch = { kind: "clone" } as const
+    return this.start(directory, opening, { sessionId, branch })
   }
 
   private async start(
     directory: string,
-    model: ModelChoice | undefined,
-    {
-      sessionId,
-      skills,
-      branch,
-      tools,
-    }: {
-      sessionId?: string
-      skills: Skills
-      branch?: Branch
-      tools?: RuntimeSessionTools
-    }
+    { model, skills = [], tools, agent }: RuntimeOpening,
+    { sessionId, branch }: { sessionId?: string; branch?: Branch } = {}
   ) {
     if (this.closed) throw new Error("The Agent Runtime is closed")
     const revision = this.modelRevision
@@ -157,7 +130,7 @@ export class PiRuntime implements AgentRuntime {
             this.emit(kept, kept.translation.started())
         },
       },
-      { sessionId, skills, opening: this.opening, branch, tools }
+      { sessionId, skills, opening: this.opening, branch, tools, agent }
     )
     if (this.closed) {
       await connection.stop(1_000)
@@ -169,6 +142,7 @@ export class PiRuntime implements AgentRuntime {
       connection,
       skills,
       tools,
+      agent,
       translation: new Translation(id, this.log),
       dialogs: new Dialogs(),
       listeners: this.sessions.get(id)?.listeners ?? new Set(),

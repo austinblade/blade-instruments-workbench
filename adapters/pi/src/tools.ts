@@ -20,6 +20,10 @@ const KINDS: Record<string, ToolKind> = {
 /** What kind of Tool Call pi's tool `name` makes. */
 export const kindOf = (name: string): ToolKind => KINDS[name] ?? "other"
 
+/** pi's built-in tools that make a Tool Call of one of `kinds`. */
+export const builtInsOf = (kinds: readonly ToolKind[]) =>
+  Object.keys(KINDS).filter((name) => kinds.includes(KINDS[name]!))
+
 type Values = Record<string, unknown>
 const values = (value: unknown): Values =>
   value && typeof value === "object" ? (value as Values) : {}

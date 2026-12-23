@@ -130,7 +130,7 @@ const tdd = { name: "tdd", path: "/state/skills/tdd/SKILL.md" }
 
 test("it records the Skills each Session was offered, open or resumed", async () => {
   const runtime = new FakeRuntime()
-  const { id } = await runtime.open("/home/person/dev/tally", undefined, [tdd])
+  const { id } = await runtime.open("/home/person/dev/tally", { skills: [tdd] })
   await runtime.resume("elsewhere", "/home/person/dev/ledger")
   expect(runtime.offered.get(id)).toEqual([tdd])
   expect(runtime.offered.get("elsewhere")).toEqual([])
@@ -138,14 +138,14 @@ test("it records the Skills each Session was offered, open or resumed", async ()
 
 test("resuming a Session it has open keeps the Skills it has", async () => {
   const runtime = new FakeRuntime()
-  const { id } = await runtime.open("/home/person/dev/tally", undefined, [tdd])
-  await runtime.resume(id, "/home/person/dev/tally", undefined, [])
+  const { id } = await runtime.open("/home/person/dev/tally", { skills: [tdd] })
+  await runtime.resume(id, "/home/person/dev/tally", { skills: [] })
   expect(runtime.offered.get(id)).toEqual([tdd])
 })
 
 test("a Prompt or steer that names a Skill records it, and keeps what I wrote", async () => {
   const runtime = new FakeRuntime()
-  const { id } = await runtime.open("/home/person/dev/tally", undefined, [tdd])
+  const { id } = await runtime.open("/home/person/dev/tally", { skills: [tdd] })
   runtime.willReply(["Done."], { pause: "before" })
   await runtime.prompt(id, "/tdd add a --json flag")
   await runtime.steer(id, "/tdd and a --csv one")
@@ -159,10 +159,51 @@ test("a Prompt or steer that names a Skill records it, and keeps what I wrote", 
 
 test("a / that names none of the Session's Skills is read as written", async () => {
   const runtime = new FakeRuntime()
-  const { id } = await runtime.open("/home/person/dev/tally", undefined, [tdd])
+  const { id } = await runtime.open("/home/person/dev/tally", { skills: [tdd] })
   const other = await runtime.open("/home/person/dev/ledger")
   await runtime.prompt(id, "/usr/bin has no git")
   await runtime.prompt(other.id, "/tdd add a flag")
   expect(runtime.received.map((r) => r.skill)).toEqual([undefined, undefined])
   expect(runtime.received[0]!.text).toBe("/usr/bin has no git")
+})
+
+const reviewer = {
+  name: "reviewer",
+  instructions: "Review; change nothing.",
+  tools: ["read", "search"] as const,
+}
+
+test("it records the Named Agent each Session opened as", async () => {
+  const runtime = new FakeRuntime()
+  const named = await runtime.open("/home/person/dev/tally", {
+    agent: reviewer,
+  })
+  const plain = await runtime.open("/home/person/dev/tally")
+  expect(runtime.agents.get(named.id)).toEqual(reviewer)
+  expect(runtime.agents.has(plain.id)).toBe(false)
+})
+
+test("a Named Agent's Tool Call of a kind it may not use ends as an error", async () => {
+  const runtime = new FakeRuntime()
+  const { id } = await runtime.open("/home/person/dev/tally", {
+    agent: reviewer,
+  })
+  const events: AgentEvent[] = []
+  runtime.events(id, (event) => events.push(event))
+  const change = { path: "src/a.ts", patch: "@@ -0,0 +1 @@\n+a" }
+  runtime.willReply([
+    { tool: "grep", kind: "search", target: "TODO", output: "none" },
+    { tool: "edit", kind: "change", target: "src/a.ts", change },
+  ])
+  await runtime.prompt(id, "Tidy it")
+  await expect
+    .poll(() => events.some((e) => e.type === "run_settled"))
+    .toBe(true)
+  const ended = events.filter((e) => e.type === "tool_call_ended")
+  expect(ended).toEqual([
+    expect.objectContaining({ output: "none", failed: false }),
+    expect.objectContaining({ failed: true }),
+  ])
+  expect(ended[1]).not.toHaveProperty("change")
+  expect(ended[1]!.output).toMatch(/not allowed/)
 })
