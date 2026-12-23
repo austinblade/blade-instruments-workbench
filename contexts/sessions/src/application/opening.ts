@@ -43,7 +43,7 @@ export type Open = {
   model?: ModelChoice
   agent?: SessionAgent
   /** A Subagent's: the Session that delegated to it, and its Delegation. */
-  delegatedBy?: { sessionId: string; delegationId: string }
+  delegatedBy?: { sessionId: string; delegationId: string; order?: number }
 }
 
 /**

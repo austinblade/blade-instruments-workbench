@@ -42,7 +42,7 @@ Feature: Delegate to Subagents
       When its Agent delegates to "scout" with "map the importer" and to "researcher" with "how does csv-parse handle BOMs"
       Then two Sessions start in "~/tally", as "scout" and "researcher"
       And each one's first Prompt is its Brief
-      And each is linked to the Session that delegated
+      And each is linked to the Session that delegated, and to its place in the Delegation
 
     @web
     Scenario: The Rail keeps Subagents under the Session that delegated
@@ -153,8 +153,9 @@ Feature: Delegate to Subagents
     @web
     Scenario: The Subagents view lists each Delegation's Subagents
       Given a Session whose Agent delegated to "scout", "researcher" and "worker"
+      And the Host lists "worker" first
       When I open its Subagents in the Canvas
-      Then I see one row per Subagent, under its Delegation
+      Then I see one row per Subagent, under its Delegation, in the order it delegated them
       And each shows its Agent, its Status, its Model and how long it has run
 
     @web

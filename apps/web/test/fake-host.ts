@@ -40,7 +40,7 @@ export class FakeHost implements HostEndpoint {
   readonly epoch = "web-epoch"
   /** The home `~` means on this Host. */
   readonly home = "/Users/person"
-  private readonly sessions = new Map<string, Kept>()
+  private sessions = new Map<string, Kept>()
   private readonly sends = new Set<(message: HostMessage) => void>()
   private readonly followers = new Map<string, Set<(m: HostMessage) => void>>()
   private ids = 0
@@ -82,6 +82,12 @@ export class FakeHost implements HostEndpoint {
     this.find(sessionId).summary.activeAt = activeAt
     this.broadcast()
   }
+  /** The Host lists `sessionId` first, as one that opened sooner would be. */
+  listFirst(sessionId: string) {
+    const rest = [...this.sessions].filter(([id]) => id !== sessionId)
+    this.sessions = new Map([[sessionId, this.find(sessionId)], ...rest])
+    this.broadcast()
+  }
   private resolve(path: string) {
     return this.folders.resolve(path)
   }
@@ -96,7 +102,7 @@ export class FakeHost implements HostEndpoint {
     model?: ModelChoice,
     forkedFrom?: string,
     agent?: string,
-    delegatedBy?: { sessionId: string; delegationId: string }
+    delegatedBy?: { sessionId: string; delegationId: string; order: number }
   ) {
     const id = `session-${++this.ids}`
     const project = this.resolve(path)
@@ -369,8 +375,6 @@ export class FakeHost implements HostEndpoint {
     kept.log.push(logged)
     kept.conversation = foldEvent(kept.conversation, event)
     listed(kept.summary, event, ++this.now, kept.conversation)
-    kept.summary.status = kept.conversation.status
-    kept.summary.question = kept.conversation.question?.title ?? null
     for (const send of this.followers.get(sessionId) ?? [])
       send({ type: "event", event: logged })
     if (event.type !== "message_text") this.broadcast()

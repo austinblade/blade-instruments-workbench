@@ -246,10 +246,17 @@ export const subagentSteps: Steps = (step) => {
     }
   })
 
-  step("each is linked to the Session that delegated", async () => {
-    for (const s of await subagents())
-      expect(s.subagent?.delegatedBy).toBe(world().session())
-  })
+  step(
+    "each is linked to the Session that delegated, and to its place in the Delegation",
+    async () => {
+      const listed = await subagents()
+      for (const s of listed)
+        expect(s.subagent?.delegatedBy).toBe(world().session())
+      const order = (agent: string) =>
+        listed.find((s) => s.agent === agent)?.subagent?.order
+      expect([order("scout"), order("researcher")]).toEqual([0, 1])
+    }
+  )
 
   step(
     "the Agent's Tool Call ends at once, saying the Subagent started",

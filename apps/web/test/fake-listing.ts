@@ -78,7 +78,16 @@ export function unlisted(id: string, project: string): SessionSummary {
   return { id, project, name: null, status: "idle", question: null, ...at }
 }
 
-/** What `event` changes in how a Session is listed; `now` is the Host's clock. */
+/** A Session's Status and Question, as its Conversation has them. */
+function listedStatus(summary: SessionSummary, conversation: Conversation) {
+  summary.status = conversation.status
+  summary.question = conversation.question?.title ?? null
+}
+
+/**
+ * What `event` changes in how a Session is listed, its Status and Question
+ * from its `conversation` as `event` left it; `now` is the Host's clock.
+ */
 export function listed(
   summary: SessionSummary,
   event: Event,
@@ -86,6 +95,7 @@ export function listed(
   conversation: Conversation
 ) {
   listedSubagent(summary, event, conversation)
+  listedStatus(summary, conversation)
   switch (event.type) {
     case "opened":
       summary.activeAt = now

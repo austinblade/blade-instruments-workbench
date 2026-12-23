@@ -36,6 +36,12 @@ export function delegationsOf(
     delegation.subagents.push(session)
     by.set(delegationId, delegation)
   }
+  for (const delegation of by.values())
+    delegation.subagents.sort(
+      (a, b) =>
+        (a.subagent.order ?? a.subagent.at) -
+        (b.subagent.order ?? b.subagent.at)
+    )
   return [...by.values()].sort((a, b) => a.at - b.at)
 }
 

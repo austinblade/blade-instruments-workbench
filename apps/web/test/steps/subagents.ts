@@ -279,10 +279,17 @@ export const subagentSteps: Steps = (step) => {
     ])
   })
 
-  step("I see one row per Subagent, under its Delegation", async () => {
-    const agents = [...subagents.get(world())!.keys()]
-    await poll(() => view.delegations).toEqual([agents])
+  step("the Host lists {string} first", (agent: string) => {
+    world().host.listFirst(subagentId(agent))
   })
+
+  step(
+    "I see one row per Subagent, under its Delegation, in the order it delegated them",
+    async () => {
+      const agents = [...subagents.get(world())!.keys()]
+      await poll(() => view.delegations).toEqual([agents])
+    }
+  )
 
   step(
     "each shows its Agent, its Status, its Model and how long it has run",

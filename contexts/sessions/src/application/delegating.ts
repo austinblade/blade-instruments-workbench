@@ -29,7 +29,11 @@ import type {
 } from "./ports/index.ts"
 
 type Delegated = Extract<Event, { type: "delegated" }>
-type DelegatedBy = { sessionId: string; delegationId: string }
+type DelegatedBy = {
+  sessionId: string
+  delegationId: string
+  order?: number
+}
 
 /** What Delegation needs from the rest of the sessions context. */
 export type DelegatingNeeds = {
@@ -119,9 +123,11 @@ export function createDelegating(needs: DelegatingNeeds) {
       const agent = offered.find((o) => o.name === name)!
       placed.push({ agent, brief, folder: await folderFor(parent, agent) })
     }
-    const by = { sessionId: parent.id, delegationId }
+    // Opened together, so they may list in any order: each keeps its own.
     const sessions = await Promise.all(
-      placed.map(({ folder, agent }) => needs.open(folder, agent, by))
+      placed.map(({ folder, agent }, order) =>
+        needs.open(folder, agent, { sessionId: parent.id, delegationId, order })
+      )
     )
     const agents = new Map(sessions.map((s, i) => [s.id, placed[i]!.agent]))
     const started: DelegatedSubagent[] = sessions.map((session, i) => ({

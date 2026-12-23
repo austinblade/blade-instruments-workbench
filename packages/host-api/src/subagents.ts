@@ -10,6 +10,8 @@ import { Partial, SessionId } from "./events.ts"
 export const SubagentSummary = z.object({
   delegatedBy: SessionId,
   delegationId: z.string(),
+  /** Where it came in its Delegation, from 0; absent from older Sessions. */
+  order: z.number().optional(),
   brief: z.string(),
   at: z.number(),
   report: z

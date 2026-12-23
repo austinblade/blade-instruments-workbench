@@ -27,9 +27,16 @@ const Opened = z.object({
   name: z.string().optional(),
   /** The Named Agent its Agent is, if not the Default Agent. */
   agent: z.string().optional(),
-  /** A Subagent's: the Session whose Agent delegated to it, and in which Delegation. */
+  /**
+   * A Subagent's: the Session whose Agent delegated to it, in which
+   * Delegation, and where it came in the Delegation, from 0.
+   */
   delegatedBy: z
-    .object({ sessionId: SessionId, delegationId: z.string() })
+    .object({
+      sessionId: SessionId,
+      delegationId: z.string(),
+      order: z.number().optional(),
+    })
     .optional(),
   at: z.number().optional(),
 })

@@ -164,6 +164,7 @@ export class Session {
     return {
       delegatedBy: by.sessionId,
       delegationId: by.delegationId,
+      ...(by.order !== undefined && { order: by.order }),
       brief: this.firstPrompt ?? "",
       at,
       ...(report && {

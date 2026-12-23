@@ -47,6 +47,22 @@ test("a Session's Subagents are grouped under each Delegation, the first first",
   ])
 })
 
+test("a Delegation's Subagents are in the order it delegated them, however listed", () => {
+  const placed = (id: string, order: number) => {
+    const s = subagent(id, "d", 1000)
+    return { ...s, subagent: { ...s.subagent!, order } }
+  }
+  const [only] = delegationsOf(
+    [placed("worker", 2), placed("scout", 0), placed("researcher", 1)],
+    "parent"
+  )
+  expect(only!.subagents.map((s) => s.id)).toEqual([
+    "scout",
+    "researcher",
+    "worker",
+  ])
+})
+
 test("a Subagent has run until its Report, or until now", () => {
   const working: SubagentSummary = {
     delegatedBy: "parent",

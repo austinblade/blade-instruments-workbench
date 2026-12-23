@@ -21,7 +21,7 @@ type Host = {
     model?: ModelChoice,
     forkedFrom?: string,
     agent?: string,
-    delegatedBy?: { sessionId: string; delegationId: string }
+    delegatedBy?: { sessionId: string; delegationId: string; order?: number }
   ): string
   happen(sessionId: string, ...events: Event[]): void
   willReply(parts: string[], pause?: "none" | "before" | "between"): void
@@ -58,10 +58,11 @@ let delegations = 0
 export function delegate(host: Host, sessionId: string, delegates: Delegate[]) {
   const delegationId = `delegation-${++delegations}`
   const project = host.summary(sessionId)!.project
-  const subagents = delegates.map(({ agent }) => ({
+  const subagents = delegates.map(({ agent }, order) => ({
     sessionId: host.openSession(project, undefined, undefined, agent, {
       sessionId,
       delegationId,
+      order,
     }),
     agent,
     brief: briefFor(agent),
@@ -147,6 +148,7 @@ export function listedSubagent(
     summary.subagent = {
       delegatedBy: event.delegatedBy.sessionId,
       delegationId: event.delegatedBy.delegationId,
+      order: event.delegatedBy.order,
       brief: "",
       at: now,
     }
