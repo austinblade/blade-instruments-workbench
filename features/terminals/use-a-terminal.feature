@@ -99,3 +99,16 @@ Feature: Use a Terminal
       Given a Session in "~/dev/tally" with two Terminals open
       When I drag the second Terminal tab before the first
       Then the second Terminal is first in the tab strip
+
+    @web
+    Scenario: F2 renames the focused Terminal tab
+      Given a Session in "~/dev/tally" with the Terminal Tab open
+      When I focus the active Terminal tab and press F2
+      And I type "server" and press Enter
+      Then the Terminal tab is named "server"
+
+    @web
+    Scenario: Option+Shift+Arrow moves the focused Terminal tab
+      Given a Session in "~/dev/tally" with two Terminals open
+      When I focus the second Terminal tab and press Option+Shift+Left
+      Then the second Terminal is first in the tab strip
