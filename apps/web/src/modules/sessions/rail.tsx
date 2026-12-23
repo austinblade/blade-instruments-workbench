@@ -18,7 +18,7 @@ import { useSessions } from "@/modules/connection"
 
 import { useNewSession } from "./new-session"
 import { ProjectRow } from "./project-row"
-import { byProject, listing, nameOf, pinned } from "./rail-list"
+import { byProject, listing, nameOf, pinned, projectOf } from "./rail-list"
 import { useSessionActions, type SessionActions } from "./session-actions"
 import { useReadingOpen } from "./reading"
 import { SessionRow } from "./session-row"
@@ -40,10 +40,10 @@ export function SessionsRail() {
   const filtering = query !== null
   const { listed, archived } = listing(sessions, query)
   const open = sessions.find((s) => s.id === openId)
-  const openProject = open?.project
+  const openProject = open && projectOf(open)
   useReadingOpen(open)
   const kept = (path: string) =>
-    sessions.filter((s) => s.project === path).length
+    sessions.filter((s) => projectOf(s) === path).length
 
   return (
     <div className="flex flex-col gap-2 pb-4">
@@ -74,7 +74,7 @@ export function SessionsRail() {
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label="Sort and filter"
+            aria-label="Filter Sessions"
             aria-pressed={filtering}
             className={cn(filtering && "bg-paper-well")}
             onClick={() => setQuery(filtering ? null : "")}
@@ -202,7 +202,7 @@ function Filter({
     <div className="mx-2 mb-2 flex h-8 items-center gap-2 border border-ink pl-2">
       <SearchIcon className="size-4 shrink-0 text-graphite" aria-hidden />
       <Input
-        aria-label="Filter Sessions"
+        aria-label="Filter text"
         placeholder="Filter Sessions"
         ref={field}
         value={query}
@@ -255,7 +255,7 @@ function Shelf({
               session={session}
               selected={session.id === openId}
               actions={actions}
-              where={nameOf(session.project)}
+              where={nameOf(projectOf(session))}
             />
           ))}
         </ul>

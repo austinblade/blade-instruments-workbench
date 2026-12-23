@@ -10,6 +10,10 @@ One conversation with an Agent in a Project. The Agent Runtime stores it,
 and the workbench knows it by an opaque id. It is named by its first
 Prompt until a person **renames** it; then that name is kept. A Fork with
 no Prompt of its own yet carries its original's name until one is sent.
+A Session whose folder is a Worktree (contexts/source-control) is listed
+with its repository and branch, and is one of the repository's Project's
+Sessions: archiving or deleting a Project's Sessions takes its Worktrees'
+too.
 _Avoid_: chat, thread, conversation (in names)
 
 **Pinned Session**:

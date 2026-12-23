@@ -35,6 +35,12 @@ export const SessionSummary = z.object({
   id: SessionId,
   /** The Project's folder on the Host, as an absolute path. */
   project: z.string(),
+  /**
+   * If that folder is a Worktree: its repository's main working tree, as
+   * an absolute path, and the branch it is on. The Rail lists the Session
+   * inside the repository's Project, under its branch.
+   */
+  worktree: z.object({ repository: z.string(), branch: z.string() }).optional(),
   /** Extensions offered to this Session when it opened. */
   enabledExtensions: z.array(z.string()).optional(),
   /** The name a person gave it, or else its first Prompt; null before either. */

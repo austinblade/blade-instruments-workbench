@@ -21,6 +21,29 @@ Feature: Keep my Sessions in the Rail
       When I open the Workbench
       Then the Rail shows "scratch" folded, holding 3 Sessions
 
+  Rule: A Worktree's Sessions sit inside its repository, under its branch
+
+    @host
+    Scenario: The Host lists a Worktree's Sessions with their repository
+      Given a Worktree of "~/dev/tally" on branch "wb/quiet-stone"
+      And a Session in that Worktree
+      When a Client lists Sessions
+      Then the Session's Project is "~/dev/tally" on branch "wb/quiet-stone"
+
+    @web
+    Scenario: Worktree Sessions are listed in the repository's Project
+      Given a Session "Update the README" in "~/dev/tally"
+      And a Session "Parse dates" in a Worktree of "~/dev/tally" on "wb/quiet-stone"
+      When I open the Workbench
+      Then the Rail lists one Project, "tally"
+      And "tally" lists "Update the README", then "wb/quiet-stone" holding "Parse dates"
+
+    @web
+    Scenario: Filtering by a branch finds its Sessions
+      Given a Session "Parse dates" in a Worktree of "~/dev/tally" on "wb/quiet-stone"
+      When I filter the Rail for "quiet"
+      Then the Rail lists "Parse dates" under "tally"
+
   Rule: Each Session in the Rail shows its Status
 
     @web
@@ -113,6 +136,12 @@ Feature: Keep my Sessions in the Rail
       When I delete the Sessions in "~/dev/scratch"
       Then the Host lists no Sessions in "~/dev/scratch"
       And "~/dev/scratch" and its files are still there
+
+    @host
+    Scenario: A Project's menu acts on its Worktrees' Sessions too
+      Given a Session in "~/dev/tally" and one in a Worktree of it
+      When I archive the Sessions in "~/dev/tally"
+      Then the Host lists no Sessions in "~/dev/tally" or its Worktrees
 
   Rule: Filtering matches Session and Project names
 

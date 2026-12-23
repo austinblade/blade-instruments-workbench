@@ -23,4 +23,6 @@ export type {
   SessionSkill,
   SessionStore,
   SkillCatalog,
+  SessionWorktree,
+  WorktreeCatalog,
 } from "./ports/index.ts"

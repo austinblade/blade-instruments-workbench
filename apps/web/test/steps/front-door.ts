@@ -203,13 +203,13 @@ export const frontDoorSteps: Steps = (step) => {
     await userEvent.fill(page.elementLocator(input), query)
   })
 
-  step("I open Add a folder", async () => {
+  step("I open Add a Project", async () => {
     await poll(() => projectChip()).toBeTruthy()
     await userEvent.click(page.elementLocator(projectChip()!))
     await poll(() => projectMenu()).toBeTruthy()
     const add = [
       ...projectMenu()!.querySelectorAll<HTMLButtonElement>("button"),
-    ].find((b) => b.textContent?.includes("Add a folder"))!
+    ].find((b) => b.textContent?.includes("Add a Project…"))!
     await userEvent.click(page.elementLocator(add))
     await poll(() =>
       projectMenu()?.querySelector("[data-folder-browser]")
@@ -281,7 +281,11 @@ export const frontDoorSteps: Steps = (step) => {
     await poll(() => projectChip()?.textContent?.trim()).toBe(
       "Choose a Project"
     )
-    expect(frontDoor()?.textContent).toContain("Choose a Project to start in.")
+    expect(frontDoor()?.textContent).toContain(
+      "Start needs a Project: add one."
+    )
+    // Said once: the chip names it, and the line doesn't again.
+    expect(frontDoor()?.textContent?.split("Choose a Project")).toHaveLength(2)
   })
 
   step("Start is disabled", () => {

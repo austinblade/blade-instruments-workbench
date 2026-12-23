@@ -35,8 +35,11 @@ export function runListing(command: Command, host: ListingHost) {
       return {}
     case "archive_project":
     case "delete_project":
-      for (const { id, project } of host.summaries())
-        if (project === command.project)
+      for (const { id, project, worktree } of host.summaries())
+        if (
+          project === command.project ||
+          worktree?.repository === command.project
+        )
           if (command.type === "archive_project") archive(host, id, true)
           else host.remove(id)
       return {}

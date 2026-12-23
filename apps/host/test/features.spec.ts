@@ -22,6 +22,7 @@ import { steeringSteps } from "./steps/steering.ts"
 import { terminalSteps } from "./steps/terminals.ts"
 import { toolCallSteps } from "./steps/tool-calls.ts"
 import { transcriptSteps } from "./steps/transcript.ts"
+import { worktreeSteps } from "./steps/worktrees.ts"
 
 /*
  * Every Feature in features/, found rather than listed, so a new one runs
@@ -53,6 +54,7 @@ for (const path of features)
       sourceControlSteps,
       terminalSteps,
       extensionSteps,
+      worktreeSteps,
     ])
   )
     any = true

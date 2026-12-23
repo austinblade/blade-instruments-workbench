@@ -1,7 +1,7 @@
 import type { SessionSummary } from "@workbench/host-api"
 import { expect, test } from "vitest"
 
-import { byProject, listing, matches, pinned } from "./rail-list"
+import { byProject, byWorktree, listing, matches, pinned } from "./rail-list"
 
 const session = (
   id: string,
@@ -72,4 +72,33 @@ test("archived Sessions are listed only while filtering", () => {
     listed: [sessions[0]],
     archived: [sessions[1]],
   })
+})
+
+test("a Worktree's Sessions are listed in its repository's Project, under its branch", () => {
+  const worktree = { repository: "/dev/tally", branch: "wb/quiet-stone" }
+  const sessions = [
+    session("a", "/dev/tally", { activeAt: 1 }),
+    session("b", "/dev/.worktrees/tally-wb-quiet-stone", {
+      activeAt: 5,
+      worktree,
+    }),
+  ]
+  const [[path, inProject]] = byProject(sessions) as [
+    [string, SessionSummary[]],
+  ]
+  expect(path).toBe("/dev/tally")
+  const { own, worktrees } = byWorktree(inProject)
+  expect(own.map((s) => s.id)).toEqual(["a"])
+  expect(worktrees.map((w) => [w.branch, w.sessions.map((s) => s.id)])).toEqual(
+    [["wb/quiet-stone", ["b"]]]
+  )
+})
+
+test("filtering matches a Worktree's branch, and its repository's name", () => {
+  const inWorktree = session("b", "/dev/.worktrees/tally-wb-quiet-stone", {
+    worktree: { repository: "/dev/tally", branch: "wb/quiet-stone" },
+  })
+  expect(matches(inWorktree, "quiet")).toBe(true)
+  expect(matches(inWorktree, "tally")).toBe(true)
+  expect(matches(inWorktree, "csv")).toBe(false)
 })

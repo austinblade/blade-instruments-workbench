@@ -81,6 +81,26 @@ export class RailView {
     return names(project)
   }
 
+  /**
+   * What the Project `name` lists, in order: each of its own Sessions by
+   * name, and each Worktree as its branch and the Sessions it holds.
+   */
+  outline(name: string) {
+    const list = this.within().querySelector(
+      `${RAIL} [data-project-name="${CSS.escape(name)}"] > ul`
+    )
+    return [...(list?.children ?? [])].map((item) =>
+      item.hasAttribute("data-worktree")
+        ? {
+            branch: item.getAttribute("data-worktree"),
+            sessions: names(item),
+          }
+        : item
+            .querySelector("[data-session-name]")
+            ?.getAttribute("data-session-name")
+    )
+  }
+
   /** The names of the Sessions it lists under Pinned. */
   get pinned() {
     return names(this.within().querySelector(`${RAIL} [data-pinned]`))
@@ -174,17 +194,17 @@ export class RailView {
   /** Filter the Sessions for `text`. */
   async filter(text: string) {
     const field = this.within().querySelector<HTMLInputElement>(
-      `${RAIL} input[aria-label="Filter Sessions"]`
+      `${RAIL} input[aria-label="Filter text"]`
     )
     if (!field)
       await click(
         this.only(
-          `${RAIL} button[aria-label="Sort and filter"]`,
+          `${RAIL} button[aria-label="Filter Sessions"]`,
           "filter button"
         )
       )
     await userEvent.type(
-      this.only(`${RAIL} input[aria-label="Filter Sessions"]`, "filter"),
+      this.only(`${RAIL} input[aria-label="Filter text"]`, "filter"),
       text
     )
   }

@@ -99,7 +99,7 @@ try {
 
   // Choose the Project on the front door via the folder browser.
   await page.locator("[data-project-chip]").click()
-  await page.getByRole("button", { name: /Add a folder/ }).click()
+  await page.getByRole("button", { name: /Add a Project…/ }).click()
   await page.locator('[data-folder="dev"]').click()
   await page.locator('[data-folder="tally"]').click()
   await page.getByRole("button", { name: "Use this folder" }).click()

@@ -33,6 +33,8 @@ export class Session {
   readonly id: string
   /** The Project's folder, as an absolute path. */
   readonly project: string
+  /** If that folder is a Worktree, its repository and branch. */
+  worktree: SessionSummary["worktree"]
 
   constructor(
     id: string,
@@ -137,6 +139,7 @@ export class Session {
     return {
       id,
       project,
+      ...(this.worktree && { worktree: { ...this.worktree } }),
       ...(this.enabledExtensions && {
         enabledExtensions: this.enabledExtensions,
       }),
@@ -146,6 +149,11 @@ export class Session {
       ...(this.parent ? { forkedFrom: this.parent } : {}),
       ...this.listing,
     }
+  }
+
+  /** Whether it is in `project`'s folder, or in a Worktree of it. */
+  isIn(project: string) {
+    return this.project === project || this.worktree?.repository === project
   }
 
   /** What `event` changes in how the Rail lists it. */

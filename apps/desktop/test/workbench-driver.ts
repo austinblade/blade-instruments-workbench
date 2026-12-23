@@ -36,7 +36,7 @@ export class WorkbenchDriver {
   /** Choose `path` (under `~`) on the front door, ready for its first Prompt. */
   async openSession(path: string) {
     await this.page.locator("[data-project-chip]").click()
-    await this.page.getByRole("button", { name: /Add a folder/ }).click()
+    await this.page.getByRole("button", { name: /Add a Project…/ }).click()
     for (const part of path.replace(/^~\//, "").split("/").filter(Boolean)) {
       await this.page.locator(`[data-folder="${part}"]`).click()
     }

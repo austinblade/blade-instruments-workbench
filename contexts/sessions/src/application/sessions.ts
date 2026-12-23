@@ -18,6 +18,7 @@ import type {
   SessionStore,
   SkillCatalog,
   ToolCatalog,
+  WorktreeCatalog,
 } from "./ports/index.ts"
 import {
   forgetful,
@@ -28,6 +29,7 @@ import {
 import { UnknownSession } from "./errors.ts"
 import { createListing } from "./listing.ts"
 import { createOffering, forRuntime } from "./offering.ts"
+import { createPlacing } from "./placing.ts"
 import { createPrompting, type Run } from "./prompting.ts"
 import { createQuestions } from "./questions.ts"
 import { createRework } from "./rework.ts"
@@ -47,6 +49,8 @@ export type SessionsOptions = {
   skills?: SkillCatalog
   /** Which Agent Tools a Session receives when it opens; none if absent. */
   tools?: ToolCatalog
+  /** Which Session folders are Worktrees; none if absent. */
+  worktrees?: WorktreeCatalog
   /** Release capabilities tied to a deleted Session. */
   onDrop?(id: string): void
   /** This run of the Host: every Sequence it numbers is within it. */
@@ -102,6 +106,7 @@ export function createSessions({
   attachments = memoryAttachments(),
   skills = noSkills(),
   tools,
+  worktrees,
   onDrop,
   epoch,
   replayWindow = 1000,
@@ -141,6 +146,7 @@ export function createSessions({
   }
 
   const questions = createQuestions(agents, record, clock)
+  const placing = createPlacing(worktrees, notify)
 
   /** A Session joins this Host, empty or folded from its kept Events. */
   const add = (id: string, project: string, events: Event[] = []) => {
@@ -149,6 +155,7 @@ export function createSessions({
     sessions.set(id, session)
     followers.set(id, new Set())
     runs.set(id, { going: false, stopping: false })
+    placing.place(session)
     return session
   }
 
@@ -221,6 +228,7 @@ export function createSessions({
     await questions.end(session)
     for (const map of [sessions, followers, runs]) map.delete(id)
     waking.forget(id)
+    placing.forget(id)
     await agents.forget(id)
     store.remove(id)
     attachments.remove(id)
@@ -260,6 +268,7 @@ export function createSessions({
       if (opened.model)
         record(session, { type: "model_chosen", model: opened.model })
       listen(session)
+      await placing.placed(session.id)
       notify()
       return session.summary()
     },

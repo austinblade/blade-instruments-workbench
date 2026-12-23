@@ -95,6 +95,7 @@ export async function startHost(options: StartOptions): Promise<StartedHost> {
     attachments: attachmentFiles(options.stateDir),
     skills: skills.catalog,
     tools: extensionTools(extensions, broadcaster, options.stateDir),
+    worktrees: { of: (folder) => repository.worktreeOf(folder) },
     onDrop: (id) => extensions.closeSession(id),
     epoch,
   })

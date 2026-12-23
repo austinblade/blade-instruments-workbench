@@ -73,3 +73,12 @@ export type ToolCatalog = {
     enabledIds?: readonly string[]
   ): Promise<RuntimeSessionTools & { enabledIds: string[] }>
 }
+
+/** Where a Worktree's Sessions are listed: its repository, and its branch. */
+export type SessionWorktree = { repository: string; branch: string }
+
+/** Whether a Session's folder is a Worktree, and of which repository. */
+export type WorktreeCatalog = {
+  /** `folder`'s repository and branch, or null if it isn't a Worktree. */
+  of(folder: string): Promise<SessionWorktree | null>
+}

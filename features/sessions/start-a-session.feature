@@ -115,7 +115,7 @@ Feature: Start a Session
       When I search Projects for "~/dev/other"
       Then the Project menu offers no Projects
 
-  Rule: Add a folder browses the Host's folders
+  Rule: Add a Project browses the Host's folders
 
     @host
     Scenario: Listing folders starts at home, hides dotfiles and goes up to the root
@@ -129,7 +129,7 @@ Feature: Start a Session
       Given the Host's home has folders "dev" and "Documents"
       And "~/dev" has folders "blade-instruments" and "tally"
       When I open the Workbench
-      And I open Add a folder
+      And I open Add a Project
       And I enter the folder "dev"
       And I filter folders for "tal"
       Then the folder browser lists only "tally"
@@ -141,7 +141,7 @@ Feature: Start a Session
     Scenario: An empty folder can still be used
       Given the Host's home has an empty folder "new-thing"
       When I open the Workbench
-      And I open Add a folder
+      And I open Add a Project
       And I enter the folder "new-thing"
       Then the folder browser says "No folders in here."
       When I use this folder
@@ -151,7 +151,7 @@ Feature: Start a Session
     Scenario: An unreadable folder says why and disables Use this folder
       Given the Host's home has an unreadable folder "Private" with "Can't open ~/Private: permission denied"
       When I open the Workbench
-      And I open Add a folder
+      And I open Add a Project
       And I enter the folder "Private"
       Then the folder browser says "Can't open ~/Private: permission denied"
       And Use this folder is disabled

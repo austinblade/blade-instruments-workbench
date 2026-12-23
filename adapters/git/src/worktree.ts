@@ -20,6 +20,28 @@ export async function readCommonDir(
   }
 }
 
+/**
+ * If `folder` is in a linked Worktree, its repository's main working tree
+ * and the branch it is on (its folder's name if detached); else null. The
+ * main tree, a submodule and a bare repository's trees are not.
+ */
+export async function readWorktreeOf(
+  git: GitRunner,
+  folder: string
+): Promise<{ repository: string; branch: string } | null> {
+  const dirs = await git(folder, ["rev-parse", "--git-dir", "--git-common-dir"])
+  if (dirs.code !== 0) return null
+  const [own, common] = dirs.stdout
+    .trim()
+    .split("\n")
+    .map((line) => safeRealpath(resolve(folder, line.trim())))
+  if (!own || !common || own === common || basename(common) !== ".git")
+    return null
+  const current = await git(folder, ["branch", "--show-current"])
+  const branch = current.code === 0 ? current.stdout.trim() : ""
+  return { repository: dirname(common), branch: branch || basename(folder) }
+}
+
 export async function readRemoteDefaultBranch(
   git: GitRunner,
   project: string

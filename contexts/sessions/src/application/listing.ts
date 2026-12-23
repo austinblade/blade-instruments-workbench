@@ -21,7 +21,7 @@ export type ListingNeeds = {
  */
 export function createListing({ find, all, record, stop, drop }: ListingNeeds) {
   const inProject = (project: string) =>
-    all().filter((session) => session.project === project)
+    all().filter((session) => session.isIn(project))
 
   const archive = async (session: Session) => {
     if (session.archived) return
@@ -59,12 +59,15 @@ export function createListing({ find, all, record, stop, drop }: ListingNeeds) {
       return drop(find(id))
     },
 
-    /** Archive every Session in a Project. */
+    /** Archive every Session in a Project, its Worktrees' too. */
     async archiveProject(project: string) {
       for (const session of inProject(project)) await archive(session)
     },
 
-    /** Delete every Session in a Project. Its folder is never touched. */
+    /**
+     * Delete every Session in a Project, its Worktrees' too. No folder is
+     * ever touched.
+     */
     async deleteProject(project: string) {
       for (const session of inProject(project)) await drop(session)
     },

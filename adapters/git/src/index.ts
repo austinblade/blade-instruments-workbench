@@ -17,6 +17,7 @@ import {
   readFinishContext,
   readLocalBranches,
   readRemoteDefaultBranch,
+  readWorktreeOf,
 } from "./worktree.ts"
 
 export { parsePorcelainZ } from "./status.ts"
@@ -36,6 +37,7 @@ export function createGitRepository(
     discard: (project, paths) => discardFiles(git, project, paths),
     commit: (project, message) => commitChanges(git, project, message),
     commonDir: (project) => readCommonDir(git, project),
+    worktreeOf: (folder) => readWorktreeOf(git, folder),
     remoteDefaultBranch: (project) => readRemoteDefaultBranch(git, project),
     localBranches: (project) => readLocalBranches(git, project),
     checkoutBranch: (project, branch) => checkoutBranch(git, project, branch),

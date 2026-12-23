@@ -16,7 +16,7 @@ import { filterProjects, projectName, type RecentProject } from "./recent"
 /**
  * The Project picker on the front door's tray: a trigger chip that opens a
  * menu with Search Projects, recent Projects (newest first, check on the
- * chosen one), and Add a folder… which turns the menu into the Host's
+ * chosen one), and Add a Project… which turns the menu into the Host's
  * folder browser.
  */
 export function ProjectMenu({
@@ -251,7 +251,7 @@ function RecentMenu({
             aria-hidden
             className="size-4 text-muted-foreground"
           />
-          <span className="truncate">Add a folder…</span>
+          <span className="truncate">Add a Project…</span>
           <Kbd>⌘O</Kbd>
         </button>
       </div>

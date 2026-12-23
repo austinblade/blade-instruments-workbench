@@ -14,15 +14,17 @@ import { cn } from "@/lib/utils"
 
 import { useAskDelete } from "./delete-dialog"
 import { useNewSession } from "./new-session"
-import { nameOf } from "./rail-list"
+import { byWorktree, nameOf } from "./rail-list"
 import type { SessionActions } from "./session-actions"
 import { ROW_BUTTON, SessionRow } from "./session-row"
+import { WorktreeRow } from "./worktree-row"
 
 /**
  * A Project in the Rail: its folder's name, which folds and unfolds it,
- * and its Sessions. Folded, it says how many it holds, and whether one is
- * unread. Its menu, also on
- * right-click, opens a Session in it, or archives or deletes them all.
+ * and its Sessions: its own, then each Worktree's under its branch. Folded,
+ * it says how many it holds, and whether one is unread. Its menu, also on
+ * right-click, opens a Session in it, or archives or deletes them all, its
+ * Worktrees' too.
  */
 export function ProjectRow({
   path,
@@ -50,6 +52,7 @@ export function ProjectRow({
   const expanded = chosen ?? unfolded
   const name = nameOf(path)
   const Icon = expanded ? FolderOpenIcon : FolderIcon
+  const { own, worktrees } = byWorktree(sessions)
 
   return (
     <li data-project={path} data-project-name={name}>
@@ -124,11 +127,19 @@ export function ProjectRow({
       </div>
       {expanded && (
         <ul aria-label={`Sessions in ${name}`} className="ml-4 border-l pl-1">
-          {sessions.map((session) => (
+          {own.map((session) => (
             <SessionRow
               key={session.id}
               session={session}
               selected={session.id === openId}
+              actions={actions}
+            />
+          ))}
+          {worktrees.map((worktree) => (
+            <WorktreeRow
+              key={worktree.folder}
+              worktree={worktree}
+              openId={openId}
               actions={actions}
             />
           ))}

@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs"
+import { mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
@@ -19,7 +19,8 @@ import { startHost, type StartedHost } from "../src/start.ts"
  * real WebSocket.
  */
 export class World {
-  readonly root = mkdtempSync(join(tmpdir(), "workbench-host-"))
+  // Its real path: the Host names a folder by its real path (projects.ts).
+  readonly root = realpathSync(mkdtempSync(join(tmpdir(), "workbench-host-")))
   readonly home = join(this.root, "home")
   readonly stateDir = join(this.root, "state")
   /** The Agent Runtime: a new one each time the Host restarts. */

@@ -305,7 +305,7 @@ function FrontDoorNotice({
   if (!hasProject)
     return (
       <p className="text-small text-muted-foreground">
-        Choose a Project to start in.
+        Start needs a Project: add one.
       </p>
     )
   return null

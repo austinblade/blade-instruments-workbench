@@ -11,7 +11,8 @@ _Avoid_: layout, frame, shell
 
 **Rail**:
 The left side: Sessions grouped by Project, and the Views that open as
-Documents.
+Documents. A Worktree's Sessions sit inside its repository's Project,
+after the Project's own, in a group named by the Worktree's branch.
 _Avoid_: sidebar, nav
 
 **Document**:

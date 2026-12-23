@@ -21,6 +21,10 @@ export type Repository = {
   discard(project: string, paths: string[]): Promise<void>
   commit(project: string, message: string): Promise<CommitOutcome>
   commonDir(project: string): Promise<string | null>
+  /** If `folder` is a linked Worktree: its main tree, and its branch. */
+  worktreeOf(
+    folder: string
+  ): Promise<{ repository: string; branch: string } | null>
   remoteDefaultBranch(project: string): Promise<string | null>
   localBranches(project: string): Promise<string[]>
   checkoutBranch(project: string, branch: string): Promise<void>
