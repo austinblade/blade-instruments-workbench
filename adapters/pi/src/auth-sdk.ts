@@ -65,7 +65,7 @@ const EXTRA_KEY_FIELDS = new Set([
   "cloudflare-workers-ai",
 ])
 
-// SDK 1.8.0 advertises OAuth but not its interaction modality. Unknown OAuth
+// SDK 1.11.0 advertises OAuth but not its interaction modality. Unknown OAuth
 // flows aren't offered until we know they fit the Accounts port.
 function methods(provider: Provider): SignInMethod[] {
   const { id, auth } = provider
