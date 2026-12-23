@@ -1,7 +1,11 @@
 // `pnpm --filter @workbench/desktop package`: Desktop as an installable
 // macOS app for Apple Silicon (adr/0011): release/Workbench-<version>-arm64
 // .dmg to install from and .zip to update from, beside the unpacked
-// release/mac-arm64/Workbench.app. Nothing is published.
+// release/mac-arm64/Workbench.app. Nothing is published: CI's release job
+// does that (.github/workflows/ci.yml).
+//
+// `--version <x.y.z>` builds as that version; package.json's by default. CI
+// gives each release its own, so every one is newer than the last.
 //
 // It signs with a Developer ID Application identity from the keychain, if
 // there is one (CSC_IDENTITY_AUTO_DISCOVERY=false builds unsigned), and
@@ -34,6 +38,7 @@ import {
   writeFileSync,
 } from "node:fs"
 import { basename, dirname, join, relative, resolve } from "node:path"
+import { parseArgs } from "node:util"
 
 import { build as bundle, type Plugin } from "esbuild"
 import { Arch, build, Platform, type Configuration } from "electron-builder"
@@ -56,6 +61,10 @@ const manifest = (dir: string) =>
   JSON.parse(readFileSync(join(dir, "package.json"), "utf8")) as Manifest
 
 const desktop = manifest(DESKTOP)
+const { values: args } = parseArgs({ options: { version: { type: "string" } } })
+const VERSION = args.version ?? desktop.version
+if (!/^\d+\.\d+\.\d+$/.test(VERSION))
+  throw new Error(`--version wants x.y.z, not ${VERSION}`)
 const ELECTRON = packageDir("electron", DESKTOP)!
 // What isn't the workspace's in each adapter, by the adapter needing it.
 const OUTSIDE = adaptersDependencies()
@@ -100,8 +109,9 @@ writeFileSync(
     {
       name: "workbench",
       productName: "Workbench",
-      version: desktop.version,
+      version: VERSION,
       description: "A workbench for coding agents",
+      author: "Austin Blade",
       license: manifest(ROOT).license,
       private: true,
       type: "module",
@@ -153,6 +163,7 @@ function config(): Configuration {
       )
     },
     mac: {
+      icon: join(DESKTOP, "build/icon.png"),
       category: "public.app-category.developer-tools",
       target: [
         { target: "dmg", arch: "arm64" },
