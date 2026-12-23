@@ -94,7 +94,7 @@ function QuestionBody({
                   type="button"
                   autoFocus={i === 0}
                   onClick={() => answer(choice)}
-                  className="flex w-full items-center gap-3 px-3 py-2 text-left text-small outline-none hover:bg-paper-well focus-visible:bg-paper-well focus-visible:outline focus-visible:-outline-offset-1 focus-visible:outline-ring"
+                  className="flex w-full items-center gap-3 px-3 py-2 text-left text-small hover:bg-paper-well focus-visible:bg-paper-well focus-visible:outline focus-visible:-outline-offset-1 focus-visible:outline-ring"
                 >
                   {i < 9 && <Kbd>{i + 1}</Kbd>}
                   <span className="min-w-0 wrap-anywhere">{choice}</span>
