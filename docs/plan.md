@@ -154,7 +154,9 @@ Waiting, after the polish pass:
 ## Phase 4: Remote
 
 - Connections to a remote Host over a tunnel, and Pairing.
-- The Workbench in a plain browser.
+- The Workbench in a plain browser. A page without the Host's Pairing
+  token, or with a stale one, says it isn't paired and how to pair,
+  rather than showing an empty Workbench.
 - Desktop-only Views hidden when there's no Desktop Bridge.
 
 ## Phase 5: Sandbox and audit
