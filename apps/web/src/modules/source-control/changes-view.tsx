@@ -8,9 +8,14 @@ import { useState, type FormEvent } from "react"
 
 import { Button } from "@/components/ui/button"
 import { useHost } from "@/modules/connection"
+import {
+  setAskBeforeDiscarding,
+  useAskBeforeDiscarding,
+} from "@/modules/settings"
 
 import { BaseBranchChip } from "./base-branch-chip"
 import { BulkBar, CleanState, CommitBox, FileSection } from "./changes-sections"
+import { DiscardDialog, type Discarding } from "./discard-dialog"
 import { FinishDialog } from "./finish-dialog"
 
 const FINISHABLE = new Set(["ready", "blocked", "unresolved", "merged"])
@@ -45,6 +50,8 @@ export function ChangesView({
   const [finishOpen, setFinishOpen] = useState(false)
   const [merging, setMerging] = useState(false)
   const [mergeOutcome, setMergeOutcome] = useState<MergeOutcome | null>(null)
+  const ask = useAskBeforeDiscarding()
+  const [discarding, setDiscarding] = useState<Discarding | null>(null)
 
   const totalFiles = changes.staged.length + changes.unstaged.length
   const showFinish = finish !== null && FINISHABLE.has(finish.verdict)
@@ -68,6 +75,23 @@ export function ChangesView({
     } finally {
       setBusy(false)
     }
+  }
+
+  // Discard all is every unstaged file: the Host's empty list.
+  const discard = (what: Discarding) =>
+    void runMutation(() =>
+      host.discardFiles(project, what.kind === "file" ? [what.file.path] : [])
+    )
+
+  /** Ask first, unless I've said not to. */
+  const askToDiscard = (what: Discarding) =>
+    ask ? setDiscarding(what) : discard(what)
+
+  const discardFile = (path: string) => {
+    const file = [...changes.unstaged, ...changes.staged].find(
+      (f) => f.path === path
+    )
+    if (file) askToDiscard({ kind: "file", file })
   }
 
   const onCommit = async (event: FormEvent) => {
@@ -160,7 +184,7 @@ export function ChangesView({
               void runMutation(() => host.unstageFiles(project, []))
             }
             onDiscardAll={() =>
-              void runMutation(() => host.discardFiles(project, []))
+              askToDiscard({ kind: "all", files: changes.unstaged })
             }
           />
           <div className="min-h-0 flex-1 overflow-y-auto">
@@ -177,9 +201,7 @@ export function ChangesView({
               onUnstage={(p) =>
                 void runMutation(() => host.unstageFiles(project, [p]))
               }
-              onDiscard={(p) =>
-                void runMutation(() => host.discardFiles(project, [p]))
-              }
+              onDiscard={discardFile}
             />
             <FileSection
               label="Unstaged"
@@ -194,9 +216,7 @@ export function ChangesView({
               onUnstage={(p) =>
                 void runMutation(() => host.unstageFiles(project, [p]))
               }
-              onDiscard={(p) =>
-                void runMutation(() => host.discardFiles(project, [p]))
-              }
+              onDiscard={discardFile}
             />
           </div>
           <CommitBox
@@ -213,6 +233,14 @@ export function ChangesView({
         </>
       )}
 
+      <DiscardDialog
+        discarding={discarding}
+        onDiscard={(dontAsk) => {
+          if (dontAsk) setAskBeforeDiscarding(false)
+          if (discarding) discard(discarding)
+        }}
+        onClose={() => setDiscarding(null)}
+      />
       <FinishDialog
         open={finishOpen}
         onOpenChange={setFinishOpen}
