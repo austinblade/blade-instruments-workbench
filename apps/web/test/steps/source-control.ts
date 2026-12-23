@@ -8,6 +8,10 @@ const poll = <T>(read: () => T) => expect.poll(read, { timeout: 3000 })
 const REPO = "~/dev/tally"
 const PLAIN = "~/dev/notes"
 
+/** The header's Finish, or the clean state's `Finish → <base>`. */
+const isFinish = (text: string | null) =>
+  /^Finish(?: → .+)?$/.test(text?.trim() ?? "")
+
 const section = (name: "Staged" | "Unstaged") =>
   document.querySelector(`section[aria-label="${name}"]`)
 
@@ -245,8 +249,8 @@ export const sourceControlSteps: Steps = (step) => {
   })
 
   step("I open the Finish dialog and merge", async () => {
-    const finishBtn = [...document.querySelectorAll("button")].find(
-      (b) => b.textContent?.trim() === "Finish"
+    const finishBtn = [...document.querySelectorAll("button")].find((b) =>
+      isFinish(b.textContent)
     )!
     await clickEl(finishBtn)
     await poll(() => document.querySelector("[role=dialog]")).not.toBeNull()
@@ -300,8 +304,8 @@ export const sourceControlSteps: Steps = (step) => {
           document
             .querySelector("[data-changes-view]")
             ?.textContent?.includes(text) &&
-          [...document.querySelectorAll("button")].some(
-            (b) => b.textContent?.trim() === "Finish"
+          [...document.querySelectorAll("button")].some((b) =>
+            isFinish(b.textContent)
           )
         )
       ).toBe(true)

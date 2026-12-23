@@ -201,13 +201,16 @@ export function TerminalTabs({
                   )}
                 />
                 <span>{label}</span>
+                {term.status === "exited" ? (
+                  <span className="text-muted-foreground">· exited</span>
+                ) : null}
               </button>
             )}
             <button
               type="button"
               aria-label={`Close ${label}`}
               onClick={() => onClose(term.id)}
-              className="p-px text-muted-foreground hover:text-foreground"
+              className="flex size-6 shrink-0 items-center justify-center text-muted-foreground hover:text-foreground"
             >
               <XIcon aria-hidden className="size-3" />
             </button>
@@ -241,7 +244,7 @@ export function TerminalTabs({
       {activeTerminal && (
         <span
           title={activeTerminal.cwd}
-          className="ml-auto flex max-w-40 shrink-0 items-center truncate pl-2 font-mono text-pixel-label text-muted-foreground"
+          className="ml-auto max-w-48 shrink-0 self-center truncate pl-2 font-mono text-pixel-label text-muted-foreground lg:max-w-none"
         >
           {shortCwd(activeTerminal.cwd)}
         </span>

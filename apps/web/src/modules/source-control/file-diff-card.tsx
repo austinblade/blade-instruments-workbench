@@ -14,15 +14,35 @@ import {
 import { cn } from "@/lib/utils"
 import { useHost } from "@/modules/connection"
 
+// Ink letters: the status is in the accessible name, never colour alone.
+// Celadon is not legible as text on paper, so new files are marked by
+// their letter too.
 const STATUS_BADGE: Record<
   ChangedFile["status"],
   { letter: string; tone: string }
 > = {
   modified: { letter: "M", tone: "text-muted-foreground" },
-  added: { letter: "A", tone: "text-celadon" },
+  added: { letter: "A", tone: "text-foreground" },
   deleted: { letter: "D", tone: "text-destructive" },
   renamed: { letter: "R", tone: "text-indigo" },
-  untracked: { letter: "?", tone: "text-celadon" },
+  untracked: { letter: "?", tone: "text-foreground" },
+}
+
+/**
+ * File name first in ink, its folder after it. The folder starts from no
+ * width and takes only the room left over, so it truncates first.
+ */
+function FilePath({ path }: { path: string }) {
+  const cut = path.lastIndexOf("/")
+  if (cut < 0) return <span className="truncate">{path}</span>
+  return (
+    <span className="flex min-w-0 flex-1 items-baseline gap-2">
+      <span className="truncate">{path.slice(cut + 1)}</span>
+      <span className="min-w-0 flex-1 basis-0 truncate text-muted-foreground">
+        {path.slice(0, cut)}
+      </span>
+    </span>
+  )
 }
 
 /**
@@ -33,6 +53,7 @@ const STATUS_BADGE: Record<
 export function FileDiffCard({
   project,
   file,
+  defaultOpen = true,
   busy,
   revision,
   onStage,
@@ -41,6 +62,7 @@ export function FileDiffCard({
 }: {
   project: string
   file: ChangedFile
+  defaultOpen?: boolean
   busy: boolean
   revision: number
   onStage: (path: string) => void
@@ -48,7 +70,7 @@ export function FileDiffCard({
   onDiscard: (path: string) => void
 }) {
   const host = useHost()
-  const [open, setOpen] = useState(true)
+  const [open, setOpen] = useState(defaultOpen)
   const [diff, setDiff] = useState<FileDiff | null>(null)
   const [error, setError] = useState<string>()
 
@@ -72,6 +94,7 @@ export function FileDiffCard({
   }, [host, project, file.path, file.staged, open, revision])
 
   const badge = STATUS_BADGE[file.status]
+  const shown = file.oldPath ? `${file.oldPath} → ${file.path}` : file.path
   return (
     <div
       data-changed-file={file.path}
@@ -82,8 +105,10 @@ export function FileDiffCard({
         <button
           type="button"
           aria-expanded={open}
+          aria-label={`${shown}, ${file.status}`}
+          title={shown}
           onClick={() => setOpen((prev) => !prev)}
-          className="flex min-w-0 flex-1 items-center gap-2 text-left font-mono text-small"
+          className="flex min-w-40 flex-1 items-center gap-2 text-left font-mono text-small"
         >
           {open ? (
             <ChevronDownIcon
@@ -96,15 +121,20 @@ export function FileDiffCard({
               className="size-3 shrink-0 text-muted-foreground"
             />
           )}
-          <span className={cn("w-3 shrink-0 text-center", badge.tone)}>
+          <span
+            aria-hidden
+            className={cn("w-3 shrink-0 text-center", badge.tone)}
+          >
             {badge.letter}
           </span>
-          <span className="truncate">
-            {file.oldPath ? `${file.oldPath} → ${file.path}` : file.path}
-          </span>
+          {file.oldPath ? (
+            <span className="truncate">{shown}</span>
+          ) : (
+            <FilePath path={file.path} />
+          )}
         </button>
 
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="ml-auto flex shrink-0 items-center gap-1">
           {file.staged ? (
             <Button
               type="button"
@@ -132,12 +162,12 @@ export function FileDiffCard({
               </Button>
               <Button
                 type="button"
-                variant="outline"
+                variant="ghost"
                 size="sm"
                 disabled={busy}
                 aria-label={`Discard ${file.path}`}
                 onClick={() => onDiscard(file.path)}
-                className="h-6 px-2 text-small text-destructive"
+                className="h-6 px-2 text-small text-muted-foreground"
               >
                 Discard
               </Button>
@@ -164,7 +194,7 @@ export function FileDiffCard({
             >
               <DiffViewHeader>
                 <DiffViewStat />
-                <DiffViewToolbar>
+                <DiffViewToolbar className="flex-wrap">
                   <DiffViewControls />
                 </DiffViewToolbar>
               </DiffViewHeader>

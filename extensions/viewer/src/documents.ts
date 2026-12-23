@@ -169,8 +169,12 @@ export function useDocuments({
         void read(active.requestPath, false)
     },
     error,
+    dismissError: () => setError(undefined),
     open: (path: string) => void read(path, true),
-    select,
+    select: (path: string) => {
+      setError(undefined)
+      select(path)
+    },
     close,
   }
 }

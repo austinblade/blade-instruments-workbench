@@ -23,9 +23,9 @@ export function CleanState({
     <div className="flex flex-1 flex-col items-center justify-center gap-2 px-4 py-8 text-center">
       <p className="text-body font-medium">Nothing uncommitted</p>
       <p className="text-small text-muted-foreground">{aheadCopy}</p>
-      {showFinish && finish?.base.branch ? (
+      {showFinish ? (
         <Button type="button" size="sm" onClick={onOpenFinish} className="mt-2">
-          Finish → {finish.base.branch}
+          {finish?.base.branch ? `Finish → ${finish.base.branch}` : "Finish"}
         </Button>
       ) : null}
     </div>
@@ -51,10 +51,9 @@ export function BulkBar({
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-paper-well px-3 py-1 text-small text-muted-foreground">
       <span>
-        {total} {total === 1 ? "file" : "files"} · {stagedCount} staged,{" "}
-        {unstagedCount} unstaged
+        {total} {total === 1 ? "file" : "files"}
       </span>
-      <div className="flex items-center gap-1">
+      <div className="flex flex-wrap items-center gap-1">
         {unstagedCount > 0 ? (
           <Button
             type="button"
@@ -100,6 +99,7 @@ export function FileSection({
   label,
   project,
   files,
+  openFirst,
   busy,
   revision,
   onStage,
@@ -109,6 +109,8 @@ export function FileSection({
   label: "Staged" | "Unstaged"
   project: string
   files: readonly ChangedFile[]
+  /** How many of this section's files start with their diff open. */
+  openFirst: number
   busy: boolean
   revision: number
   onStage: (path: string) => void
@@ -123,11 +125,12 @@ export function FileSection({
           {label} ({files.length})
         </span>
       </div>
-      {files.map((file) => (
+      {files.map((file, index) => (
         <FileDiffCard
           key={`${label}:${file.path}`}
           project={project}
           file={file}
+          defaultOpen={index < openFirst}
           busy={busy}
           revision={revision}
           onStage={onStage}
@@ -161,13 +164,16 @@ export function CommitBox({
       className="grid shrink-0 gap-2 border-t bg-paper-well p-3"
     >
       {error ? (
-        <pre
+        <div
           role="alert"
           data-commit-error
-          className="overflow-x-auto border border-destructive bg-destructive/10 p-2 font-mono text-small whitespace-pre-wrap text-destructive"
+          className="grid gap-1 border border-destructive bg-destructive/10 p-2 text-small text-destructive"
         >
-          {error}
-        </pre>
+          <p>Git refused the commit. Fix what it reports and commit again.</p>
+          <pre className="overflow-x-auto font-mono text-small whitespace-pre-wrap">
+            {error}
+          </pre>
+        </div>
       ) : null}
       <Textarea
         aria-label="Commit message"

@@ -16,7 +16,7 @@ type ViewMode = "preview" | "source"
 
 const THEME_VARS = [
   "--paper",
-  "--well",
+  "--paper-well",
   "--ink",
   "--graphite",
   "--faint",
@@ -34,17 +34,34 @@ const THEME_VARS = [
   "--primary",
   "--primary-foreground",
   "--destructive",
-  "--font-sans",
-  "--font-mono",
 ] as const
+
+/**
+ * The faces as the page resolves them. The font tokens are inlined into
+ * their utilities, so no `--font-*` variable exists to copy.
+ */
+function readFonts(): Record<string, string> {
+  const probe = document.createElement("span")
+  probe.className = "font-mono"
+  probe.hidden = true
+  document.body.append(probe)
+  const mono = getComputedStyle(probe).fontFamily
+  probe.remove()
+  return {
+    "--font-sans": getComputedStyle(document.body).fontFamily,
+    "--font-mono": mono,
+  }
+}
 
 function readFrameTheme(): FrameTheme {
   const root = document.documentElement
   const style = getComputedStyle(root)
   const vars: Record<string, string> = {}
-  for (const name of THEME_VARS) {
-    const val = style.getPropertyValue(name).trim()
-    if (val) vars[name] = val
+  for (const [name, val] of [
+    ...THEME_VARS.map((name) => [name, style.getPropertyValue(name)] as const),
+    ...Object.entries(readFonts()),
+  ]) {
+    if (val.trim()) vars[name] = val.trim()
   }
   return { dark: root.classList.contains("dark"), vars }
 }
@@ -136,7 +153,7 @@ function ViewerSubStrip({
               key={doc.requestPath}
               className={
                 active
-                  ? "flex shrink-0 items-center gap-1 bg-well px-2 text-xs font-medium text-ink"
+                  ? "flex shrink-0 items-center gap-1 bg-paper-well px-2 text-xs font-medium text-ink"
                   : "flex shrink-0 items-center gap-1 px-2 text-xs text-graphite hover:text-ink"
               }
             >
@@ -159,7 +176,7 @@ function ViewerSubStrip({
                 type="button"
                 aria-label={`Close ${doc.title}`}
                 onClick={() => onClose(doc.requestPath)}
-                className="text-faint hover:text-ink"
+                className="text-graphite hover:text-ink"
               >
                 <X className="size-3" />
               </button>
@@ -183,7 +200,7 @@ function ViewerSubStrip({
               onClick={() => onMode(value)}
               className={
                 selected
-                  ? "h-6 bg-well px-2 text-xs font-medium text-ink"
+                  ? "h-6 bg-paper-well px-2 text-xs font-medium text-ink"
                   : "h-6 px-2 text-xs text-graphite hover:text-ink"
               }
             >
@@ -235,6 +252,30 @@ function SaveStatus({
   )
 }
 
+function ReadError({
+  error,
+  onDismiss,
+}: {
+  readonly error: string
+  readonly onDismiss: () => void
+}) {
+  return (
+    <div
+      role="alert"
+      className="flex items-start justify-between gap-2 border-b border-rule bg-paper px-3 py-1 text-xs text-vermilion"
+    >
+      <span className="min-w-0">{error}</span>
+      <button
+        type="button"
+        className="shrink-0 text-ink underline"
+        onClick={onDismiss}
+      >
+        Dismiss
+      </button>
+    </div>
+  )
+}
+
 function ViewerView(props: ExtensionWebViewProps) {
   const [mode, setMode] = useState<ViewMode>("preview")
   const {
@@ -245,6 +286,7 @@ function ViewerView(props: ExtensionWebViewProps) {
     retry,
     loadDisk,
     error,
+    dismissError,
     open,
     select,
     close,
@@ -254,15 +296,19 @@ function ViewerView(props: ExtensionWebViewProps) {
     return (
       <div
         data-viewer-empty
-        className="flex h-full flex-col items-center justify-center gap-2 bg-well p-6 text-center text-graphite"
+        className="flex h-full flex-col items-center justify-center gap-2 bg-paper p-6 text-center text-graphite"
       >
-        <FileText className="size-4 text-faint" />
+        <FileText aria-hidden className="size-4 text-graphite" />
         <p className="text-small font-medium text-ink">No document open</p>
         <p className="max-w-64 text-xs text-graphite">
           Ask the Agent to open a markdown or HTML file, and it will appear here
           live as it changes.
         </p>
-        {error && <p className="text-xs text-vermilion">{error}</p>}
+        {error && (
+          <p role="alert" className="text-xs text-vermilion">
+            {error}
+          </p>
+        )}
       </div>
     )
   }
@@ -272,7 +318,7 @@ function ViewerView(props: ExtensionWebViewProps) {
       data-viewer
       data-viewer-doc={active.path}
       data-viewer-mode={mode}
-      className="flex h-full min-h-0 flex-col bg-well"
+      className="flex h-full min-h-0 min-w-0 flex-col bg-paper"
     >
       <ViewerSubStrip
         docs={docs}
@@ -282,11 +328,7 @@ function ViewerView(props: ExtensionWebViewProps) {
         onClose={close}
         onMode={setMode}
       />
-      {error && (
-        <div className="border-b border-rule bg-paper px-3 py-1 text-xs text-vermilion">
-          {error}
-        </div>
-      )}
+      {error && <ReadError error={error} onDismiss={dismissError} />}
       <SaveStatus draft={draft} retry={retry} loadDisk={loadDisk} />
       {mode === "source" ? (
         <ViewerSourceEditor
