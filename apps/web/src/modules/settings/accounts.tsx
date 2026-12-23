@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useHost, useProviders } from "@/modules/connection"
+import { ProviderMark } from "@/modules/conversation/provider-mark"
 
 import { SignInDialog, type SigningIn } from "./sign-in-dialogs"
 
@@ -205,8 +206,11 @@ function ProviderRow({
     >
       {/* Too narrow for both, the buttons wrap under it. */}
       <div className="flex min-w-48 flex-1 flex-col">
-        <span id={nameId} className="text-small font-medium">
-          {provider.name}
+        <span className="flex items-center gap-2">
+          <ProviderMark id={provider.id} name={provider.name} />
+          <span id={nameId} className="text-small font-medium">
+            {provider.name}
+          </span>
         </span>
         <span data-provider-says className="text-small text-muted-foreground">
           {provider.account

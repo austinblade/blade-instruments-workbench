@@ -129,3 +129,13 @@ test("a search that leaves the open section out opens the first it finds", async
     .element(page.getByRole("dialog"))
     .toHaveAttribute("data-settings", "accounts")
 })
+
+test("each provider in Accounts wears its mark", async () => {
+  await openAccounts(stubHost("open"))
+  for (const id of ["anthropic", "openai"])
+    await expect
+      .poll(() =>
+        document.querySelector(`[data-provider="${id}"] [data-mark="logo"]`)
+      )
+      .not.toBeNull()
+})
