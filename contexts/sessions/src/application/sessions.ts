@@ -19,6 +19,7 @@ import type {
   FolderCatalog,
   SessionStore,
   SkillCatalog,
+  SubagentWorktrees,
   ToolCatalog,
   WorktreeCatalog,
 } from "./ports/index.ts"
@@ -30,6 +31,7 @@ import {
   noSkills,
 } from "./ports/memory.ts"
 import { UnknownSession } from "./errors.ts"
+import { createDelegating } from "./delegating.ts"
 import { createListing } from "./listing.ts"
 import { createNamedAgents } from "./named-agents.ts"
 import { createOpening } from "./opening.ts"
@@ -56,6 +58,8 @@ export type SessionsOptions = {
   namedAgents?: AgentCatalog
   /** Which Agent Tools a Session receives when it opens; none if absent. */
   tools?: ToolCatalog
+  /** Where a Subagent that changes files works; its parent's folder if absent. */
+  subagentWorktrees?: SubagentWorktrees
   /** Which Session folders are Worktrees; none if absent. */
   worktrees?: WorktreeCatalog
   /** Session folders' real names; each kept as it was if absent. */
@@ -115,7 +119,8 @@ export function createSessions({
   attachments = memoryAttachments(),
   skills = noSkills(),
   namedAgents = noAgents(),
-  tools,
+  tools: extensionTools,
+  subagentWorktrees,
   worktrees,
   folders,
   onDrop,
@@ -129,7 +134,9 @@ export function createSessions({
   const followers = new Map<string, Set<Follower>>()
   const watchers = new Set<(sessions: SessionSummary[]) => void>()
 
-  const list = () => [...sessions.values()].map((s) => s.summary())
+  /** Whether the Host is folding in the Sessions an earlier one kept. */
+  let loading = true
+  const list = () => delegating.listed([...sessions.values()])
   const find = (id: string) => {
     const session = sessions.get(id)
     if (!session) throw new UnknownSession(id)
@@ -150,6 +157,7 @@ export function createSessions({
     const logged = keep ? session.record(event) : session.pass(event)
     for (const follow of followers.get(session.id) ?? []) follow(logged)
     if (LISTED.has(event.type)) notify()
+    if (event.type === "run_settled" && !loading) delegating.settled(session)
   }
   /** Keep what Progress the Session has, before its Run ends or the Host does. */
   const keepProgress = (session: Session) => {
@@ -176,6 +184,18 @@ export function createSessions({
 
   const offering = createOffering(skills)
   const named = createNamedAgents(namedAgents)
+  const delegating = createDelegating({
+    clock,
+    named,
+    get: (id) => sessions.get(id),
+    record,
+    open: (folder, agent, delegatedBy) => open(folder, { agent, delegatedBy }),
+    prompt: (id, text) => prompting.prompt(id, text, "queue"),
+    queue: (session, text) => prompting.queue(session, text),
+    stop: (id, why) => prompting.stopRun(id, why),
+    worktrees: subagentWorktrees,
+  })
+  const tools = delegating.tools(extensionTools)
   const waking = createWaking({
     agents,
     listen,
@@ -210,16 +230,22 @@ export function createSessions({
     if (event.type !== "run_settled") return record(session, event)
     void questions.end(session)
     keepProgress(session)
-    const run = runs.get(session.id)!
-    record(
-      session,
-      run.stopping ? { type: "run_settled", stopped: true } : event
-    )
-    run.going = run.stopping = false
+    record(session, prompting.settling(session, event))
     prompting.next(session)
   }
 
-  const openOn = createOpening(agents, defaults)
+  const open = createOpening({
+    agents,
+    defaults,
+    clock,
+    offering,
+    tools,
+    add,
+    record,
+    listen,
+    placed: placing.placed,
+    notify,
+  })
 
   /** A Session leaves the Host for good, and its Agent with it. */
   const drop = async (session: Session) => {
@@ -244,8 +270,14 @@ export function createSessions({
     const session = add(id, opened.project, events)
     waking.sleep(id)
     if (session.status !== "idle")
-      record(session, { type: "run_settled", interrupted: true })
+      record(session, {
+        type: "run_settled",
+        interrupted: true,
+        at: clock.now(),
+      })
   }
+  loading = false
+  delegating.resume(sessions.values())
 
   return {
     /**
@@ -259,35 +291,12 @@ export function createSessions({
       agent?: string
     ): Promise<SessionSummary> {
       const namedAgent = await named.toStart(project, agent)
-      const offered = await offering.forProject(project)
-      const sessionTools = await tools?.forProject(project)
-      const opened = await openOn(
-        project,
-        model,
-        offered,
-        sessionTools,
-        namedAgent
-      )
-      const session = add(opened.id, project)
-      offering.keep(session, offered)
-      record(session, {
-        type: "opened",
-        project,
-        ...(namedAgent && { agent: namedAgent.name }),
-        at: clock.now(),
-        ...(sessionTools && { enabledExtensions: sessionTools.enabledIds }),
-      })
-      if (opened.model)
-        record(session, { type: "model_chosen", model: opened.model })
-      listen(session)
-      await placing.placed(session.id)
-      notify()
-      return session.summary()
+      return (await open(project, { model, agent: namedAgent })).summary()
     },
 
     prompt: prompting.prompt,
     removePrompt: prompting.removePrompt,
-    stopRun: prompting.stopRun,
+    stopRun: (id: string) => prompting.stopRun(id),
     readAttachment: prompting.readAttachment,
 
     /** The Skills a Session offers, by name. */

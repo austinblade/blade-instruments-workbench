@@ -9,7 +9,7 @@ import { createGitRepository } from "@workbench/git"
 import { createProcessRunner } from "@workbench/processes-node"
 import { hostFolders, projectFiles } from "@workbench/project-files"
 import { createProjectSettings } from "@workbench/projects"
-import { createSessions } from "@workbench/sessions"
+import { createSessions, type Clock } from "@workbench/sessions"
 import { createSourceControl } from "@workbench/source-control"
 import { createTerminals } from "@workbench/terminals"
 
@@ -45,6 +45,17 @@ export type StartOptions = {
   port?: number
   /** The Version it reports (CONTEXT.md). */
   version: string
+  /** The time, and its timers; the system's if absent. */
+  clock?: Clock
+}
+
+/** The system's clock. */
+const systemClock: Clock = {
+  now: Date.now,
+  after: (ms, call) => {
+    const timer = setTimeout(call, ms)
+    return () => clearTimeout(timer)
+  },
 }
 
 export type StartedHost = {
@@ -83,15 +94,13 @@ export async function startHost(options: StartOptions): Promise<StartedHost> {
         (await repository.commonDir(folder)) ?? realpath(folder),
     }),
   })
+  const sourceControl = createSourceControl({
+    repository,
+    baseBranches: baseBranchesFile(options.stateDir),
+  })
   const sessions = createSessions({
     agents: options.runtime,
-    clock: {
-      now: Date.now,
-      after: (ms, call) => {
-        const timer = setTimeout(call, ms)
-        return () => clearTimeout(timer)
-      },
-    },
+    clock: options.clock ?? systemClock,
     defaults: defaultModelFile(options.stateDir),
     store: eventLogFiles(options.stateDir),
     attachments: attachmentFiles(options.stateDir),
@@ -99,16 +108,18 @@ export async function startHost(options: StartOptions): Promise<StartedHost> {
     namedAgents: agents.catalog,
     tools: extensionTools(extensions, broadcaster, options.stateDir),
     worktrees: { of: (folder) => repository.worktreeOf(folder) },
+    subagentWorktrees: {
+      open: (folder, name) =>
+        sourceControl.createSubagentWorktree(folder, name),
+      merge: (path, into, message) =>
+        sourceControl.mergeSubagentWorktree(path, into, message),
+    },
     folders: { real: (folder) => realpath(folder) },
     onDrop: (id) => extensions.closeSession(id),
     epoch,
   })
   const accounts = createAccounts({ providers: options.runtime })
   let stop = () => {}
-  const sourceControl = createSourceControl({
-    repository,
-    baseBranches: baseBranchesFile(options.stateDir),
-  })
   const terminals = createTerminals({
     runner: createShellRunner({ runner, home: options.home }),
   })

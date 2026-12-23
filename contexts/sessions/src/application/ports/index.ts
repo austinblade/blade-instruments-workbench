@@ -101,3 +101,28 @@ export type WorktreeCatalog = {
   /** `folder`'s repository and branch, or null if it isn't a Worktree. */
   of(folder: string): Promise<SessionWorktree | null>
 }
+
+/** A Worktree made for a Subagent: its folder, and its branch. */
+export type SubagentWorktree = { path: string; branch: string }
+
+/**
+ * Where a Subagent that changes files works: a Worktree of its own,
+ * branched from the folder of the Session that delegated, and merged back
+ * into that folder only when asked.
+ */
+export type SubagentWorktrees = {
+  /**
+   * A new Worktree for the Named Agent `name`, branched from `folder`'s
+   * branch; null if `folder` isn't in a git repository.
+   */
+  open(folder: string, name: string): Promise<SubagentWorktree | null>
+  /**
+   * Commit what changed in the Worktree at `path` with `message`, merge
+   * it into `into`'s branch, and remove the Worktree; or say why it can't.
+   */
+  merge(
+    path: string,
+    into: string,
+    message: string
+  ): Promise<{ ok: true; merged: boolean } | { ok: false; error: string }>
+}

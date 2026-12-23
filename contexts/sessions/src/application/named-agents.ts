@@ -28,6 +28,13 @@ export function createNamedAgents(catalog: AgentCatalog) {
       return agent
     },
 
+    /** The Named Agents a Session's Agent in `project` can delegate to. */
+    async toDelegate(project: string) {
+      return (await catalog.forProject(project)).filter(
+        (agent) => agent.offered !== "start"
+      )
+    },
+
     /**
      * The Named Agent a Session already is, as it reads now. One whose
      * AGENT.md has gone runs on as the Default Agent, keeping its name.

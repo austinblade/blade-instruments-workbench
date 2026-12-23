@@ -12,7 +12,8 @@ Feature: Delegate to Subagents
     view").
 
   Rule: The Agent can delegate to the Agents offered to delegate to
-    It is offered Delegation only while there is an Agent to delegate to.
+    It is offered Delegation only while there is an Agent to delegate to,
+    and starts at most six Subagents at once.
 
     @host
     Scenario: The Agent is told which Agents it can delegate to
@@ -34,9 +35,11 @@ Feature: Delegate to Subagents
 
     @host
     Scenario: A Delegation starts one Session per Subagent, each with its Brief
-      Given a Session in "tally"
+      Given the Host has the Agent "scout", offered to delegate to
+      And the Host has the Agent "researcher", offered to delegate to
+      And a Session in "~/tally"
       When its Agent delegates to "scout" with "map the importer" and to "researcher" with "how does csv-parse handle BOMs"
-      Then two Sessions start in "tally", as "scout" and "researcher"
+      Then two Sessions start in "~/tally", as "scout" and "researcher"
       And each one's first Prompt is its Brief
       And each is linked to the Session that delegated
 
@@ -50,7 +53,8 @@ Feature: Delegate to Subagents
 
     @host
     Scenario: The Agent isn't held up by a Delegation
-      Given a Session
+      Given the Host has the Agent "scout", offered to delegate to
+      And a Session whose Agent is working
       When its Agent delegates to "scout"
       Then the Agent's Tool Call ends at once, saying the Subagent started
       And the Agent goes on with its Run
@@ -66,7 +70,7 @@ Feature: Delegate to Subagents
     @host
     Scenario: The Reports wait their turn behind a working Run
       Given a Session whose Agent delegated to "scout"
-      And the Session is working
+      And the Session's Agent is working on "Write the README"
       When "scout" settles
       Then the Reports are a queued Prompt
       And they're delivered when the Run settles
@@ -77,22 +81,22 @@ Feature: Delegate to Subagents
     Scenario: A Subagent I stop hands back a partial Report
       Given a Session whose Agent delegated to "scout"
       When I stop "scout"
-      Then scout's Report is marked partial, as stopped
-      And it carries what scout had written so far
+      Then "scout"'s Report is marked partial, as stopped
+      And it carries what "scout" had written so far
 
     @host
     Scenario: A Subagent that runs past its time limit is stopped
       Given the Host has the Agent "scout" with a time limit of 10 minutes
       And a Session whose Agent delegated to "scout"
-      When scout is still working 10 minutes later
-      Then the Host stops scout
-      And its Report is marked partial, as out of time
+      When "scout" is still working 10 minutes later
+      Then the Host stops "scout"
+      And "scout"'s Report is marked partial, as out of time
 
     @host
     Scenario: A restart ends a Delegation with partial Reports
       Given a Session whose Agent delegated to "scout"
-      When the Host restarts while scout is working
-      Then scout's Report is marked partial, as interrupted
+      When the Host restarts while "scout" is working
+      Then "scout"'s Report is marked partial, as interrupted
       And the Reports wait as a queued Prompt in the Session that delegated
 
   Rule: I can read, steer, stop and answer a Subagent as any Session
@@ -107,8 +111,8 @@ Feature: Delegate to Subagents
     @host
     Scenario: A Subagent's Question is mine to answer
       Given a Session whose Agent delegated to "worker"
-      When worker asks "Keep the old flag?"
-      Then the Question waits for me, in worker's Session
+      When "worker" asks "Keep the old flag?"
+      Then the Question waits for me, in "worker"'s Session
       And the Session that delegated needs me
 
     @web
@@ -123,24 +127,24 @@ Feature: Delegate to Subagents
     @host
     Scenario: A Subagent that writes gets a Worktree of its own
       Given the Host has the Agent "worker", whose tools change files
-      And a Session in the repository "tally"
+      And a Session in the repository "~/tally"
       When its Agent delegates to "worker"
-      Then worker's Session runs on a new Worktree of "tally"
-      And the Session that delegated has no change of worker's
+      Then "worker"'s Session runs on a new Worktree of "~/tally"
+      And a change "worker" makes isn't in the Session that delegated's folder
 
     @host
     Scenario: A Subagent's changes are merged only when asked
       Given a Session whose Agent delegated to "worker", which settled with changes
-      When the Agent asks to merge worker's changes
-      Then worker's changes are in the Session that delegated's folder
-      And worker's Worktree is removed
+      When the Agent asks to merge "worker"'s changes
+      Then "worker"'s changes are in the Session that delegated's folder
+      And "worker"'s Worktree is removed
 
     @host
     Scenario: A Subagent that only reads works in the same folder
       Given the Host has the Agent "scout", whose tools only read
-      And a Session in "tally"
+      And a Session in "~/tally"
       When its Agent delegates to "scout"
-      Then scout's Session runs in "tally" itself
+      Then "scout"'s Session runs in "~/tally" itself
 
   Rule: The Canvas shows a Session's Subagents and what they're doing
 
@@ -162,4 +166,4 @@ Feature: Delegate to Subagents
     @host
     Scenario: A Subagent isn't offered Delegation
       Given a Session whose Agent delegated to "scout"
-      Then scout can't delegate
+      Then "scout" can't delegate

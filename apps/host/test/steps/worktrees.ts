@@ -17,7 +17,7 @@ import { world } from "../world.ts"
 let worktree: string | undefined
 
 /** A git repository at `path`, with one commit. */
-async function repository(path: string) {
+export async function repository(path: string) {
   const w = world()
   const folder = w.project(path)
   const git = (...args: string[]) => runGit(folder, args, w.home)

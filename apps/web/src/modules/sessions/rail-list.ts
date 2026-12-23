@@ -109,9 +109,16 @@ export const isSubagent = (
   session: SessionSummary
 ): session is SubagentSession => session.subagent !== undefined
 
-/** The Sessions the Rail lists as its own: every one but a Subagent. */
-export const withoutSubagents = (sessions: SessionSummary[]) =>
-  sessions.filter((session) => !isSubagent(session))
+/**
+ * The Sessions the Rail lists as its own: every one but a Subagent of a
+ * Session it lists. A Subagent whose Session was deleted is listed as any.
+ */
+export function withoutSubagents(sessions: SessionSummary[]) {
+  const ids = new Set(sessions.map((session) => session.id))
+  return sessions.filter(
+    (session) => !isSubagent(session) || !ids.has(session.subagent.delegatedBy)
+  )
+}
 
 /** Each delegating Session's Subagents, by its id, in the order they opened. */
 export function subagentsBySession(sessions: readonly SessionSummary[]) {

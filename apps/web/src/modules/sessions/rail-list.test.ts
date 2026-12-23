@@ -134,6 +134,11 @@ test("a Subagent is listed under the Session that delegated, not beside it", () 
   expect(by.has("other")).toBe(false)
 })
 
+test("a Subagent whose Session was deleted is listed as any Session", () => {
+  const orphan = subagent("scout", "deleted")
+  expect(withoutSubagents([orphan]).map((s) => s.id)).toEqual(["scout"])
+})
+
 test("a count of Subagents reads as one or many", () => {
   expect(subagentCount(1)).toBe("1 Subagent")
   expect(subagentCount(2)).toBe("2 Subagents")

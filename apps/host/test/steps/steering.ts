@@ -147,6 +147,7 @@ export const steeringSteps: Steps = (step) => {
     await poll(async () => (await events()).at(-1)).toEqual({
       type: "run_settled",
       stopped: true,
+      at: expect.any(Number),
     })
   })
 }

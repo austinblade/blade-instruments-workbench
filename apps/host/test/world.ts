@@ -11,6 +11,7 @@ import {
 } from "@workbench/host-client"
 
 import { startHost, type StartedHost } from "../src/start.ts"
+import { TestClock } from "./clock.ts"
 
 /*
  * What one `@host` Scenario works with (adr/0006): the composed Host, as
@@ -25,6 +26,8 @@ export class World {
   readonly stateDir = join(this.root, "state")
   /** The Agent Runtime: a new one each time the Host restarts. */
   runtime = new FakeRuntime()
+  /** The Host's clock, which a step can move forward. */
+  readonly clock = new TestClock()
   private host: StartedHost | undefined
   private readonly clients: HostClient[] = []
   private me: HostClient | undefined
@@ -55,6 +58,7 @@ export class World {
       runtime: this.runtime,
       webDir: join(this.root, "web"),
       version: "test",
+      clock: this.clock,
     })
     return this.host
   }

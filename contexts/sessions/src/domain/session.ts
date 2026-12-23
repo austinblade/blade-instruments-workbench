@@ -10,6 +10,10 @@ import {
 } from "@workbench/host-api"
 
 import { EventLog } from "./event-log.ts"
+import { reportOf } from "./report.ts"
+
+/** How long the start of a Report is, as a Subagent is listed. */
+const EXCERPT = 200
 
 /**
  * One conversation with an Agent in a Project. What it is now (its
@@ -139,6 +143,39 @@ export class Session {
     return opened?.type === "opened" ? opened.agent : undefined
   }
 
+  /** A Subagent's: the Session that delegated to it, and its Delegation. */
+  get delegatedBy() {
+    const opened = this.events[0]
+    return opened?.type === "opened" ? opened.delegatedBy : undefined
+  }
+
+  /** A Subagent's Report, once the Run on its Brief has settled. */
+  get report() {
+    return this.delegatedBy ? reportOf(this.events) : undefined
+  }
+
+  /** How a Subagent is listed: its Brief, and the start of its Report. */
+  private subagent(): SessionSummary["subagent"] {
+    const by = this.delegatedBy
+    const opened = this.events[0]
+    if (!by || opened?.type !== "opened") return undefined
+    const at = opened.at ?? 0
+    const report = this.report
+    return {
+      delegatedBy: by.sessionId,
+      delegationId: by.delegationId,
+      brief: this.firstPrompt ?? "",
+      at,
+      ...(report && {
+        report: {
+          excerpt: report.text.slice(0, EXCERPT),
+          ...(report.partial && { partial: report.partial }),
+          at: report.at ?? at,
+        },
+      }),
+    }
+  }
+
   summary(): SessionSummary {
     const { id, project, name, status } = this
     const question = this.question?.title ?? null
@@ -154,6 +191,8 @@ export class Session {
       question,
       ...(this.parent ? { forkedFrom: this.parent } : {}),
       ...(this.agent && { agent: this.agent }),
+      ...(this.model && { model: this.model }),
+      ...(this.delegatedBy && { subagent: this.subagent() }),
       ...this.listing,
     }
   }

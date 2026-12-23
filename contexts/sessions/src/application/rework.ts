@@ -2,13 +2,9 @@ import type { Attachment, Event, SessionSummary } from "@workbench/host-api"
 
 import { exportSessionHtml } from "../domain/export-html.ts"
 import type { Session } from "../domain/index.ts"
-import type {
-  Agents,
-  AttachmentStore,
-  Clock,
-  ToolCatalog,
-} from "./ports/index.ts"
+import type { Agents, AttachmentStore, Clock } from "./ports/index.ts"
 import { agentForRuntime, type NamedAgents } from "./named-agents.ts"
+import type { SessionToolCatalog } from "./opening.ts"
 import { forRuntime, type Offering } from "./offering.ts"
 
 /** Metadata or transient Events that aren't copied into a Fork or Clone. */
@@ -49,7 +45,7 @@ export type ReworkDeps = {
   attachments: AttachmentStore
   offering: Offering
   named: NamedAgents
-  tools?: ToolCatalog
+  tools: SessionToolCatalog
   find(id: string): Session
   add(id: string, project: string): Session
   listen(session: Session): void
@@ -116,7 +112,7 @@ export function createRework({
     const opening = {
       model: source.model ?? undefined,
       skills: forRuntime(offered),
-      tools: await tools?.forProject(source.project),
+      tools: await tools.forProject(source.project),
       ...(agent && { agent }),
     }
     const opened =

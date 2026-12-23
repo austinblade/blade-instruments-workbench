@@ -13,7 +13,12 @@ import type { Offering } from "./offering.ts"
 import type { Agents, AttachmentStore, Clock } from "./ports/index.ts"
 
 /** What isn't an Event about a Session's Run: whether one is going or starting, and whether a person is stopping it. */
-export type Run = { going: boolean; stopping: boolean }
+export type Run = {
+  going: boolean
+  stopping: boolean
+  /** The Host is stopping it: a Subagent past its time limit. */
+  outOfTime?: boolean
+}
 
 /** What prompting needs from the rest of the sessions context. */
 export type PromptingNeeds = {
@@ -117,11 +122,15 @@ export function createPrompting(needs: PromptingNeeds) {
    * Stop a Session's Run. Nothing waiting is sent: the Waiting Prompts
    * come back, in order, for the Composer.
    */
-  const stopRun = async (id: string): Promise<ReturnedPrompt[]> => {
+  const stopRun = async (
+    id: string,
+    { outOfTime = false } = {}
+  ): Promise<ReturnedPrompt[]> => {
     const session = find(id)
     const run = runs.get(id)!
     if (!run.going) return []
     run.stopping = true
+    run.outOfTime = outOfTime
     const returned = [...session.waiting]
     for (const { id: promptId } of returned)
       record(session, { type: "prompt_removed", promptId })
@@ -158,6 +167,37 @@ export function createPrompting(needs: PromptingNeeds) {
         waiting: steers ? "steer" : "queue",
       })
       if (steers) await resteer(session, [text])
+    },
+
+    /**
+     * `text` waits as a queued Prompt, to start the next Run; or the one
+     * after a Run going now.
+     */
+    queue(session: Session, text: string) {
+      record(session, {
+        type: "prompt_waiting",
+        promptId: `${session.id}/p${++prompts}`,
+        text,
+        waiting: "queue",
+      })
+    },
+
+    /**
+     * How a Session's Run settled, as the Host records it: when, and
+     * whether a person or its time limit stopped it.
+     */
+    settling(
+      session: Session,
+      event: Extract<Event, { type: "run_settled" }>
+    ): Event {
+      const run = runs.get(session.id)!
+      const stopped = run.stopping && {
+        stopped: true,
+        ...(run.outOfTime && { outOfTime: true }),
+      }
+      run.going = run.stopping = false
+      run.outOfTime = undefined
+      return { ...event, ...stopped, at: clock.now() }
     },
 
     /** The Run settled: the next Prompt waiting starts the next one. */

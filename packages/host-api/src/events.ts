@@ -144,6 +144,8 @@ const RunSettled = z.object({
   interrupted: z.boolean().optional(),
   /** The Host stopped it, a Subagent past its Agent's time limit. */
   outOfTime: z.boolean().optional(),
+  /** When, as `opened`'s. */
+  at: z.number().optional(),
 })
 
 /**

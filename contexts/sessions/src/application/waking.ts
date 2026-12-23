@@ -3,7 +3,8 @@ import type { Event, ModelChoice } from "@workbench/host-api"
 import type { Session } from "../domain/index.ts"
 import { agentForRuntime, type NamedAgents } from "./named-agents.ts"
 import { forRuntime, type Offering } from "./offering.ts"
-import type { Agents, ToolCatalog } from "./ports/index.ts"
+import type { SessionToolCatalog } from "./opening.ts"
+import type { Agents } from "./ports/index.ts"
 import { CannotResume } from "./errors.ts"
 
 /** What waking a Session needs from the rest of the sessions context. */
@@ -17,7 +18,7 @@ export type WakingNeeds = {
   /** The Named Agent each Session is, read again as its Agent resumes. */
   named: NamedAgents
   /** The Agent Tools a Session receives when its Agent resumes. */
-  tools?: ToolCatalog
+  tools: SessionToolCatalog
 }
 
 /**
@@ -39,9 +40,10 @@ export function createWaking({
     try {
       const model = session.model ?? undefined
       const offered = await offering.forProject(session.project)
-      const sessionTools = await tools?.forProject(
+      const sessionTools = await tools.forProject(
         session.project,
-        session.enabledExtensions
+        session.enabledExtensions,
+        !session.delegatedBy
       )
       const agent = agentForRuntime(
         await named.of(session.project, session.agent)

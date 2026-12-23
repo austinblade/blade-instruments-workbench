@@ -1,6 +1,7 @@
 import { FakeAccounts, type FakeAccountsOptions } from "./fake-accounts.ts"
 import { FakeModels, type FakeModel } from "./fake-models.ts"
 import { FakeTools } from "./fake-offered-tools.ts"
+import { FakeScripts } from "./fake-scripts.ts"
 import { allows, workRun } from "./fake-run.ts"
 import type { Page } from "./fake-write.ts"
 import type {
@@ -10,7 +11,6 @@ import type {
   Received,
   ReplyPart,
   Run,
-  Script,
 } from "./fake-script.ts"
 import type {
   AgentEvent,
@@ -101,7 +101,7 @@ export class FakeRuntime implements AgentRuntime {
   private readonly instance = Math.random().toString(36).slice(2, 8)
   private readonly catalog = new FakeModels()
   private readonly sessions = new Map<string, Kept>()
-  private readonly scripts: Script[] = []
+  private readonly scripts = new FakeScripts()
   private readonly options: Required<
     Pick<FakeRuntimeOptions, "reply" | "wordDelay">
   >
@@ -137,16 +137,26 @@ export class FakeRuntime implements AgentRuntime {
 
   /** The Agent's reply to the next Prompt. Scripts queue, in order. */
   willReply(parts: ReplyPart[], { pause = "none" }: { pause?: Pause } = {}) {
-    this.scripts.push({ parts, pause })
+    this.scripts.add(parts, pause)
+  }
+
+  /** The reply of a Session that is the Named Agent `agent`, first. */
+  willReplyAs(
+    agent: string,
+    parts: ReplyPart[],
+    { pause = "none" }: { pause?: Pause } = {}
+  ) {
+    this.scripts.add(parts, pause, agent)
   }
 
   /**
-   * The Agent goes on from where it is waiting, in every Session; with
-   * `then` as the rest of its reply, if given.
+   * The Agent goes on from where it is waiting, in every Session, or only
+   * in `sessionId`'s; with `then` as the rest of its reply, if given.
    */
-  letReply(then?: ReplyPart[]) {
+  letReply(then?: ReplyPart[], sessionId?: string) {
     for (const session of this.sessions.values()) {
       const run = session.run
+      if (sessionId && session.id !== sessionId) continue
       if (run?.release) {
         const release = run.release
         run.release = undefined
@@ -239,7 +249,7 @@ export class FakeRuntime implements AgentRuntime {
     const session = this.find(sessionId)
     if (session.run)
       throw new Error("The Agent is working: steering is not supported")
-    const script = this.scripts.shift() ?? {
+    const script = this.scripts.next(this.agents.get(sessionId)?.name) ?? {
       parts: this.options.reply(text),
       pause: "none" as const,
     }

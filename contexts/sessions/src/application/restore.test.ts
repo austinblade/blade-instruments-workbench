@@ -71,6 +71,7 @@ test("a new Host has every Session as it was, and starts no Agent", async () => 
       activeAt: 0,
       unread: true,
       question: null,
+      model: expect.objectContaining({ providerId: "anthropic" }),
     },
   ])
   expect(conversationOf(sessions, id).items).toMatchObject([
@@ -126,6 +127,7 @@ test("a Run the Host stopped in ends Interrupted, and what waited goes after the
   expect(store.load()[0]?.events.at(-1)).toEqual({
     type: "run_settled",
     interrupted: true,
+    at: expect.any(Number),
   })
 
   await sessions.prompt(id, "Start with the tests")

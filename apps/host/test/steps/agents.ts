@@ -15,7 +15,7 @@ import { world } from "../world.ts"
  */
 
 const projectPath = (name: string) => `~/${name}`
-const hostFolder = () => join(world().stateDir, "agents")
+export const hostFolder = () => join(world().stateDir, "agents")
 const projectFolder = (project: string) =>
   join(world().project(projectPath(project)), ".agents/agents")
 
@@ -23,7 +23,11 @@ const projectFolder = (project: string) =>
 const modelId = (name: string) => name.toLowerCase().replaceAll(" ", "-")
 
 /** Write the Named Agent `name` into `folder`, with its frontmatter `fields`. */
-function writeAgent(folder: string, name: string, fields: string[] = []) {
+export function writeAgent(
+  folder: string,
+  name: string,
+  fields: string[] = []
+) {
   const at = join(folder, name)
   mkdirSync(at, { recursive: true })
   writeFileSync(
@@ -33,7 +37,7 @@ function writeAgent(folder: string, name: string, fields: string[] = []) {
     )
   )
 }
-const described = (name: string) => `description: ${name}'s work`
+export const described = (name: string) => `description: ${name}'s work`
 const instructions = (name: string) => `Work as ${name} works.`
 
 /** Anthropic is signed in, and offers Claude Sonnet and Claude Opus. */
