@@ -82,3 +82,16 @@ test("Progress is in the conversation, told at the last Position kept, but not k
   session.record({ type: "tool_call_ended", toolCallId: "t1", failed: false })
   expect(session.progress).toEqual([])
 })
+
+test("a fork carries its parent's name until its own first Prompt names it", () => {
+  const fork = new Session("s2", "/home/person/dev/tally", "e1", 100)
+  fork.record({
+    type: "opened",
+    project: "/home/person/dev/tally",
+    forkedFrom: "s1",
+    name: "Fix the export flag",
+  })
+  expect(fork.name).toBe("Fix the export flag")
+  fork.record(prompted)
+  expect(fork.name).toBe("Add a --json flag")
+})

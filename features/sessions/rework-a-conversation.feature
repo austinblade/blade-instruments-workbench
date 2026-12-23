@@ -28,6 +28,12 @@ Feature: Rework a conversation
       And the new Session has no Prompts yet
 
     @host
+    Scenario: A fork keeps its parent's name until its own first Prompt
+      Given a Session named "Fix the export flag"
+      When I fork it before its first Prompt
+      Then the fork is named "Fix the export flag"
+
+    @host
     Scenario: A forked Session and its lineage survive a Host restart
       Given a Session in "/repo" with two completed Prompts "First" and "Second"
       And I forked the Session before the second Prompt

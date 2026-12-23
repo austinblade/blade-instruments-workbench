@@ -30,4 +30,19 @@ describe("rework (fork & clone)", () => {
     expect(att?.name).toBe("trace.log")
     expect(sessions.readAttachment(cloned.id, att!.id)).toBe(data)
   })
+
+  test("a fork before the first Prompt carries the original's name until it is prompted", async () => {
+    const agents = new FakeRuntime()
+    const sessions = createSessions({ agents, clock, epoch: "e1" })
+    const opened = await sessions.open("/repo")
+    await sessions.prompt(opened.id, "Fix the export flag")
+    const nameOf = (id: string) => sessions.list().find((s) => s.id === id)
+    await expect.poll(() => nameOf(opened.id)?.status).toBe("idle")
+
+    const forked = await sessions.fork(opened.id, 0)
+    expect(forked.name).toBe("Fix the export flag")
+
+    await sessions.prompt(forked.id, "Try it another way")
+    expect(nameOf(forked.id)?.name).toBe("Try it another way")
+  })
 })
