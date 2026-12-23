@@ -19,6 +19,7 @@ import { sessionSteps } from "./steps/sessions"
 import { skillSteps } from "./steps/skills"
 import { sourceControlSteps } from "./steps/source-control"
 import { steeringSteps } from "./steps/steering"
+import { subagentSteps } from "./steps/subagents"
 import { terminalSteps } from "./steps/terminals"
 import { toolCallSteps } from "./steps/tool-calls"
 import { transcriptSteps } from "./steps/transcript"
@@ -60,6 +61,8 @@ for (const path of features)
       extensionSteps,
       updateSteps,
       worktreeSteps,
+      // Last: a few of its steps are less particular than others'.
+      subagentSteps,
     ])
   )
     any = true

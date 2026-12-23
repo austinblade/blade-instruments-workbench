@@ -62,7 +62,8 @@ _Avoid_: command palette, quick switcher, spotlight
 
 **View**:
 A named body the Workbench can show in the Rail or the Canvas: the Changes,
-the Viewer, a terminal.
+the Viewer, a terminal, a Session's Subagents (the **Subagents View**,
+each Delegation's Subagents, each opening its own Session).
 _Avoid_: panel, widget, pane
 
 **Canvas**:

@@ -15,8 +15,10 @@ import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 
 import { useAskDelete } from "./delete-dialog"
+import { railStatus } from "./rail-list"
 import type { SessionActions } from "./session-actions"
 import { StatusMark, StatusText } from "./status-mark"
+import { SubagentHint } from "./subagent-hint"
 
 /**
  * The small buttons at a row's end: they take no room until a person
@@ -33,7 +35,7 @@ export const UNTITLED = "Untitled Session"
  * One Session in the Rail: its Status and name, which open it; a pin and
  * a menu, also on right-click, to stop, rename, archive or delete it. It
  * is renamed in place. `where` names its Project, where the row is apart
- * from it.
+ * from it. Under it, its Subagents, if its Agent delegated.
  */
 export function SessionRow({
   session,
@@ -54,7 +56,7 @@ export function SessionRow({
   return (
     <li
       data-session-row={session.name ?? ""}
-      data-status={session.status}
+      data-status={railStatus(session)}
       data-unread={session.unread || undefined}
       className="group"
       onContextMenu={(event) => {
@@ -108,6 +110,7 @@ export function SessionRow({
           />
         </div>
       )}
+      <SubagentHint session={session} />
     </li>
   )
 }
@@ -126,6 +129,7 @@ function SessionLink({
   where?: string
 }) {
   const name = session.name ?? UNTITLED
+  const status = railStatus(session)
   return (
     <Link
       to="/sessions/$id"
@@ -140,16 +144,12 @@ function SessionLink({
         session.unread && "font-medium"
       )}
     >
-      <StatusMark
-        status={session.status}
-        open={selected}
-        unread={session.unread}
-      />
+      <StatusMark status={status} open={selected} unread={session.unread} />
       {/* Relative, so the status words are clipped with the name and
           don't widen the Rail from past its end. */}
       <span className="relative min-w-0 flex-1 truncate">
         {name}
-        <StatusText status={session.status} unread={session.unread} />
+        <StatusText status={status} unread={session.unread} />
       </span>
       {session.agent && (
         <span
