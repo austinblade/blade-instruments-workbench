@@ -117,7 +117,7 @@ export function buildSearchItems(sources: PaletteSources): {
           {
             id: "action:back",
             title: "Back",
-            detail: "Return to previous Session",
+            detail: "Go back in history",
             kind: "Action" as const,
             shortcut: "⌘[",
             run: () => sources.back(),
@@ -129,7 +129,7 @@ export function buildSearchItems(sources: PaletteSources): {
           {
             id: "action:forward",
             title: "Forward",
-            detail: "Move forward in history",
+            detail: "Go forward in history",
             kind: "Action" as const,
             shortcut: "⌘]",
             run: () => sources.forward(),

@@ -55,6 +55,10 @@ const ensureMounted = async () => {
   }
 }
 
+/** A Rail link or button that reads `name`: a Session's link says its Status too. */
+const named = (el: HTMLElement, name: string) =>
+  (el.dataset.sessionName ?? el.textContent?.trim()) === name
+
 export const keyboardSearchSteps: Steps = (step) => {
   // ---- Given ---------------------------------------------------------------
 
@@ -183,13 +187,13 @@ export const keyboardSearchSteps: Steps = (step) => {
         document.querySelectorAll<HTMLElement>(
           "[data-rail] a, [data-rail] button"
         )
-      ).find((el) => el.textContent?.trim() === name)
+      ).find((el) => named(el, name))
     ).not.toBeUndefined()
     const link = Array.from(
       document.querySelectorAll<HTMLElement>(
         "[data-rail] a, [data-rail] button"
       )
-    ).find((el) => el.textContent?.trim() === name)!
+    ).find((el) => named(el, name))!
     await page.elementLocator(link).click()
     await poll(openSessionName).toBe(name)
   })
@@ -242,7 +246,7 @@ export const keyboardSearchSteps: Steps = (step) => {
     "the Search palette says no matches for {string}",
     async (query: string) => {
       await poll(() => palette()?.textContent ?? "").toContain(
-        `No matches for "${query}"`
+        `No matches for “${query}”`
       )
     }
   )
