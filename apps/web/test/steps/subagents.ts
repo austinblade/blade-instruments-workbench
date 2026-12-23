@@ -170,6 +170,31 @@ export const subagentSteps: Steps = (step) => {
     await view.stopAll()
   })
 
+  step("I'm reading another Session", async () => {
+    const { host, workbench } = world()
+    const other = host.namedSession("~/dev/tally", "Fix the export")
+    await workbench.rail.unfold()
+    await poll(() => workbench.rail.lists(other)).toBe(true)
+    await workbench.rail.open(other)
+    await poll(() => workbench.pathname).toBe(`/sessions/${other}`)
+    await poll(() => view.shown).toBe(false)
+  })
+
+  step("I choose its Subagents in the Rail", async () => {
+    await world().workbench.rail.openSubagents(DELEGATING)
+  })
+
+  step(
+    "the Session that delegated is open, with its Subagents in the Canvas",
+    async () => {
+      await poll(() => world().workbench.pathname).toBe(
+        `/sessions/${world().sessionId}`
+      )
+      await poll(() => view.shown).toBe(true)
+      expect(view.delegations).toEqual([["scout", "researcher"]])
+    }
+  )
+
   step("I read its Transcript", async () => {
     await poll(() => card("delegation")).not.toBeNull()
   })

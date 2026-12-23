@@ -1,3 +1,4 @@
+import { useLocation, useRouter } from "@tanstack/react-router"
 import {
   createContext,
   useCallback,
@@ -108,6 +109,27 @@ export function useCanvasView(view: CanvasView | null) {
     if (!unregister || !id) return
     return () => unregister(id)
   }, [unregister, id])
+}
+
+/**
+ * Shows the Canvas View a link asked for (its history state's `canvas`)
+ * once the Document it opened offers it, then forgets the ask, so a reload
+ * or Back doesn't show it again.
+ */
+export function ShowAskedView() {
+  const asked = useLocation({ select: (l) => l.state.canvas })
+  const views = useOptionalCanvasRegistry()?.views
+  const offered = !!asked && !!views?.some((v) => v.id === asked)
+  const { show, view, open } = useWorkbench()
+  const { history } = useRouter()
+  const shown = view.right === asked && open.right
+  useEffect(() => {
+    if (!asked || !offered) return
+    if (!shown) return show(asked)
+    const { location } = history
+    history.replace(location.href, { ...location.state, canvas: undefined })
+  }, [asked, offered, shown, show, history])
+  return null
 }
 
 /** Control the right-side Canvas from inside the Workbench. */

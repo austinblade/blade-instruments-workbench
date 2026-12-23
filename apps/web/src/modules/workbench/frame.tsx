@@ -16,6 +16,7 @@ import { Reconnecting } from "@/modules/connection"
 
 import {
   CanvasRegistryProvider,
+  ShowAskedView,
   toWorkbenchViews,
   useDocumentCanvasState,
   useOptionalCanvasRegistry,
@@ -92,6 +93,7 @@ function WorkbenchShell({
     >
       <SearchPaletteProvider>
         <WorkbenchShortcuts />
+        <ShowAskedView />
         <div className="flex h-dvh w-full overflow-hidden bg-background">
           <ResizablePanelGroup className="min-w-0 flex-1">
             <WorkbenchPanel

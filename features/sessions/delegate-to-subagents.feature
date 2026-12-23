@@ -157,6 +157,13 @@ Feature: Delegate to Subagents
       And each shows its Agent, its Status, its Model and how long it has run
 
     @web
+    Scenario: Choosing a Session's Subagents in the Rail shows them in the Canvas
+      Given a Session that delegated to "scout" and "researcher"
+      And I'm reading another Session
+      When I choose its Subagents in the Rail
+      Then the Session that delegated is open, with its Subagents in the Canvas
+
+    @web
     Scenario: A settled Subagent shows the start of its Report
       Given a Session whose Agent delegated to "scout", which settled with "the importer is in src/import.ts"
       When I open its Subagents in the Canvas

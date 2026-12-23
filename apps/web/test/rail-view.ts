@@ -46,6 +46,16 @@ export class RailView {
     await click(row)
   }
 
+  /** Choose the Subagents under the Session named `name`'s row. */
+  async openSubagents(name: string) {
+    await this.unfold()
+    const hint = this.only(
+      `${RAIL} [data-project] [data-session-row="${CSS.escape(name)}"] [data-subagents]`,
+      `the Subagents of ${name}`
+    )
+    await click(hint)
+  }
+
   /** Unfold every folded Project, as a person looking for a Session does. */
   async unfold() {
     const folded = `${RAIL} [data-project] [data-fold][aria-expanded=false]`

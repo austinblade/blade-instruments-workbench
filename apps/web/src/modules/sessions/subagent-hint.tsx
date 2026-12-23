@@ -18,7 +18,7 @@ export const SubagentsBySession = createContext<
 /**
  * Under a Session's row in the Rail, while its Agent has delegated: each
  * Subagent's Status, how many there are, and how many need me. It opens
- * the Session, whose Canvas lists them (the Subagents View).
+ * the Session with its Subagents in the Canvas (the Subagents View).
  */
 export function SubagentHint({ session }: { session: SessionSummary }) {
   const subagents = useContext(SubagentsBySession).get(session.id) ?? []
@@ -28,8 +28,9 @@ export function SubagentHint({ session }: { session: SessionSummary }) {
     <Link
       to="/sessions/$id"
       params={{ id: session.id }}
+      state={{ canvas: "subagents" }}
       data-subagents={subagents.length}
-      title="Its Subagents are in the Canvas, in the Subagents View"
+      title="Show its Subagents in the Canvas"
       className="ml-6 flex h-6 items-center gap-1 px-2 text-small text-muted-foreground hover:text-ink"
     >
       <CornerDownRightIcon aria-hidden className="size-3 shrink-0" />
