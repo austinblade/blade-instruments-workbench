@@ -70,11 +70,13 @@ function Document({ sessionId }: { sessionId: string }) {
           model={conversation?.model ?? null}
           items={conversation?.items ?? NONE}
           onSent={() => scrollToEnd()}
+          aside={
+            <>
+              <UsageReadout usage={conversation?.usage ?? {}} />
+              <SessionMenu sessionId={sessionId} status={status} />
+            </>
+          }
         />
-        <div className="flex items-center justify-between gap-2 pt-2">
-          <UsageReadout usage={conversation?.usage ?? {}} />
-          <SessionMenu sessionId={sessionId} status={status} />
-        </div>
       </div>
     </section>
   )

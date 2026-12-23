@@ -211,10 +211,28 @@ export const modelSteps: Steps = (step) => {
     await poll(() => world().workbench.thinkingShown).toBe(level)
   })
 
-  step("the thinking picker offers only {string}", async (level: string) => {
-    const { workbench } = world()
-    await workbench.openThinkingPicker()
-    await poll(() => workbench.thinkingOffered).toEqual([level])
+  step(
+    "the model picker offers only {string} thinking",
+    async (level: string) => {
+      const { workbench } = world()
+      // Choosing the Model closed the menu: open it again once it has.
+      await poll(() => workbench.modelMenuOpen).toBe(false)
+      await workbench.openModelPicker()
+      await poll(() => workbench.thinkingOffered).toEqual([level])
+    }
+  )
+
+  step(
+    "I choose {string} thinking in the model picker",
+    async (level: string) => {
+      const { workbench } = world()
+      await workbench.openModelPicker()
+      await workbench.chooseThinking(level)
+    }
+  )
+
+  step("the model picker is still open", () => {
+    expect(world().workbench.modelMenuOpen).toBe(true)
   })
 
   step(

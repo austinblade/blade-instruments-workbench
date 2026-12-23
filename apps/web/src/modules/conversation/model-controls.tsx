@@ -8,11 +8,10 @@ import {
 import { useHost, useModels, useProviders } from "@/modules/connection"
 
 import { ModelPicker } from "./model-picker"
-import { ThinkingPicker } from "./thinking-picker"
 
 /**
- * What the Session runs on, chosen on its Composer: the model and thinking
- * pickers. A choice applies to this Session from the Agent's next model
+ * What the Session runs on, chosen on its Composer: the model picker, with
+ * the Thinking Level in its menu. A choice applies to this Session from the Agent's next model
  * request; Save as default makes it what new Sessions open on.
  */
 export function ModelControls({
@@ -63,28 +62,27 @@ export function ModelControls({
     current.thinking === catalog?.default?.thinking
 
   return (
-    <>
-      <ModelPicker
-        current={current}
-        models={models}
-        providerName={providerName}
-        choose={chooseModel}
-        isDefault={isDefault}
-        compact={compact}
-        saveDefault={async () => {
-          if (!current) return
-          await host.saveDefaultModel(current)
-          refresh()
-        }}
-      />
-      {current && (
-        <ThinkingPicker
-          level={current.thinking}
-          levels={model?.thinking ?? [current.thinking]}
-          compact={compact}
-          choose={(thinking) => runOn({ ...current, thinking })}
-        />
-      )}
-    </>
+    <ModelPicker
+      current={current}
+      models={models}
+      providerName={providerName}
+      choose={chooseModel}
+      isDefault={isDefault}
+      compact={compact}
+      thinking={
+        current
+          ? {
+              level: current.thinking,
+              levels: model?.thinking ?? [current.thinking],
+              choose: (thinking) => runOn({ ...current, thinking }),
+            }
+          : undefined
+      }
+      saveDefault={async () => {
+        if (!current) return
+        await host.saveDefaultModel(current)
+        refresh()
+      }}
+    />
   )
 }

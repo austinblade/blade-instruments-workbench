@@ -265,23 +265,24 @@ export class WorkbenchDriver {
     await this.click(`[role=menu] [data-model="${key}"]`)
   }
 
-  /** The Thinking Level the thinking picker shows. */
+  /** The Thinking Level the model picker shows beside the Model. */
   get thinkingShown() {
-    return document.querySelector<HTMLElement>("[data-thinking-picker]")
-      ?.dataset.thinkingPicker
+    return document.querySelector<HTMLElement>("[data-model-picker]")?.dataset
+      .thinking
   }
 
-  async openThinkingPicker() {
-    await this.click("[data-thinking-picker]")
-  }
-
-  /** The Thinking Levels the open thinking picker offers. */
+  /** The Thinking Levels the open model menu offers. */
   get thinkingOffered() {
     return [
       ...document.querySelectorAll<HTMLElement>(
-        "[data-thinking-menu] [data-thinking-level]"
+        "[data-model-menu] [data-thinking-level]"
       ),
     ].map((row) => row.dataset.thinkingLevel)
+  }
+
+  /** Choose a Thinking Level in the open model menu. */
+  async chooseThinking(level: string) {
+    await this.click(`[data-model-menu] [data-thinking-level="${level}"]`)
   }
 
   /** The usage readout below the Composer, if it is there. */

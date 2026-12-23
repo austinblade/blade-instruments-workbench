@@ -3,7 +3,7 @@ Feature: Choose a model
   Session has used beneath it.
 
   Not checked automatically:
-    How the pickers and usage readout look. Reviewed on the design board
+    How the model picker and usage readout look. Reviewed on the design board
     ("Choose a model"). Smart model routing is not part of this Feature.
 
   Rule: The model picker browses by provider and searches across providers
@@ -35,14 +35,21 @@ Feature: Choose a model
       When I open the model picker
       Then "Claude Opus 5.5" is offered under "Claude Code" and under "Anthropic"
 
-  Rule: The thinking picker shows the levels the selected model supports
+  Rule: The model picker offers the thinking levels the selected model supports
 
     @web
     Scenario: Changing models updates the thinking choices
       Given the selected model supports "high" thinking
       When I choose a model that only supports "off"
       Then the thinking level is "off"
-      And the thinking picker offers only "off"
+      And the model picker offers only "off" thinking
+
+    @web
+    Scenario: Choosing a thinking level leaves the model picker open
+      Given the selected model supports "high" thinking
+      When I choose "low" thinking in the model picker
+      Then the thinking level is "low"
+      And the model picker is still open
 
   Rule: The Composer's choice applies to this Session unless saved as the default
 

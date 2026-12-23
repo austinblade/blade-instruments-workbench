@@ -12,6 +12,7 @@ import {
   type ClipboardEvent,
   type FormEvent,
   type KeyboardEvent,
+  type ReactNode,
 } from "react"
 
 import { Kbd } from "@/components/ui/kbd"
@@ -32,7 +33,8 @@ import { useRecall } from "./use-recall"
  * now); esc stops the Run, and what was waiting comes back here. A Run
  * blocked on a Question is still going: it can be queued, steered and stopped.
  * ↑ in it empty brings back the Session's earlier Prompts, from `items`.
- * `onSent` hears each Prompt the Host took.
+ * `onSent` hears each Prompt the Host took. `aside` goes on the right of
+ * the model picker, beneath the field.
  */
 export function Composer({
   sessionId,
@@ -40,12 +42,14 @@ export function Composer({
   model,
   items,
   onSent,
+  aside,
 }: {
   sessionId: string
   status: Status
   model: ModelChoice | null
   items: readonly ConversationItem[]
   onSent?: () => void
+  aside?: ReactNode
 }) {
   const host = useHost()
   const field = useRef<HTMLTextAreaElement>(null)
@@ -215,13 +219,14 @@ export function Composer({
         }
         onPaste={onPaste}
       />
-      <div className="flex flex-wrap items-center justify-end gap-1">
+      <div className="flex flex-wrap items-center gap-1">
         <ModelControls
           sessionId={sessionId}
           current={model}
           failed={setError}
           compact
         />
+        <div className="ml-auto flex items-center gap-1">{aside}</div>
       </div>
       <Note says={error ?? drafts.refused} recalling={recall.place} />
     </form>

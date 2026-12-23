@@ -1,4 +1,4 @@
-import type { Model, ModelChoice } from "@workbench/host-api"
+import type { Model, ModelChoice, ThinkingLevel } from "@workbench/host-api"
 import { ChevronDownIcon, SearchIcon } from "lucide-react"
 import { useEffect, useRef, useState, type KeyboardEvent } from "react"
 
@@ -35,6 +35,12 @@ type Props = {
   /** Whether `current` is the Default Model already. */
   isDefault: boolean
   saveDefault: () => Promise<void>
+  /** The Thinking Levels `current` supports, chosen in the same menu. */
+  thinking?: {
+    level: ThinkingLevel
+    levels: readonly ThinkingLevel[]
+    choose: (level: ThinkingLevel) => void
+  }
   compact?: boolean
 }
 
@@ -123,10 +129,92 @@ function nameOf(current: ModelChoice | null, models: readonly Model[]) {
 }
 
 /**
+ * The Thinking Levels, side by side in the model menu. Choosing one leaves
+ * the menu open: it is a setting of the Model above it, not a destination.
+ */
+function ThinkingLevels({
+  level,
+  levels,
+  choose,
+}: NonNullable<Props["thinking"]>) {
+  return (
+    <DropdownMenuGroup>
+      <DropdownMenuLabel>Thinking</DropdownMenuLabel>
+      <div className="mx-2 mb-1 flex border border-rule">
+        {levels.map((option) => (
+          <DropdownMenuItem
+            key={option}
+            role="menuitemradio"
+            aria-checked={option === level}
+            data-thinking-level={option}
+            className="flex-1 justify-center border-rule px-1 text-xs not-first:border-l aria-checked:bg-paper-well aria-checked:text-foreground"
+            onSelect={(event) => {
+              event.preventDefault()
+              choose(option)
+            }}
+          >
+            {option}
+          </DropdownMenuItem>
+        ))}
+      </div>
+    </DropdownMenuGroup>
+  )
+}
+
+/** What the trigger is called: the Model, and its Thinking Level. */
+function labelOf(
+  named: string,
+  current: ModelChoice | null,
+  thinking: Props["thinking"]
+) {
+  if (!current) return "Choose a model"
+  return thinking
+    ? `Model: ${named}, thinking ${thinking.level}`
+    : `Model: ${named}`
+}
+
+/** Under the Models: the Thinking Level, then Save as default. */
+function MenuFoot({
+  thinking,
+  saved,
+  save,
+}: {
+  thinking: Props["thinking"]
+  saved: boolean
+  save: () => void
+}) {
+  return (
+    <>
+      {thinking && (
+        <>
+          <DropdownMenuSeparator />
+          <ThinkingLevels {...thinking} />
+        </>
+      )}
+      <DropdownMenuSeparator />
+      <DropdownMenuItem
+        data-save-default={saved ? "saved" : ""}
+        onSelect={(event) => {
+          event.preventDefault()
+          save()
+        }}
+      >
+        <span className="flex flex-col">
+          <span>Save as default</span>
+          <span className="text-muted-foreground">
+            {saved ? "Saved" : "For new Sessions"}
+          </span>
+        </span>
+      </DropdownMenuItem>
+    </>
+  )
+}
+
+/**
  * The model picker on the Composer: providers first, each opening onto its
  * Models, or the Models at once with only one provider; a search across
- * them all; older versions out of the way until asked; and Save as
- * default, for new Sessions.
+ * them all; older versions out of the way until asked; the Thinking Level;
+ * and Save as default, for new Sessions.
  */
 export function ModelPicker({
   current,
@@ -135,6 +223,7 @@ export function ModelPicker({
   choose,
   isDefault,
   saveDefault,
+  thinking,
   compact = false,
 }: Props) {
   const [query, setQuery] = useState("")
@@ -264,12 +353,16 @@ export function ModelPicker({
           variant="ghost"
           size="sm"
           data-model-picker={currentKey ?? ""}
+          data-thinking={thinking?.level}
           title={current ? `Model: ${currentKey}` : "Choose a model"}
-          aria-label={current ? `Model: ${named}` : "Choose a model"}
+          aria-label={labelOf(named, current, thinking)}
           className={triggerProps(compact).button}
         >
           {current && <Mark name={providerName(current.providerId)} />}
           <span className="max-w-40 truncate">{named}</span>
+          {thinking && (
+            <span className="text-graphite">· {thinking.level}</span>
+          )}
           <ChevronDownIcon
             aria-hidden="true"
             className={triggerProps(compact).chevron}
@@ -284,23 +377,11 @@ export function ModelPicker({
         <Filter value={query} onChange={setQuery} />
         {list()}
         {!matches && current && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              data-save-default={isDefault || saved ? "saved" : ""}
-              onSelect={(event) => {
-                event.preventDefault()
-                void saveDefault().then(() => setSaved(true))
-              }}
-            >
-              <span className="flex flex-col">
-                <span>Save as default</span>
-                <span className="text-muted-foreground">
-                  {isDefault || saved ? "Saved" : "For new Sessions"}
-                </span>
-              </span>
-            </DropdownMenuItem>
-          </>
+          <MenuFoot
+            thinking={thinking}
+            saved={isDefault || saved}
+            save={() => void saveDefault().then(() => setSaved(true))}
+          />
         )}
       </DropdownMenuContent>
     </DropdownMenu>

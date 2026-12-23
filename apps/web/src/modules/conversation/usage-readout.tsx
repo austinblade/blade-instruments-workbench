@@ -15,7 +15,10 @@ export function UsageReadout({ usage }: { usage: Usage }) {
   if (context === undefined && cost === undefined) return <span />
   const warning = context !== undefined && context >= WARN_AT
   return (
-    <p data-usage className="flex gap-2 font-mono text-code text-graphite">
+    <p
+      data-usage
+      className="flex gap-2 px-1 text-xs text-muted-foreground tabular-nums"
+    >
       {context !== undefined && (
         <span className={cn(warning && "text-straw")}>
           <span className="sr-only">Context </span>
