@@ -14,23 +14,16 @@ import {
   type KeyboardEvent,
 } from "react"
 
-import { Button } from "@/components/ui/button"
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupTextarea,
-} from "@/components/ui/input-group"
 import { Kbd } from "@/components/ui/kbd"
 import { useHost, useModels, useSessions } from "@/modules/connection"
 
-import { AttachmentChip } from "../attachment-chip"
 import { ModelControls } from "../model-controls"
 import { takeComposerSeed } from "../rework-handoff"
-import { AddMenu } from "./add-menu"
 import { draftFrom, sent } from "./attaching"
+import { useCompletions } from "./completions"
+import { ComposerField } from "./composer-field"
 import { useDropZone } from "./drop-zone"
-import { Completions, useCompletions } from "./completions"
-import { useDrafts, type Drafts } from "./use-drafts"
+import { useDrafts } from "./use-drafts"
 import { useRecall } from "./use-recall"
 
 /**
@@ -75,7 +68,8 @@ export function Composer({
     field.current?.focus()
   }, [sessionId])
   const working = status !== "idle"
-  const canSend = !busy && (text.trim() !== "" || drafts.drafts.length > 0)
+  const hasContent = text.trim() !== "" || drafts.drafts.length > 0
+  const canSend = !busy && hasContent
 
   const act = async (action: () => Promise<void>) => {
     setBusy(true)
@@ -194,87 +188,43 @@ export function Composer({
       {...drop.handlers}
       className="flex flex-col gap-2"
     >
-      <div className="relative">
-        <Completions completions={completions} project={project} />
-        <InputGroup
-          data-dropping={drop.over || undefined}
-          className="data-dropping:border-dashed data-dropping:border-ring data-dropping:bg-paper-well"
-        >
-          <Attached drafts={drafts} />
-          <InputGroupTextarea
-            ref={field}
-            aria-label="Prompt"
-            placeholder={`Ask ${agent ?? "the Agent"}…`}
-            rows={3}
-            value={text}
-            {...completions.field}
-            onChange={(event) => {
-              setText(event.target.value)
-              setCaret(event.target.selectionStart)
-            }}
-            onSelect={(event) => setCaret(event.currentTarget.selectionStart)}
-            onKeyDown={(event) =>
-              completions.keyDown(event) || recall.keyDown(event)
-            }
-            onPaste={onPaste}
-          />
-        </InputGroup>
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <AddMenu
-          images={runsOn?.images ?? true}
-          attach={(files) => void drafts.add(files)}
-          mention={() => insert("@")}
-          skill={() => write(text.startsWith("/") ? text : `/${text}`, 1)}
-        />
+      <ComposerField
+        field={field}
+        project={project}
+        drafts={drafts}
+        dropping={drop.over}
+        completions={completions}
+        add={{
+          images: runsOn?.images ?? true,
+          mention: () => insert("@"),
+          skill: () => write(text.startsWith("/") ? text : `/${text}`, 1),
+        }}
+        send={{ label: "Send", disabled: !canSend, pending: busy }}
+        // Until I write, the one button stops the Run; then it queues.
+        stop={working && !hasContent ? () => void stop() : undefined}
+        aria-label="Prompt"
+        placeholder={`Ask ${agent ?? "the Agent"}… @ for files, / for skills`}
+        value={text}
+        onChange={(event) => {
+          setText(event.target.value)
+          setCaret(event.target.selectionStart)
+        }}
+        onSelect={(event) => setCaret(event.currentTarget.selectionStart)}
+        onKeyDown={(event) =>
+          completions.keyDown(event) || recall.keyDown(event)
+        }
+        onPaste={onPaste}
+      />
+      <div className="flex flex-wrap items-center justify-end gap-1">
         <ModelControls
           sessionId={sessionId}
           current={model}
           failed={setError}
+          compact
         />
-        <span className="flex-1" />
-        {working && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="text-destructive"
-            onClick={() => void stop()}
-          >
-            Stop <Kbd>esc</Kbd>
-          </Button>
-        )}
-        <Button type="submit" size="sm" disabled={!canSend} pending={busy}>
-          Send <Kbd>↵</Kbd>
-        </Button>
       </div>
       <Note says={error ?? drafts.refused} recalling={recall.place} />
     </form>
-  )
-}
-
-/** What the Composer will attach, each with its Remove. */
-function Attached({ drafts }: { drafts: Drafts }) {
-  if (!drafts.drafts.length) return null
-  return (
-    <InputGroupAddon
-      align="block-start"
-      aria-label="Attached"
-      className="flex-wrap px-2"
-    >
-      {drafts.drafts.map((draft, i) => (
-        <AttachmentChip
-          key={`${draft.name}-${i}`}
-          attachment={draft}
-          picture={
-            draft.kind === "image"
-              ? `data:${draft.mimeType};base64,${draft.data}`
-              : undefined
-          }
-          remove={() => drafts.remove(i)}
-        />
-      ))}
-    </InputGroupAddon>
   )
 }
 

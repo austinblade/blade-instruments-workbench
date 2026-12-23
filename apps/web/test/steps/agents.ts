@@ -179,12 +179,15 @@ export const agentSteps: Steps = (step) => {
     expect(railTag()).toBeNull()
   })
 
+  // How it asks, before the hint of what @ and / do.
   step("its Composer asks {string}", async (text: string) => {
     await poll(
       () =>
-        document.querySelector<HTMLTextAreaElement>(
-          "[data-document=session] textarea[aria-label=Prompt]"
-        )?.placeholder
+        document
+          .querySelector<HTMLTextAreaElement>(
+            "[data-document=session] textarea[aria-label=Prompt]"
+          )
+          ?.placeholder.split(" @ ")[0]
     ).toBe(text)
   })
 

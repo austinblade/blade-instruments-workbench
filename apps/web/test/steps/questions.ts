@@ -18,7 +18,7 @@ const composerRunning = () => {
   )
   const textarea = form?.querySelector<HTMLTextAreaElement>("textarea")
   const stop = [...(form?.querySelectorAll("button") ?? [])].some((b) =>
-    b.textContent?.trim().startsWith("Stop")
+    b.getAttribute("aria-label")?.startsWith("Stop")
   )
   return Boolean(textarea && !textarea.disabled && stop)
 }

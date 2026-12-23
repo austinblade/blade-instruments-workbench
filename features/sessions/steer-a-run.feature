@@ -65,3 +65,10 @@ Feature: Steer a Run
       When I press Stop
       Then the Composer holds "Also update the README"
       And the Transcript ends "Stopped"
+
+    @web
+    Scenario: While the Agent works, the Composer's one button stops it until I write
+      Given a Session in "~/dev/tally" whose Agent is working
+      Then the Composer offers "Stop"
+      When I write "Also update the README" in the Composer
+      Then the Composer offers "Send"

@@ -1,6 +1,5 @@
 import { useNavigate } from "@tanstack/react-router"
 import type { ModelChoice } from "@workbench/host-api"
-import { ArrowUpIcon } from "lucide-react"
 import {
   useEffect,
   useLayoutEffect,
@@ -12,18 +11,11 @@ import {
   type KeyboardEvent,
 } from "react"
 
-import { Button } from "@/components/ui/button"
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupTextarea,
-} from "@/components/ui/input-group"
 import { useHost, useModels, useSessions } from "@/modules/connection"
 
-import { AttachmentChip } from "../attachment-chip"
-import { AddMenu } from "../composer/add-menu"
 import { sent } from "../composer/attaching"
-import { Completions, useCompletions } from "../composer/completions"
+import { useCompletions } from "../composer/completions"
+import { ComposerField } from "../composer/composer-field"
 import { useDropZone } from "../composer/drop-zone"
 import { useDrafts } from "../composer/use-drafts"
 import { ModelControls } from "../model-controls"
@@ -185,55 +177,37 @@ export function FrontDoor({
     >
       <div className="mx-auto flex w-full max-w-column flex-col gap-2">
         <WorkbenchMark />
-        <form aria-label="Composer" onSubmit={onSubmit} className="grid gap-2">
-          <div className="relative">
-            <Completions completions={completions} project={project} />
-            <InputGroup
-              {...drop.handlers}
-              data-dropping={drop.over || undefined}
-              className="flex-col items-stretch data-[dropping]:border-dashed data-[dropping]:border-indigo data-[dropping]:bg-paper-well"
-            >
-              <DraftChips drafts={drafts} />
-              <InputGroupTextarea
-                ref={field}
-                aria-label="Prompt"
-                {...completions.field}
-                placeholder={`Ask ${agents.asked}… @ for files, / for skills`}
-                rows={2}
-                value={text}
-                disabled={busy}
-                onChange={(event) => {
-                  setText(event.target.value)
-                  setCaret(event.target.selectionStart)
-                  if (error) setError(undefined)
-                }}
-                onSelect={(event) =>
-                  setCaret(event.currentTarget.selectionStart)
-                }
-                onKeyDown={onKeyDown}
-                onPaste={onPaste}
-              />
-              <InputGroupAddon
-                align="block-end"
-                className="justify-between px-2 pb-2"
-              >
-                <AddMenu
-                  images={runsOn?.images ?? true}
-                  attach={(files) => void drafts.add(files)}
-                  mention={startMention}
-                  skill={startSkill}
-                />
-                <Button
-                  type="submit"
-                  size="icon-sm"
-                  aria-label="Start"
-                  disabled={!canStart}
-                >
-                  <ArrowUpIcon className="size-4" />
-                </Button>
-              </InputGroupAddon>
-            </InputGroup>
-          </div>
+        <form
+          aria-label="Composer"
+          onSubmit={onSubmit}
+          {...drop.handlers}
+          className="grid gap-2"
+        >
+          <ComposerField
+            field={field}
+            project={project}
+            drafts={drafts}
+            dropping={drop.over}
+            completions={completions}
+            add={{
+              images: runsOn?.images ?? true,
+              mention: startMention,
+              skill: startSkill,
+            }}
+            send={{ label: "Start", disabled: !canStart, pending: busy }}
+            aria-label="Prompt"
+            placeholder={`Ask ${agents.asked}… @ for files, / for skills`}
+            value={text}
+            disabled={busy}
+            onChange={(event) => {
+              setText(event.target.value)
+              setCaret(event.target.selectionStart)
+              if (error) setError(undefined)
+            }}
+            onSelect={(event) => setCaret(event.currentTarget.selectionStart)}
+            onKeyDown={onKeyDown}
+            onPaste={onPaste}
+          />
           <div
             data-front-door-tray
             className="relative flex flex-wrap items-center gap-1"
@@ -285,30 +259,6 @@ export function FrontDoor({
         </form>
       </div>
     </div>
-  )
-}
-
-function DraftChips({ drafts }: { drafts: ReturnType<typeof useDrafts> }) {
-  if (!drafts.drafts.length) return null
-  return (
-    <InputGroupAddon
-      align="block-start"
-      aria-label="Attached"
-      className="flex-wrap px-2"
-    >
-      {drafts.drafts.map((draft, i) => (
-        <AttachmentChip
-          key={`${draft.name}-${i}`}
-          attachment={draft}
-          picture={
-            draft.kind === "image"
-              ? `data:${draft.mimeType};base64,${draft.data}`
-              : undefined
-          }
-          remove={() => drafts.remove(i)}
-        />
-      ))}
-    </InputGroupAddon>
   )
 }
 

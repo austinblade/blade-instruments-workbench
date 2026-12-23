@@ -48,6 +48,10 @@ export const steeringSteps: Steps = (step) => {
     })
   })
 
+  step("the Composer offers {string}", async (label: string) => {
+    await poll(() => world().workbench.composerAction).toBe(label)
+  })
+
   step("I press Stop", async () => {
     await world().workbench.pressComposer("Stop")
   })

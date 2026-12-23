@@ -148,6 +148,15 @@ export class WorkbenchDriver {
     )
   }
 
+  /** What the Composer's one button does now: Send, or Stop. */
+  get composerAction() {
+    const form = this.session()?.querySelector("form[aria-label=Composer]")
+    const labels = [...(form?.querySelectorAll("button") ?? [])]
+      .map((b) => b.getAttribute("aria-label") ?? b.textContent?.trim() ?? "")
+      .filter((label) => /^(Send|Stop)/.test(label))
+    return labels.length === 1 ? labels[0] : labels.join(" and ")
+  }
+
   /** What the Composer holds. */
   get composerText() {
     return (this.composerField.element() as HTMLTextAreaElement).value
