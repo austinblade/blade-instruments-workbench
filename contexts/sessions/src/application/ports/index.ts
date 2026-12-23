@@ -77,6 +77,12 @@ export type ToolCatalog = {
 /** Where a Worktree's Sessions are listed: its repository, and its branch. */
 export type SessionWorktree = { repository: string; branch: string }
 
+/** A folder's one name on the Host, however it was reached. */
+export type FolderCatalog = {
+  /** `folder` with its symlinks followed. */
+  real(folder: string): Promise<string>
+}
+
 /** Whether a Session's folder is a Worktree, and of which repository. */
 export type WorktreeCatalog = {
   /** `folder`'s repository and branch, or null if it isn't a Worktree. */

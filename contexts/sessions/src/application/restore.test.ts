@@ -25,11 +25,16 @@ function memoryStore(): SessionStore {
 }
 
 /** A Host: the sessions context on a new Fake Runtime, over `store`. */
-function host(store: SessionStore, epoch: string) {
+function host(
+  store: SessionStore,
+  epoch: string,
+  options: Pick<Parameters<typeof createSessions>[0], "folders"> = {}
+) {
   const agents = new FakeRuntime({ signedIn: ["anthropic"] })
   // A clock where no time passes.
   const clock = { now: () => 0, after: () => () => {} }
-  return { agents, sessions: createSessions({ agents, clock, store, epoch }) }
+  const sessions = createSessions({ agents, clock, store, epoch, ...options })
+  return { agents, sessions }
 }
 
 const conversationOf = (
@@ -146,4 +151,14 @@ test("once the Host closes, nothing its Agents still say is kept", async () => {
   await agents.stop(id)
   expect(store.load()[0]!.events).toHaveLength(kept)
   expect(agents.received.map((r) => r.text)).toEqual(["Add a --json flag"])
+})
+
+test("a Session kept under a symlinked folder is listed by its real one", async () => {
+  const store = memoryStore()
+  const linked = "/home/person/link/tally"
+  const { sessions: first } = host(store, "e1")
+  await first.open(linked)
+  const real = async (folder: string) => folder.replace("/link/", "/dev/")
+  const { sessions } = host(store, "e2", { folders: { real } })
+  await expect.poll(() => sessions.list()[0]?.project).toBe(TALLY)
 })

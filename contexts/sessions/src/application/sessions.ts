@@ -15,6 +15,7 @@ import type {
   AttachmentStore,
   Clock,
   DefaultModelStore,
+  FolderCatalog,
   SessionStore,
   SkillCatalog,
   ToolCatalog,
@@ -51,6 +52,8 @@ export type SessionsOptions = {
   tools?: ToolCatalog
   /** Which Session folders are Worktrees; none if absent. */
   worktrees?: WorktreeCatalog
+  /** Session folders' real names; each kept as it was if absent. */
+  folders?: FolderCatalog
   /** Release capabilities tied to a deleted Session. */
   onDrop?(id: string): void
   /** This run of the Host: every Sequence it numbers is within it. */
@@ -107,6 +110,7 @@ export function createSessions({
   skills = noSkills(),
   tools,
   worktrees,
+  folders,
   onDrop,
   epoch,
   replayWindow = 1000,
@@ -146,7 +150,7 @@ export function createSessions({
   }
 
   const questions = createQuestions(agents, record, clock)
-  const placing = createPlacing(worktrees, notify)
+  const placing = createPlacing({ worktrees, folders }, notify)
 
   /** A Session joins this Host, empty or folded from its kept Events. */
   const add = (id: string, project: string, events: Event[] = []) => {

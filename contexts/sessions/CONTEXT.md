@@ -13,7 +13,8 @@ no Prompt of its own yet carries its original's name until one is sent.
 A Session whose folder is a Worktree (contexts/source-control) is listed
 with its repository and branch, and is one of the repository's Project's
 Sessions: archiving or deleting a Project's Sessions takes its Worktrees'
-too.
+too. A Session is listed by its folder's real name, symlinks
+followed, however it was kept.
 _Avoid_: chat, thread, conversation (in names)
 
 **Pinned Session**:

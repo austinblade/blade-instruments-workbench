@@ -31,8 +31,8 @@ export class Session {
     unread: false,
   }
   readonly id: string
-  /** The Project's folder, as an absolute path. */
-  readonly project: string
+  /** The Project's folder, as an absolute path, symlinks followed once placed. */
+  project: string
   /** If that folder is a Worktree, its repository and branch. */
   worktree: SessionSummary["worktree"]
 
