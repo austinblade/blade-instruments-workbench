@@ -12,6 +12,10 @@ import type {
 import { generateBranchName, resolveBaseBranch } from "../domain/base-branch.ts"
 import { evaluateFinishReport } from "../domain/finish.ts"
 import type { BaseBranchStore, Repository } from "./ports/index.ts"
+import {
+  createSubagentWorktrees,
+  type SubagentWorktrees,
+} from "./subagent-worktrees.ts"
 
 export type SourceControl = {
   readChanges(project: string): Promise<RepoChanges>
@@ -35,7 +39,7 @@ export type SourceControl = {
   ): Promise<WorktreeCreated>
   readFinishReport(project: string): Promise<FinishReport>
   mergeWorktree(project: string): Promise<MergeOutcome>
-}
+} & SubagentWorktrees
 
 export function createSourceControl(deps: {
   repository: Repository
@@ -62,6 +66,7 @@ export function createSourceControl(deps: {
   }
 
   return {
+    ...createSubagentWorktrees(repository, random),
     readChanges: (project) => repository.changes(project),
     readFileDiff: (project, path, staged) =>
       repository.fileDiff(project, path, staged),
