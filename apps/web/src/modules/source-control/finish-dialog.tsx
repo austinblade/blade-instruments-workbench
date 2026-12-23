@@ -4,6 +4,8 @@ import type {
   MergeOutcome,
 } from "@workbench/host-api"
 
+import type { ReactNode } from "react"
+
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -13,10 +15,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { cn } from "@/lib/utils"
 
 const BLOCKER_COPY: Record<FinishBlocker, string> = {
   uncommitted: "Commit or discard uncommitted Changes before merging.",
-  "receiving-dirty": "The receiving tree has uncommitted Changes.",
+  "receiving-dirty":
+    "The receiving tree has uncommitted Changes. Commit or stash them there first.",
   "receiving-elsewhere":
     "Switch the receiving tree to the Base Branch before merging.",
   "base-nowhere": "No receiving tree is checked out for this repository.",
@@ -52,7 +56,7 @@ export function FinishDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-dialog">
+      <DialogContent className="max-w-dialog" showCloseButton={false}>
         <DialogHeader>
           <DialogTitle>Finish Worktree</DialogTitle>
           <DialogDescription>
@@ -60,7 +64,7 @@ export function FinishDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="grid gap-3 text-small">
+        <div className="grid min-w-0 gap-3 text-small">
           <OutcomeBanner outcome={outcome} />
           {report ? <ReportSummary report={report} /> : null}
           {report && !outcome?.ok ? (
@@ -133,18 +137,19 @@ function ReportSummary({ report }: { report: FinishReport }) {
   const status =
     report.verdict === "merged"
       ? "Already merged"
-      : `${report.ahead} ahead · ${report.behind} behind`
+      : `${commits(report.ahead)} ahead, ${report.behind} behind`
   return (
-    <div className="grid border-t">
+    <div className="grid min-w-0 border-t">
       <Row label="Worktree branch" value={report.branch ?? "detached"} mono />
       <Row label="Base Branch" value={report.base.branch ?? "unset"} mono />
       <Row label="Status" value={status} />
       {report.receiving ? (
-        <Row
-          label="Receiving tree"
-          value={`${report.receiving.path} (${report.receiving.clean ? "clean" : "dirty"})`}
-          mono
-        />
+        <Row label="Receiving tree" title={report.receiving.path}>
+          <PathValue path={report.receiving.path} />
+          <span className="shrink-0 pl-1 text-muted-foreground">
+            {report.receiving.clean ? "clean" : "dirty"}
+          </span>
+        </Row>
       ) : null}
     </div>
   )
@@ -164,19 +169,48 @@ function BlockersList({ blockers }: { blockers: readonly FinishBlocker[] }) {
   )
 }
 
+function commits(count: number) {
+  return `${count} ${count === 1 ? "commit" : "commits"}`
+}
+
 function Row({
   label,
   value,
+  title,
   mono = false,
+  children,
 }: {
   label: string
-  value: string
+  value?: string
+  title?: string
   mono?: boolean
+  children?: ReactNode
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 border-b py-2">
-      <span className="text-muted-foreground">{label}</span>
-      <span className={mono ? "truncate font-mono" : "truncate"}>{value}</span>
+    <div className="flex min-w-0 items-center justify-between gap-3 border-b py-2">
+      <span className="shrink-0 text-muted-foreground">{label}</span>
+      <span
+        title={title ?? value}
+        className={cn(
+          "flex min-w-0 justify-end text-right",
+          mono && "font-mono"
+        )}
+      >
+        {children ?? <span className="truncate">{value}</span>}
+      </span>
     </div>
+  )
+}
+
+/** A path that gives up its leading folders first, so its last one shows. */
+function PathValue({ path }: { path: string }) {
+  const cut = path.lastIndexOf("/")
+  const folder = cut > 0 ? path.slice(0, cut + 1) : ""
+  const name = cut >= 0 ? path.slice(cut + 1) : path
+  return (
+    <span className="flex min-w-0 font-mono">
+      <span className="truncate">{folder}</span>
+      <span className="shrink-0">{name}</span>
+    </span>
   )
 }
