@@ -1,9 +1,16 @@
 import type { TerminalSummary } from "@workbench/host-api"
 import { PlusIcon, RotateCwIcon, XIcon } from "lucide-react"
-import { useEffect, useRef, useState } from "react"
+import {
+  type KeyboardEvent as ReactKeyboardEvent,
+  useEffect,
+  useRef,
+  useState,
+} from "react"
 
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+
+import { moveBy, neighbour, TAB_KEYSHORTCUTS, tabKeyAction } from "./tab-keys"
 
 function shortCwd(cwd: string): string {
   const parts = cwd.split("/").filter(Boolean)
@@ -55,7 +62,9 @@ type Props = {
 
 /**
  * The compact shell tab strip inside the Terminal Canvas View: supports
- * inline rename on double-click and drag-and-drop tab reordering.
+ * inline rename on double-click or F2, and reordering by drag-and-drop or
+ * Option+Shift+Arrow. It is a tablist with a roving tabindex: Arrows move
+ * focus along the strip, and Enter or Space activates the focused tab.
  */
 export function TerminalTabs({
   terminals,
@@ -71,7 +80,19 @@ export function TerminalTabs({
   const [draft, setDraft] = useState("")
   const [draggingId, setDraggingId] = useState<string | null>(null)
   const [dropTargetId, setDropTargetId] = useState<string | null>(null)
+  const [focusId, setFocusId] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  const tabRefs = useRef(new Map<string, HTMLButtonElement>())
+  const pendingFocus = useRef<string | null>(null)
+
+  // Focus follows a tab across a reorder or out of its rename field, once
+  // the strip has rendered the change.
+  useEffect(() => {
+    const id = pendingFocus.current
+    if (!id || editingId) return
+    pendingFocus.current = null
+    tabRefs.current.get(id)?.focus()
+  }, [terminals, editingId])
 
   useEffect(() => {
     if (!editingId) return
@@ -86,17 +107,45 @@ export function TerminalTabs({
     setDraft(term.title)
   }
 
-  const commitRename = () => {
+  const commitRename = (refocus = false) => {
     if (!editingId) return
     const id = editingId
     const next = draft
+    if (refocus) pendingFocus.current = id
     setEditingId(null)
     onRename(id, next)
   }
 
   const cancelRename = () => {
+    pendingFocus.current = editingId
     setEditingId(null)
   }
+
+  const onTabKeyDown = (
+    event: ReactKeyboardEvent<HTMLButtonElement>,
+    term: TerminalSummary
+  ) => {
+    const action = tabKeyAction(event)
+    if (!action) return
+    event.preventDefault()
+    const ids = terminals.map((t) => t.id)
+    if (action.kind === "rename") return startRename(term)
+    if (action.kind === "move") {
+      const nextOrder = moveBy(ids, term.id, action.by)
+      if (!nextOrder) return
+      pendingFocus.current = term.id
+      return onReorder(nextOrder)
+    }
+    const target =
+      action.kind === "focus"
+        ? neighbour(ids, term.id, action.by)
+        : ids.at(action.edge === "first" ? 0 : -1)
+    if (target) tabRefs.current.get(target)?.focus()
+  }
+
+  const tabbableId = terminals.some((t) => t.id === focusId)
+    ? focusId
+    : (activeId ?? terminals[0]?.id ?? null)
 
   const activeTerminal = terminals.find((t) => t.id === activeId) ?? null
 
@@ -118,8 +167,7 @@ export function TerminalTabs({
         return (
           <div
             key={term.id}
-            role="tab"
-            aria-selected={isActive}
+            role="presentation"
             data-terminal-tab={term.id}
             data-terminal-status={term.status}
             draggable={!isEditing}
@@ -172,11 +220,11 @@ export function TerminalTabs({
                   aria-label="Rename Terminal"
                   value={draft}
                   onChange={(event) => setDraft(event.target.value)}
-                  onBlur={commitRename}
+                  onBlur={() => commitRename()}
                   onKeyDown={(event) => {
                     if (event.key === "Enter") {
                       event.preventDefault()
-                      commitRename()
+                      commitRename(true)
                     } else if (event.key === "Escape") {
                       event.preventDefault()
                       cancelRename()
@@ -187,11 +235,21 @@ export function TerminalTabs({
               </div>
             ) : (
               <button
+                ref={(el) => {
+                  if (el) tabRefs.current.set(term.id, el)
+                  else tabRefs.current.delete(term.id)
+                }}
                 type="button"
+                role="tab"
+                aria-selected={isActive}
+                aria-keyshortcuts={TAB_KEYSHORTCUTS}
+                tabIndex={term.id === tabbableId ? 0 : -1}
                 onClick={() => onSelect(term.id)}
                 onDoubleClick={() => startRename(term)}
-                title="Double-click to rename, drag to reorder"
-                className="flex items-center gap-1 whitespace-nowrap"
+                onFocus={() => setFocusId(term.id)}
+                onKeyDown={(event) => onTabKeyDown(event, term)}
+                title="Double-click or F2 to rename, drag or ⌥⇧←/→ to reorder"
+                className="flex items-center gap-1 whitespace-nowrap focus-visible:outline focus-visible:-outline-offset-1 focus-visible:outline-ring"
               >
                 <span
                   aria-hidden

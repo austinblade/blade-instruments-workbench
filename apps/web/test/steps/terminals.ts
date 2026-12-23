@@ -1,10 +1,24 @@
 import { expect } from "vitest"
-import { page } from "vitest/browser"
+import { page, userEvent } from "vitest/browser"
 
 import type { Steps } from "../features"
 import { world } from "../world"
 
 const poll = expect.poll
+
+const ACTIVE_TAB = "[data-terminal-tab] [role=tab][aria-selected='true']"
+
+function tabButtons(): HTMLElement[] {
+  return [
+    ...document.querySelectorAll<HTMLElement>("[data-terminal-tab] [role=tab]"),
+  ]
+}
+
+async function focusAndPress(tab: HTMLElement, keys: string) {
+  tab.focus()
+  await poll(() => document.activeElement).toBe(tab)
+  await userEvent.keyboard(keys)
+}
 
 async function clickEl(el: Element) {
   await page.elementLocator(el).click()
@@ -124,7 +138,7 @@ export const terminalSteps: Steps = (step) => {
   })
 
   step("I switch to the first Terminal", async () => {
-    const tabs = document.querySelectorAll("[data-terminal-tab] > button")
+    const tabs = tabButtons()
     expect(tabs.length).toBeGreaterThan(0)
     await clickEl(tabs[0]!)
   })
@@ -134,10 +148,10 @@ export const terminalSteps: Steps = (step) => {
   })
 
   step("I close the active Terminal", async () => {
-    const activeTab = document.querySelector(
-      "[data-terminal-tab][aria-selected='true']"
-    )
-    expect(activeTab).not.toBeNull()
+    const activeTab = document
+      .querySelector(ACTIVE_TAB)
+      ?.closest("[data-terminal-tab]")
+    expect(activeTab).toBeTruthy()
     const closeBtn = activeTab!.querySelector("button[aria-label^='Close ']")
     expect(closeBtn).not.toBeNull()
     await clickEl(closeBtn!)
@@ -190,9 +204,7 @@ export const terminalSteps: Steps = (step) => {
   })
 
   step("I rename the active Terminal to {string}", async (name: string) => {
-    const activeLabel = document.querySelector(
-      "[data-terminal-tab][aria-selected='true'] > button"
-    )
+    const activeLabel = document.querySelector(ACTIVE_TAB)
     expect(activeLabel).not.toBeNull()
     await page.elementLocator(activeLabel!).dblClick()
     const input = document.querySelector<HTMLInputElement>(
@@ -211,13 +223,38 @@ export const terminalSteps: Steps = (step) => {
 
   step("the Terminal tab is named {string}", async (name: string) => {
     await poll(
-      () =>
-        document.querySelector("[data-terminal-tab][aria-selected='true']")
-          ?.textContent ?? ""
+      () => document.querySelector(ACTIVE_TAB)?.textContent ?? ""
     ).toContain(name)
   })
 
+  step("I focus the active Terminal tab and press F2", async () => {
+    const tab = document.querySelector<HTMLElement>(ACTIVE_TAB)
+    expect(tab).not.toBeNull()
+    await focusAndPress(tab!, "{F2}")
+  })
+
+  step("I type {string} and press Enter", async (name: string) => {
+    const input = document.querySelector<HTMLInputElement>(
+      "input[aria-label='Rename Terminal']"
+    )
+    expect(input).not.toBeNull()
+    await poll(() => document.activeElement).toBe(input)
+    await userEvent.keyboard(`${name}{Enter}`)
+  })
+
   let draggedSecondId = ""
+  step(
+    "I focus the second Terminal tab and press Option+Shift+Left",
+    async () => {
+      const second = tabButtons()[1]
+      expect(second).toBeDefined()
+      draggedSecondId = second!.closest<HTMLElement>("[data-terminal-tab]")!
+        .dataset.terminalTab!
+      await focusAndPress(second!, "{Alt>}{Shift>}{ArrowLeft}{/Shift}{/Alt}")
+      await poll(() => tabButtons()[0]).toBe(document.activeElement)
+    }
+  )
+
   step("I drag the second Terminal tab before the first", async () => {
     const tabs = [
       ...document.querySelectorAll<HTMLElement>("[data-terminal-tab]"),
