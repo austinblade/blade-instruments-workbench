@@ -93,7 +93,7 @@ export function AgentsModel({
   return (
     <span
       data-model-from={chosen.name}
-      className="font-mono text-pixel-label text-muted-foreground"
+      className="font-mono text-small text-muted-foreground"
     >
       {chosen.name}’s
     </span>
@@ -138,7 +138,11 @@ export function AgentPicker({
           />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent data-agent-menu align="start" className="w-96">
+      <DropdownMenuContent
+        data-agent-menu
+        align="start"
+        className="w-72 sm:w-96"
+      >
         <AgentRow
           name={DEFAULT_AGENT}
           description="No instructions of its own. Your Default Model."

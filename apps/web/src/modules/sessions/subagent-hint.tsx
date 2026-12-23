@@ -34,7 +34,7 @@ export function SubagentHint({ session }: { session: SessionSummary }) {
       className="ml-6 flex h-6 items-center gap-1 px-2 text-small text-muted-foreground hover:text-ink"
     >
       <CornerDownRightIcon aria-hidden className="size-3 shrink-0" />
-      <span aria-hidden className="flex">
+      <span aria-hidden className="flex shrink-0">
         {subagents.map((s) => (
           <StatusMark
             key={s.id}
@@ -45,9 +45,14 @@ export function SubagentHint({ session }: { session: SessionSummary }) {
           />
         ))}
       </span>
-      <span data-subagent-count>{subagentCount(subagents.length)}</span>
+      <span data-subagent-count className="min-w-0 truncate whitespace-nowrap">
+        {subagentCount(subagents.length)}
+      </span>
       {needMe > 0 && (
-        <span data-subagents-need-me={needMe} className="text-vermilion">
+        <span
+          data-subagents-need-me={needMe}
+          className="shrink-0 whitespace-nowrap text-vermilion"
+        >
           · {needMe} {needMe === 1 ? "needs" : "need"} you
         </span>
       )}

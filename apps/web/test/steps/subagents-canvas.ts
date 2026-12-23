@@ -119,6 +119,23 @@ export const subagentCanvasSteps: Steps = (step) => {
     }
   )
 
+  step(
+    "I write {string} in {word}'s row",
+    async (text: string, agent: string) => {
+      await poll(() => questionIn(agent)).toBeTruthy()
+      await userEvent.type(
+        questionIn(agent)!.querySelector<HTMLInputElement>(
+          "[aria-label=Answer]"
+        )!,
+        text
+      )
+    }
+  )
+
+  step("another Client answers {word}'s Question", (agent: string) => {
+    world().host.answer(subagentId(agent), "all of them")
+  })
+
   // ---- Then ----------------------------------------------------------------
 
   step(
@@ -168,6 +185,15 @@ export const subagentCanvasSteps: Steps = (step) => {
     await poll(() => answers).toContainEqual([subagentId(agent), text])
     await poll(() => questionIn(agent)).toBeFalsy()
   })
+
+  step(
+    "{word}'s row says {string} wasn't sent",
+    async (agent: string, text: string) => {
+      await poll(
+        () => row(agent)?.querySelector("[data-question-closed]")?.textContent
+      ).toContain(`“${text}” wasn’t sent`)
+    }
+  )
 
   step("the Session that delegated is still open", () => {
     expect(world().workbench.pathname).toBe(`/sessions/${world().sessionId}`)

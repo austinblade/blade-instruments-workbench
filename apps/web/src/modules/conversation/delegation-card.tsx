@@ -4,23 +4,12 @@ import { GitBranchIcon, NetworkIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { useSessions } from "@/modules/connection"
-import { StatusMark } from "@/modules/sessions"
-import { ranFor, useNow } from "@/modules/subagents"
+import { StatusMark, StatusText } from "@/modules/sessions"
+import { delegationProgress, ranFor, useNow } from "@/modules/subagents"
 import { useCanvas } from "@/modules/workbench"
 
 type DelegationItem = Extract<ConversationItem, { kind: "delegation" }>
 type Subagent = DelegationItem["subagents"][number]
-
-/** How far a Delegation has got, in words: "1 of 3 reported · 1 needs you". */
-function progress(subagents: readonly (SessionSummary | undefined)[]) {
-  const reported = subagents.filter((s) => !s || s.subagent?.report).length
-  const needMe = subagents.filter((s) => s?.status === "blocked").length
-  const said =
-    reported === subagents.length
-      ? `${reported} reported`
-      : `${reported} of ${subagents.length} reported`
-  return needMe ? `${said} · ${needMe} needs you` : said
-}
 
 /**
  * Where the Agent delegated, in the Transcript: a row for each Subagent,
@@ -49,7 +38,7 @@ export function DelegationCard({ item }: { item: DelegationItem }) {
           Delegated to {count === 1 ? "1 Subagent" : `${count} Subagents`}
         </span>
         <span data-progress className="flex-1 truncate text-muted-foreground">
-          · {progress(found)}
+          · {delegationProgress(found)}
         </span>
         <Button
           variant="outline"
@@ -85,24 +74,31 @@ function DelegateRow({
 }) {
   const report = session?.subagent?.report
   const branch = session?.worktree?.branch
+  const unread = report !== undefined && !report.partial
   const row = (
     <>
       {session ? (
-        <StatusMark
-          status={session.status}
-          unread={report !== undefined && !report.partial}
-        />
+        <>
+          <StatusMark status={session.status} unread={unread} />
+          <StatusText status={session.status} unread={unread} />
+        </>
       ) : (
         <span aria-hidden className="size-4 shrink-0" />
       )}
-      <span className="w-28 shrink-0 truncate font-mono text-small text-muted-foreground">
+      <span
+        title={subagent.agent}
+        className="w-28 shrink-0 truncate font-mono text-small text-muted-foreground"
+      >
         {subagent.agent}
       </span>
       <span className="min-w-0 flex-1 truncate">{subagent.brief}</span>
       {branch && (
-        <span className="hidden shrink-0 items-center gap-1 border px-1 font-mono text-small text-muted-foreground sm:flex">
-          <GitBranchIcon aria-hidden className="size-3" />
-          {branch}
+        <span
+          title={branch}
+          className="hidden max-w-48 min-w-0 items-center gap-1 border px-1 font-mono text-small text-muted-foreground sm:flex"
+        >
+          <GitBranchIcon aria-hidden className="size-3 shrink-0" />
+          <span className="truncate">{branch}</span>
         </span>
       )}
       <span className="shrink-0 font-mono text-small text-muted-foreground">
@@ -127,7 +123,6 @@ function DelegateRow({
         <Link
           to="/sessions/$id"
           params={{ id: subagent.sessionId }}
-          aria-label={`Open ${subagent.agent}: ${subagent.brief}`}
           className={`${className} hover:bg-paper-well`}
         >
           {row}

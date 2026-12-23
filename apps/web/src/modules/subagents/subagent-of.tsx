@@ -6,7 +6,8 @@ import { partialText } from "./delegations"
 
 /**
  * Atop a Subagent's Session: that it is one, and of which Session, which
- * it opens; and, once it settled short, that its Report is partial.
+ * it opens, if it is kept; and, once it settled short, that its Report is
+ * partial.
  * Nothing atop any other Session.
  */
 export function SubagentOf({ sessionId }: { sessionId: string }) {
@@ -23,18 +24,24 @@ export function SubagentOf({ sessionId }: { sessionId: string }) {
     >
       <span className="font-pixel text-pixel-label uppercase">Subagent</span>
       {session.agent && (
-        <span className="font-mono text-ink">{session.agent}</span>
+        <span className="max-w-28 shrink-0 truncate font-mono text-ink">
+          {session.agent}
+        </span>
       )}
       <span>of</span>
-      <Link
-        to="/sessions/$id"
-        params={{ id: subagent.delegatedBy }}
-        className="min-w-0 truncate text-ink underline decoration-1 underline-offset-4"
-      >
-        {parent?.name ?? "the Session that delegated"}
-      </Link>
+      {parent ? (
+        <Link
+          to="/sessions/$id"
+          params={{ id: subagent.delegatedBy }}
+          className="min-w-0 truncate text-indigo underline decoration-1 underline-offset-4"
+        >
+          {parent.name ?? "the Session that delegated"}
+        </Link>
+      ) : (
+        <span className="min-w-0 truncate">a deleted Session</span>
+      )}
       {partial && (
-        <span className="text-vermilion">{partialText(partial)}</span>
+        <span className="shrink-0 text-vermilion">{partialText(partial)}</span>
       )}
     </div>
   )

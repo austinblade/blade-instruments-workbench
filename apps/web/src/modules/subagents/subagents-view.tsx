@@ -5,7 +5,12 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { useHost, useModels, useSessions } from "@/modules/connection"
-import { StatusMark, works, type SubagentSession } from "@/modules/sessions"
+import {
+  StatusMark,
+  StatusText,
+  works,
+  type SubagentSession,
+} from "@/modules/sessions"
 
 import {
   delegationsOf,
@@ -65,13 +70,17 @@ function DelegationGroup({
   const working = subagents.filter(works)
   const settled = subagents.length - working.length
   const [stopping, setStopping] = useState(false)
+  const [failed, setFailed] = useState<string>()
   const stopAll = async () => {
     setStopping(true)
-    try {
-      await Promise.all(working.map((s) => host.stopRun(s.id)))
-    } finally {
-      setStopping(false)
-    }
+    setFailed(undefined)
+    const stopped = await Promise.allSettled(
+      working.map((s) => host.stopRun(s.id))
+    )
+    const refused = stopped.filter((s) => s.status === "rejected").length
+    if (refused > 0)
+      setFailed(`Couldn't stop ${refused} of ${working.length}. Try again.`)
+    setStopping(false)
   }
   return (
     <section
@@ -80,8 +89,11 @@ function DelegationGroup({
       className="flex flex-col"
     >
       <header className="flex h-12 items-center gap-2 px-3 text-muted-foreground">
-        <h3 className={LABEL}>Delegation · {clock(delegation.at)}</h3>
-        <span className="flex-1 text-small">
+        <h3 className={cn(LABEL, "shrink-0")}>
+          Delegation
+          <span className="hidden sm:inline"> · {clock(delegation.at)}</span>
+        </h3>
+        <span className="min-w-0 flex-1 truncate text-small">
           {settled} of {subagents.length} settled
         </span>
         {working.length > 0 && (
@@ -96,6 +108,11 @@ function DelegationGroup({
           </Button>
         )}
       </header>
+      {failed && (
+        <p role="alert" className="px-3 pb-2 text-small text-destructive">
+          {failed}
+        </p>
+      )}
       <ul className="flex flex-col">
         {subagents.map((subagent) => (
           <SubagentRow
@@ -123,6 +140,7 @@ function SubagentRow({
   const { brief, report } = subagent.subagent
   const agent = subagent.agent ?? "Subagent"
   const ran = ranFor(subagent.subagent, now)
+  const unread = report !== undefined && !report.partial
   return (
     <li
       data-subagent={agent}
@@ -134,15 +152,15 @@ function SubagentRow({
         to="/sessions/$id"
         params={{ id: subagent.id }}
         data-subagent-session={subagent.id}
-        aria-label={`Open ${agent}: ${brief}`}
         className="flex flex-col gap-1 px-3 py-2 hover:bg-paper-well"
       >
         <span className="flex min-w-0 items-center gap-2">
-          <StatusMark
-            status={subagent.status}
-            unread={report !== undefined && !report.partial}
-          />
-          <span className="shrink-0 font-mono text-small text-muted-foreground">
+          <StatusMark status={subagent.status} unread={unread} />
+          <StatusText status={subagent.status} unread={unread} />
+          <span
+            title={agent}
+            className="max-w-28 shrink-0 truncate font-mono text-small text-muted-foreground"
+          >
             {agent}
           </span>
           <span className="min-w-0 flex-1 truncate text-small font-medium">
@@ -155,7 +173,7 @@ function SubagentRow({
             {ran}
           </span>
         </span>
-        <span className="ml-6 flex flex-wrap items-center gap-2 text-small text-muted-foreground">
+        <span className="ml-6 flex min-w-0 flex-wrap items-center gap-2 text-small text-muted-foreground">
           <Worktree subagent={subagent} />
           {model && <span data-model-name={model}>{model}</span>}
           <SubagentUsage usage={subagent.usage} />
@@ -177,9 +195,11 @@ function SubagentRow({
           </span>
         )}
       </Link>
-      {subagent.status === "blocked" && (
-        <SubagentQuestion sessionId={subagent.id} now={now} />
-      )}
+      <SubagentQuestion
+        sessionId={subagent.id}
+        blocked={subagent.status === "blocked"}
+        now={now}
+      />
     </li>
   )
 }
@@ -200,4 +220,8 @@ const modelName = (
 
 /** When a Delegation started, as a clock reads it. */
 const clock = (at: number) =>
-  new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+  new Date(at).toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  })

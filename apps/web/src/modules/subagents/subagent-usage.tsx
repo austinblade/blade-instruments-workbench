@@ -1,7 +1,6 @@
 import type { Usage } from "@workbench/host-api"
 import { GitBranchIcon } from "lucide-react"
 
-import { cn } from "@/lib/utils"
 import type { SubagentSession } from "@/modules/sessions"
 
 import { costText, tokensText } from "./delegations"
@@ -33,13 +32,19 @@ export function Worktree({ subagent }: { subagent: SubagentSession }) {
     merged === true ? "merged" : merged === false ? "no changes" : "not merged"
   return (
     <>
-      <span className="flex items-center gap-1 border px-1 font-mono">
-        <GitBranchIcon aria-hidden className="size-3" />
-        <span data-worktree>{branch}</span>
+      <span
+        title={branch}
+        className="flex min-w-0 items-center gap-1 border px-1 font-mono"
+      >
+        <GitBranchIcon aria-hidden className="size-3 shrink-0" />
+        <span data-worktree className="truncate">
+          {branch}
+        </span>
       </span>
       {(settled || merged !== undefined) && (
-        <span data-merge className={cn(merged && "text-celadon")}>
-          {said}
+        <span className="flex shrink-0 items-center gap-1">
+          {merged && <span aria-hidden className="size-2 bg-celadon" />}
+          <span data-merge>{said}</span>
         </span>
       )}
     </>

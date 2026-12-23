@@ -116,7 +116,7 @@ function AgentRow({ agent }: { agent: FolderAgent }) {
             <span
               key={offer}
               data-agent-offer={offer}
-              className="border border-rule px-1 font-mono text-pixel-label text-muted-foreground"
+              className="border border-rule px-1 font-pixel text-pixel-label text-muted-foreground uppercase"
             >
               {offer}
             </span>
@@ -133,7 +133,7 @@ function AgentRow({ agent }: { agent: FolderAgent }) {
         {problem ?? agent.description}
       </span>
       {!problem && (
-        <span className="font-mono text-pixel-label text-muted-foreground">
+        <span className="font-mono text-small text-muted-foreground">
           {running(agent)}
         </span>
       )}

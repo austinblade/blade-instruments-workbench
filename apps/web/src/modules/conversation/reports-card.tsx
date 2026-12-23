@@ -54,7 +54,7 @@ export function ReportsCard({ item }: { item: ReportsItem }) {
         </span>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon-sm" aria-label="Reports menu">
+            <Button variant="ghost" size="icon-sm" aria-label="More">
               <EllipsisIcon />
             </Button>
           </DropdownMenuTrigger>
@@ -98,7 +98,7 @@ function ReportSection({ report }: { report: Report }) {
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="flex w-full min-w-0 items-center gap-2 text-left text-small"
+        className="flex w-full min-w-0 flex-wrap items-center gap-x-2 text-left text-small sm:flex-nowrap"
       >
         <ChevronRightIcon
           aria-hidden
@@ -107,7 +107,10 @@ function ReportSection({ report }: { report: Report }) {
             open && "rotate-90"
           )}
         />
-        <span className="w-28 shrink-0 truncate font-mono text-muted-foreground">
+        <span
+          title={report.agent}
+          className="w-28 shrink-0 truncate font-mono text-muted-foreground"
+        >
           {report.agent}
         </span>
         <span
@@ -119,7 +122,7 @@ function ReportSection({ report }: { report: Report }) {
         {report.partial && (
           <span
             data-partial-text
-            className="shrink-0 border border-vermilion px-1 font-mono text-vermilion"
+            className="order-last ml-6 border border-vermilion px-1 font-mono text-vermilion sm:order-none sm:ml-0 sm:shrink-0"
           >
             {partialText(report.partial)}
           </span>
@@ -127,23 +130,44 @@ function ReportSection({ report }: { report: Report }) {
       </button>
       <div
         data-report-text
-        className={cn("mt-1 ml-6", !open && "line-clamp-2")}
+        className={cn(
+          "mt-1 ml-6",
+          text && !open && "line-clamp-2 wrap-anywhere"
+        )}
       >
-        {text ? (
+        {!text ? (
+          <span className="text-muted-foreground">It wrote nothing.</span>
+        ) : open ? (
           <Markdown text={text} />
         ) : (
-          <span className="text-muted-foreground">It wrote nothing.</span>
+          plainText(text)
         )}
       </div>
       {report.branch && (
         <div className="mt-2 ml-6 flex items-center gap-2 text-small text-muted-foreground">
-          <span className="flex items-center gap-1 border px-1 font-mono">
-            <GitBranchIcon aria-hidden className="size-3" />
-            {report.branch}
+          <span
+            title={report.branch}
+            className="flex min-w-0 items-center gap-1 border px-1 font-mono"
+          >
+            <GitBranchIcon aria-hidden className="size-3 shrink-0" />
+            <span className="truncate">{report.branch}</span>
           </span>
-          its changes, on a Worktree of its own
+          <span className="shrink-0">Changes on its own Worktree</span>
         </div>
       )}
     </li>
   )
 }
+
+/**
+ * A Report's Markdown as one run of plain text, for its two-line start:
+ * a clamp only holds over a single block.
+ */
+const plainText = (markdown: string) =>
+  markdown
+    .replace(/```[^\n]*\n?/g, "")
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/^\s{0,3}(#{1,6}|>|[-*+]|\d+\.)\s+/gm, "")
+    .replace(/[*_`~]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()

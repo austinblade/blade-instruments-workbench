@@ -60,6 +60,8 @@ const REPORTS: Record<string, string> = {
     "Done: the export now writes its header row.",
     "I kept the column order the ledger uses, so old files still load,",
     "and added a test with an empty ledger, which writes the header alone.",
+    "The importer reads the header now too, and skips it when it matches,",
+    "so a file written before this change still imports without a fault.",
     "The last line is here.",
   ].join("\n\n"),
 }
@@ -361,7 +363,7 @@ export const subagentSteps: Steps = (step) => {
   step("{string} shows the Prompt the Agent read", async (label: string) => {
     await userEvent.click(
       card("reports")!.querySelector<HTMLElement>(
-        '[aria-label="Reports menu"]'
+        '[data-reports-card] [aria-label="More"]'
       )!
     )
     const choice = () =>

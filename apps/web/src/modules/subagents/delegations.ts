@@ -63,16 +63,19 @@ export const partialText = (partial: Partial) => `partial · ${PARTIAL[partial]}
 /** Many tokens, as a row has room for: 950, 38k, 1.2M. */
 export function tokensText(tokens: number) {
   if (tokens < 1000) return `${tokens}`
-  if (tokens < 1_000_000) return `${Math.round(tokens / 1000)}k`
-  return `${(tokens / 1_000_000).toFixed(1)}M`
+  const thousands = Math.round(tokens / 1000)
+  if (thousands < 1000) return `${thousands}k`
+  return `${Number((tokens / 1_000_000).toFixed(1))}M`
 }
 
-/** A cost in US dollars, to the cent. */
-export const costText = (cost: number) => `$${cost.toFixed(2)}`
+/** A cost in US dollars, to the cent; under a cent, never "$0.00". */
+export const costText = (cost: number) =>
+  cost > 0 && cost < 0.005 ? "<$0.01" : `$${cost.toFixed(2)}`
 
 /**
  * What Subagents have used, summed: their tokens and cost, each from those
- * whose Agent has said, and absent if none has. Unknown is never zero.
+ * whose Agent has said, and absent if none has; and how many haven't said
+ * at all. Unknown is never zero.
  */
 export function usageOf(subagents: readonly SessionSummary[]) {
   const sum = (part: "tokens" | "cost") => {
@@ -82,5 +85,35 @@ export function usageOf(subagents: readonly SessionSummary[]) {
     })
     return known.length > 0 ? known.reduce((a, b) => a + b, 0) : undefined
   }
-  return { tokens: sum("tokens"), cost: sum("cost") }
+  const unknown = subagents.filter(
+    (s) => s.usage?.tokens === undefined && s.usage?.cost === undefined
+  ).length
+  return { tokens: sum("tokens"), cost: sum("cost"), unknown }
+}
+
+/** "1 needs you", "2 need you". */
+export const needYou = (count: number) =>
+  `${count} ${count === 1 ? "needs" : "need"} you`
+
+/**
+ * How far a Delegation has got, in words, from its Subagents' Sessions
+ * (undefined for one deleted): "1 of 2 reported · 1 deleted · 1 needs you".
+ */
+export function delegationProgress(
+  subagents: readonly (SessionSummary | undefined)[]
+) {
+  const kept = subagents.filter((s) => s !== undefined)
+  const deleted = subagents.length - kept.length
+  const reported = kept.filter((s) => s.subagent?.report).length
+  const needMe = kept.filter((s) => s.status === "blocked").length
+  const parts = [
+    kept.length === 0
+      ? undefined
+      : reported === kept.length
+        ? `${reported} reported`
+        : `${reported} of ${kept.length} reported`,
+    deleted > 0 ? `${deleted} deleted` : undefined,
+    needMe > 0 ? needYou(needMe) : undefined,
+  ]
+  return parts.filter(Boolean).join(" · ")
 }

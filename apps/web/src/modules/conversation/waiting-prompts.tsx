@@ -52,7 +52,11 @@ export function WaitingPrompts({
             type="button"
             variant="ghost"
             size="icon-sm"
-            aria-label={`Remove "${prompt.text}"`}
+            aria-label={
+              prompt.reports
+                ? "Remove your Subagents' Reports"
+                : `Remove "${prompt.text}"`
+            }
             title="Remove"
             onClick={() =>
               void host.removePrompt(sessionId, prompt.id).catch(() => {})

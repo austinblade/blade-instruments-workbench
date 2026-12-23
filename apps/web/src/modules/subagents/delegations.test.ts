@@ -3,6 +3,7 @@ import { expect, test } from "vitest"
 
 import {
   costText,
+  delegationProgress,
   delegationsOf,
   partialText,
   ranFor,
@@ -88,5 +89,55 @@ test("Usage is summed from what is known, and unknown is never zero", () => {
   const total = usageOf([used(38_000, 0.03), used(102_000, 0.27), used()])
   expect(total.tokens).toBe(140_000)
   expect(total.cost).toBeCloseTo(0.3)
-  expect(usageOf([used(), used(5)])).toEqual({ tokens: 5, cost: undefined })
+  expect(usageOf([used(), used(5)])).toEqual({
+    tokens: 5,
+    cost: undefined,
+    unknown: 1,
+  })
+})
+
+test("token counts round before they change unit, and drop a bare .0", () => {
+  expect([999_499, 999_500, 1_000_000, 1_050_000].map(tokensText)).toEqual([
+    "999k",
+    "1M",
+    "1M",
+    "1.1M",
+  ])
+})
+
+test("a cost under a cent never reads as free", () => {
+  expect([0, 0.004, 0.005, 12.5].map(costText)).toEqual([
+    "$0.00",
+    "<$0.01",
+    "$0.01",
+    "$12.50",
+  ])
+})
+
+test("Usage says how many Subagents haven't said theirs", () => {
+  const known = { ...subagent("a", "d", 0), usage: { tokens: 5, cost: 1 } }
+  expect(usageOf([known, subagent("b", "d", 0)]).unknown).toBe(1)
+  expect(usageOf([known]).unknown).toBe(0)
+})
+
+test("a Delegation's progress counts deleted Subagents apart, and agrees in number", () => {
+  const settled = (id: string) => ({
+    ...subagent(id, "d", 0),
+    status: "idle" as const,
+    subagent: {
+      ...subagent(id, "d", 0).subagent!,
+      report: { at: 1, excerpt: "" },
+    },
+  })
+  const blocked = { ...subagent("b", "d", 0), status: "blocked" as const }
+  expect(delegationProgress([undefined, undefined, undefined])).toBe(
+    "3 deleted"
+  )
+  expect(delegationProgress([settled("a"), undefined, blocked])).toBe(
+    "1 of 2 reported · 1 deleted · 1 needs you"
+  )
+  expect(delegationProgress([blocked, blocked])).toBe(
+    "0 of 2 reported · 2 need you"
+  )
+  expect(delegationProgress([settled("a"), settled("c")])).toBe("2 reported")
 })

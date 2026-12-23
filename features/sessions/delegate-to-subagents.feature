@@ -216,6 +216,14 @@ Feature: Delegate to Subagents
       And I write "only the fixtures" in researcher's row, and answer
       Then researcher's Agent gets "only the fixtures"
 
+    @web
+    Scenario: A Question that closes while I write says what wasn't sent
+      Given a Session whose Subagent "researcher" asks for a written answer
+      When I open its Subagents in the Canvas
+      And I write "only the fixtures" in researcher's row
+      And another Client answers researcher's Question
+      Then researcher's row says "only the fixtures" wasn't sent
+
   Rule: The Transcript shows a Delegation as a card of its Subagents
     The card stands where the Agent delegated, and its rows stay live.
 
