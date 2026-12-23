@@ -14,6 +14,8 @@ import { BulkBar, CleanState, CommitBox, FileSection } from "./changes-sections"
 import { FinishDialog } from "./finish-dialog"
 
 const FINISHABLE = new Set(["ready", "blocked", "unresolved", "merged"])
+/** A list this short opens every diff; a longer one opens only its first. */
+const OPEN_ALL = 3
 
 /**
  * The Changes View rendered inside the Canvas: branch & editable Base Branch
@@ -46,6 +48,13 @@ export function ChangesView({
 
   const totalFiles = changes.staged.length + changes.unstaged.length
   const showFinish = finish !== null && FINISHABLE.has(finish.verdict)
+  const openAll = totalFiles <= OPEN_ALL
+  const openStaged = openAll ? changes.staged.length : 1
+  const openUnstaged = openAll
+    ? changes.unstaged.length
+    : changes.staged.length === 0
+      ? 1
+      : 0
 
   const runMutation = async (fn: () => Promise<RepoChanges>) => {
     setBusy(true)
@@ -116,7 +125,7 @@ export function ChangesView({
       <ChangesHeader
         branch={changes.branch ?? "detached"}
         finish={finish}
-        showFinish={showFinish}
+        showFinish={showFinish && totalFiles > 0}
         busy={busy}
         onSaveBase={onSaveBase}
         onRefresh={() => void onRefresh()}
@@ -159,6 +168,7 @@ export function ChangesView({
               label="Staged"
               project={project}
               files={changes.staged}
+              openFirst={openStaged}
               busy={busy}
               revision={revision}
               onStage={(p) =>
@@ -175,6 +185,7 @@ export function ChangesView({
               label="Unstaged"
               project={project}
               files={changes.unstaged}
+              openFirst={openUnstaged}
               busy={busy}
               revision={revision}
               onStage={(p) =>
@@ -260,6 +271,7 @@ function ChangesHeader({
       {showFinish ? (
         <Button
           type="button"
+          variant="outline"
           size="sm"
           disabled={busy}
           onClick={onOpenFinish}
