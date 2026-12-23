@@ -59,3 +59,30 @@ test("a Project's delete question counts its archived Sessions as archived", asy
     "All 3 Sessions in tally, 1 of them archived,"
   )
 })
+
+test("a filter that matches nothing says so", async () => {
+  const { host, client, workbench } = world()
+  host.namedSession("~/dev/tally", "fix the importer")
+  await workbench.start(client, "/")
+  await workbench.rail.filter("zzzz")
+
+  await poll(
+    () => document.querySelector("[data-rail-empty]")?.textContent
+  ).toBe("No Sessions match “zzzz”.")
+})
+
+test("a Session's link says its Status in words, not only by its mark", async () => {
+  const { host, client, workbench } = world()
+  host.workingSession("~/dev/tally", "csv delimiter edge cases")
+  await workbench.start(client, "/")
+  await workbench.rail.unfold()
+
+  await expect
+    .element(
+      page.getByRole("link", {
+        // The status is a block of its own, so a space comes before its comma.
+        name: /^csv delimiter edge cases ?, working$/,
+      })
+    )
+    .toBeVisible()
+})

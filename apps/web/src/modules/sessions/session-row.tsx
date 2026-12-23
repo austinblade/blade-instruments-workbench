@@ -16,14 +16,18 @@ import { cn } from "@/lib/utils"
 
 import { useAskDelete } from "./delete-dialog"
 import type { SessionActions } from "./session-actions"
-import { StatusMark } from "./status-mark"
+import { StatusMark, StatusText } from "./status-mark"
 
 /**
  * The small buttons at a row's end: they take no room until a person
- * points at the row or tabs into it, so the name has the width.
+ * points at the row or tabs into it, so the name has the width. A touch
+ * screen can't point, so there they always show.
  */
 export const ROW_BUTTON =
-  "hidden size-6 shrink-0 text-graphite group-focus-within:inline-flex group-hover:inline-flex data-[state=open]:inline-flex"
+  "hidden size-6 shrink-0 text-graphite group-focus-within:inline-flex group-hover:inline-flex data-[state=open]:inline-flex pointer-coarse:inline-flex"
+
+/** What the Rail calls a Session before its first Prompt names it. */
+export const UNTITLED = "Untitled Session"
 
 /**
  * One Session in the Rail: its Status and name, which open it; a pin and
@@ -45,7 +49,7 @@ export function SessionRow({
   const [menu, setMenu] = useState(false)
   const [renaming, setRenaming] = useState(false)
   const askDelete = useAskDelete()
-  const name = session.name ?? "New Session"
+  const name = session.name ?? UNTITLED
   const working = session.status !== "idle"
   return (
     <li
@@ -121,7 +125,7 @@ function SessionLink({
   selected: boolean
   where?: string
 }) {
-  const name = session.name ?? "New Session"
+  const name = session.name ?? UNTITLED
   return (
     <Link
       to="/sessions/$id"
@@ -141,7 +145,10 @@ function SessionLink({
         open={selected}
         unread={session.unread}
       />
-      <span className="min-w-0 flex-1 truncate">{name}</span>
+      <span className="min-w-0 flex-1 truncate">
+        {name}
+        <StatusText status={session.status} unread={session.unread} />
+      </span>
       {where && (
         <span className="shrink-0 text-small text-muted-foreground">
           {where}

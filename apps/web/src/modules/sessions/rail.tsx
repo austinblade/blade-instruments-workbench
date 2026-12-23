@@ -91,12 +91,13 @@ export function SessionsRail() {
           </Button>
         </header>
         {filtering && <Filter query={query} onChange={setQuery} />}
-        {sessions.length === 0 ? (
-          <p className="px-4 py-2 text-small text-muted-foreground">
-            No Projects yet. A Project appears here when you open its first
-            Session.
-          </p>
-        ) : (
+        <RailEmpty
+          query={query}
+          sessions={sessions.length}
+          found={listed.length + archived.length}
+          listed={listed.length}
+        />
+        {listed.length > 0 && (
           <ul className="flex flex-col px-2">
             {byProject(listed).map(([path, inProject]) => (
               <ProjectRow
@@ -116,6 +117,37 @@ export function SessionsRail() {
         )}
       </section>
     </div>
+  )
+}
+
+/**
+ * Why the Rail lists nothing, and what to do: no Sessions yet, none the
+ * filter matches, or only archived ones, which a filter finds.
+ */
+function RailEmpty({
+  query,
+  sessions,
+  found,
+  listed,
+}: {
+  query: string | null
+  sessions: number
+  found: number
+  listed: number
+}) {
+  const text =
+    sessions === 0
+      ? "No Projects yet. Start a Session to add one."
+      : query !== null && found === 0
+        ? `No Sessions match “${query.trim()}”.`
+        : query === null && listed === 0
+          ? "Every Session is archived. Filter the Rail to find one."
+          : null
+  if (!text) return null
+  return (
+    <p data-rail-empty className="px-4 py-2 text-small text-muted-foreground">
+      {text}
+    </p>
   )
 }
 
@@ -139,7 +171,7 @@ function PinnedSessions({
         id="rail-pinned"
         className={cn("flex h-8 items-center gap-2 px-4", HEADING)}
       >
-        Pinned <span className="text-faint">{sessions.length}</span>
+        Pinned <span>{sessions.length}</span>
       </h2>
       <ul className="flex flex-col px-2">
         {sessions.map((session) => (

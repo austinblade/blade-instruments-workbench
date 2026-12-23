@@ -76,15 +76,9 @@ export function ProjectRow({
           <Icon />
           <span className="min-w-0 flex-1 truncate text-left">{name}</span>
           {!expanded && (
-            <span data-count className="font-mono text-small text-faint">
-              {sessions.length}
-            </span>
-          )}
-          {!expanded && sessions.some((s) => s.unread) && (
-            <span
-              data-unread
-              aria-label="Unread"
-              className="size-2 bg-celadon"
+            <FoldedCount
+              count={sessions.length}
+              unread={sessions.filter((s) => s.unread).length}
             />
           )}
         </Button>
@@ -141,5 +135,30 @@ export function ProjectRow({
         </ul>
       )}
     </li>
+  )
+}
+
+/**
+ * What a folded Project holds: its count, and a mark when one is unread,
+ * both said in words to a screen reader.
+ */
+function FoldedCount({ count, unread }: { count: number; unread: number }) {
+  return (
+    <>
+      <span
+        data-count
+        aria-hidden
+        className="font-mono text-small text-muted-foreground"
+      >
+        {count}
+      </span>
+      {unread > 0 && (
+        <span data-unread aria-hidden className="size-2 bg-celadon" />
+      )}
+      <span className="sr-only">
+        , {count} Session{count === 1 ? "" : "s"}
+        {unread > 0 && `, ${unread} unread`}
+      </span>
+    </>
   )
 }
