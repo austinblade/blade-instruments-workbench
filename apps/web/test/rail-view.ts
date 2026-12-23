@@ -12,6 +12,20 @@ const RAIL = "[data-rail]"
 const at = (element: Element) => page.elementLocator(element)
 const click = (element: Element) => at(element).click()
 const hover = (element: Element) => at(element).hover()
+/**
+ * Click what `find` finds, finding it again if it changed first: a row is
+ * found again by its name, which says its Status, so a Run settling
+ * between finding and clicking leaves a locator matching nothing.
+ */
+async function clickFresh(find: () => Element) {
+  for (let tries = 1; ; tries++) {
+    try {
+      return await at(find()).click({ timeout: 2000 })
+    } catch (error) {
+      if (tries === 5) throw error
+    }
+  }
+}
 
 /** What its menus offer: they open over the page, outside the Rail. */
 const menuItems = () => [
@@ -39,21 +53,23 @@ export class RailView {
   /** Open a Session, as a person does: its Project unfolded. */
   async open(sessionId: string) {
     await this.unfold()
-    const row = this.only(
-      `${RAIL} [data-project] [data-session="${CSS.escape(sessionId)}"]`,
-      `Session ${sessionId}`
+    await clickFresh(() =>
+      this.only(
+        `${RAIL} [data-project] [data-session="${CSS.escape(sessionId)}"]`,
+        `Session ${sessionId}`
+      )
     )
-    await click(row)
   }
 
   /** Choose the Subagents under the Session named `name`'s row. */
   async openSubagents(name: string) {
     await this.unfold()
-    const hint = this.only(
-      `${RAIL} [data-project] [data-session-row="${CSS.escape(name)}"] [data-subagents]`,
-      `the Subagents of ${name}`
+    await clickFresh(() =>
+      this.only(
+        `${RAIL} [data-project] [data-session-row="${CSS.escape(name)}"] [data-subagents]`,
+        `the Subagents of ${name}`
+      )
     )
-    await click(hint)
   }
 
   /** Unfold every folded Project, as a person looking for a Session does. */
