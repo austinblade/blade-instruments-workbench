@@ -56,9 +56,7 @@ export async function createWorktree(
   branch: string,
   from: string | null
 ): Promise<{ path: string; branch: string }> {
-  const top = await git(project, ["rev-parse", "--show-toplevel"])
-  if (top.code !== 0) throw new Error("Not a git repository")
-  const root = realpathSync(top.stdout.trim())
+  const root = await readMainTree(git, project)
   const container = join(dirname(root), ".worktrees")
   mkdirSync(container, { recursive: true })
 
@@ -76,6 +74,19 @@ export async function createWorktree(
     throw new Error(res.stderr.trim() || "Failed to create Worktree")
   }
   return { path: realpathSync(dest), branch }
+}
+
+/**
+ * The repository's main working tree, even from one of its linked
+ * Worktrees: a new Worktree goes beside it, never inside another's
+ * `.worktrees`. A bare repository has none, so its own tree stands in.
+ */
+async function readMainTree(git: GitRunner, project: string) {
+  const top = await git(project, ["rev-parse", "--show-toplevel"])
+  if (top.code !== 0) throw new Error("Not a git repository")
+  const common = await readCommonDir(git, project)
+  if (common && basename(common) === ".git") return dirname(common)
+  return realpathSync(top.stdout.trim())
 }
 
 type ListedWorktree = {
