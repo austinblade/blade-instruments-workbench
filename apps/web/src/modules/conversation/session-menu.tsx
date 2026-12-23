@@ -52,6 +52,7 @@ export function SessionMenu({
   const sessions = useSessions()
   const [renaming, setRenaming] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string>()
 
   const current = sessions.find((s) => s.id === sessionId)
   const parent = current?.forkedFrom
@@ -64,30 +65,42 @@ export function SessionMenu({
   const openSession = (id: string) =>
     void navigate({ to: "/sessions/$id", params: { id } })
 
-  const clone = async () => {
-    if (working || busy) return
-    setBusy(true)
-    try {
-      const copyId = await host.cloneSession(sessionId)
-      openSession(copyId)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const exportHtml = async () => {
+  /** Run `action`, and say what failed beside the menu if it does. */
+  const act = async (failed: string, action: () => Promise<void>) => {
     if (busy) return
     setBusy(true)
+    setError(undefined)
     try {
-      const { filename, html } = await host.exportSession(sessionId)
-      downloadHtml(filename, html)
+      await action()
+    } catch (reason) {
+      setError(`${failed}: ${(reason as Error).message}`)
     } finally {
       setBusy(false)
     }
   }
 
+  const clone = () =>
+    act("Couldn't clone", async () => {
+      if (working) return
+      openSession(await host.cloneSession(sessionId))
+    })
+
+  const exportHtml = () =>
+    act("Couldn't export", async () => {
+      const { filename, html } = await host.exportSession(sessionId)
+      downloadHtml(filename, html)
+    })
+
   return (
-    <>
+    <div className="flex min-w-0 items-center gap-2">
+      {error && (
+        <p
+          role="alert"
+          className="min-w-0 text-small text-destructive wrap-anywhere"
+        >
+          {error}
+        </p>
+      )}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
@@ -117,7 +130,7 @@ export function SessionMenu({
                 <>
                   {parent && (
                     <DropdownMenuGroup>
-                      <DropdownMenuLabel className="font-pixel text-pixel-label uppercase text-faint">
+                      <DropdownMenuLabel className="font-pixel text-pixel-label text-graphite uppercase">
                         Forked from
                       </DropdownMenuLabel>
                       <DropdownMenuItem onSelect={() => openSession(parent.id)}>
@@ -128,7 +141,7 @@ export function SessionMenu({
                   {parent && children.length > 0 && <DropdownMenuSeparator />}
                   {children.length > 0 && (
                     <DropdownMenuGroup>
-                      <DropdownMenuLabel className="font-pixel text-pixel-label uppercase text-faint">
+                      <DropdownMenuLabel className="font-pixel text-pixel-label text-graphite uppercase">
                         Forked off this
                       </DropdownMenuLabel>
                       {children.map((child) => (
@@ -186,7 +199,7 @@ export function SessionMenu({
           }}
         />
       )}
-    </>
+    </div>
   )
 }
 
@@ -201,14 +214,18 @@ function RenameDialog({
 }) {
   const [name, setName] = useState(initial)
   const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string>()
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     const trimmed = name.trim()
     if (!trimmed || saving) return
     setSaving(true)
+    setError(undefined)
     try {
       await onSave(trimmed)
+    } catch (failed) {
+      setError(`Couldn't rename: ${(failed as Error).message}`)
     } finally {
       setSaving(false)
     }
@@ -226,6 +243,14 @@ function RenameDialog({
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
+          {error && (
+            <p
+              role="alert"
+              className="text-small text-destructive wrap-anywhere"
+            >
+              {error}
+            </p>
+          )}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
