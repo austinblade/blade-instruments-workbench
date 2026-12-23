@@ -40,8 +40,16 @@ export function ComposerField({
   dropping: boolean
   completions: ReturnType<typeof useCompletions>
   add: Omit<ComponentProps<typeof AddMenu>, "attach">
-  /** What sending is called here, and whether it can yet. */
-  send: { label: "Send" | "Start"; disabled: boolean; pending: boolean }
+  /**
+   * What sending is called here, and whether it can yet; `hint`, its
+   * tooltip, when ↵ does something other than send.
+   */
+  send: {
+    label: "Send" | "Start"
+    disabled: boolean
+    pending: boolean
+    hint?: string
+  }
   /** Given while the button stops the Run rather than sends. */
   stop?: () => void
   value: string
@@ -97,7 +105,7 @@ export function ComposerField({
                 type="submit"
                 size="icon-sm"
                 aria-label={send.label}
-                title={`${send.label} (↵)`}
+                title={send.hint ?? `${send.label} (↵)`}
                 disabled={send.disabled}
                 pending={send.pending}
               >

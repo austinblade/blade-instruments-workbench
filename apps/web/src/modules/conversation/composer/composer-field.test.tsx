@@ -13,7 +13,15 @@ const closed = {
   field: {},
 } as unknown as ReturnType<typeof useCompletions>
 
-function Field({ text, stop }: { text: string; stop?: () => void }) {
+function Field({
+  text,
+  stop,
+  hint,
+}: {
+  text: string
+  stop?: () => void
+  hint?: string
+}) {
   const field = useRef<HTMLTextAreaElement>(null)
   const drafts = useDrafts(undefined)
   const [value, setValue] = useState(text)
@@ -26,7 +34,7 @@ function Field({ text, stop }: { text: string; stop?: () => void }) {
         dropping={false}
         completions={closed}
         add={{ images: true, mention: () => {}, skill: () => {} }}
-        send={{ label: "Send", disabled: false, pending: false }}
+        send={{ label: "Send", disabled: false, pending: false, hint }}
         stop={stop}
         aria-label="Prompt"
         value={value}
@@ -83,4 +91,18 @@ test("given stop, the one button stops rather than sends", async () => {
     .not.toBeInTheDocument()
   await screen.getByRole("button", { name: "Stop" }).click()
   expect(stopped).toBe(1)
+})
+
+test("send's tooltip says which keys send, or what they do now", async () => {
+  const plain = await render(<Field text="" />)
+  await expect
+    .element(plain.getByRole("button", { name: "Send" }))
+    .toHaveAttribute("title", "Send (↵)")
+  await plain.unmount()
+  const working = await render(
+    <Field text="next" hint="Queue (↵) · Steer now (⌥↵)" />
+  )
+  await expect
+    .element(working.getByRole("button", { name: "Send" }))
+    .toHaveAttribute("title", "Queue (↵) · Steer now (⌥↵)")
 })

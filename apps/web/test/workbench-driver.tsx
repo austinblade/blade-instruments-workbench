@@ -280,6 +280,21 @@ export class WorkbenchDriver {
     ].map((row) => row.dataset.thinkingLevel)
   }
 
+  /** What the model picker's trigger reads. */
+  get modelPickerText() {
+    return document.querySelector("[data-model-picker]")?.textContent ?? ""
+  }
+
+  /** Put focus on a Thinking Level in the open model menu, then press `keys`. */
+  async pressOnThinking(level: string, keys: string) {
+    const found = document.querySelector<HTMLElement>(
+      `[data-model-menu] [data-thinking-level="${level}"]`
+    )
+    if (!found) throw new Error(`The model menu offers no "${level}" thinking`)
+    found.focus()
+    await userEvent.keyboard(keys)
+  }
+
   /** Choose a Thinking Level in the open model menu. */
   async chooseThinking(level: string) {
     await this.click(`[data-model-menu] [data-thinking-level="${level}"]`)

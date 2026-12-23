@@ -36,13 +36,20 @@ Feature: Choose a model
       Then "Claude Opus 5.5" is offered under "Claude Code" and under "Anthropic"
 
   Rule: The model picker offers the thinking levels the selected model supports
+    A model with no thinking to choose shows none.
 
     @web
     Scenario: Changing models updates the thinking choices
       Given the selected model supports "high" thinking
       When I choose a model that only supports "off"
       Then the thinking level is "off"
-      And the model picker offers only "off" thinking
+      And the model picker offers no thinking
+
+    @web
+    Scenario: The arrow keys move along the thinking levels
+      Given the selected model supports "high" thinking
+      When I press ← and ↵ on "high" thinking in the model picker
+      Then the thinking level is "medium"
 
     @web
     Scenario: Choosing a thinking level leaves the model picker open

@@ -211,14 +211,22 @@ export const modelSteps: Steps = (step) => {
     await poll(() => world().workbench.thinkingShown).toBe(level)
   })
 
+  step("the model picker offers no thinking", async () => {
+    const { workbench } = world()
+    // Choosing the Model closed the menu: open it again once it has.
+    await poll(() => workbench.modelMenuOpen).toBe(false)
+    await workbench.openModelPicker()
+    await poll(() => workbench.modelMenuOpen).toBe(true)
+    expect(workbench.thinkingOffered).toEqual([])
+    expect(workbench.modelPickerText).not.toContain("off")
+  })
+
   step(
-    "the model picker offers only {string} thinking",
+    "I press ← and ↵ on {string} thinking in the model picker",
     async (level: string) => {
       const { workbench } = world()
-      // Choosing the Model closed the menu: open it again once it has.
-      await poll(() => workbench.modelMenuOpen).toBe(false)
       await workbench.openModelPicker()
-      await poll(() => workbench.thinkingOffered).toEqual([level])
+      await workbench.pressOnThinking(level, "{ArrowLeft}{Enter}")
     }
   )
 

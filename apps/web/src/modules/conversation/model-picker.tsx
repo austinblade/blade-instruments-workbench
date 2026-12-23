@@ -1,4 +1,4 @@
-import type { Model, ModelChoice, ThinkingLevel } from "@workbench/host-api"
+import type { Model, ModelChoice } from "@workbench/host-api"
 import { ChevronDownIcon, SearchIcon } from "lucide-react"
 import { useEffect, useRef, useState, type KeyboardEvent } from "react"
 
@@ -17,6 +17,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 
+import { choosable, MenuFoot, type Thinking } from "./model-menu-foot"
 import {
   byProvider,
   choiceKey,
@@ -36,11 +37,7 @@ type Props = {
   isDefault: boolean
   saveDefault: () => Promise<void>
   /** The Thinking Levels `current` supports, chosen in the same menu. */
-  thinking?: {
-    level: ThinkingLevel
-    levels: readonly ThinkingLevel[]
-    choose: (level: ThinkingLevel) => void
-  }
+  thinking?: Thinking
   compact?: boolean
 }
 
@@ -112,7 +109,7 @@ function retypeIntoFilter(event: KeyboardEvent<HTMLElement>) {
 }
 
 const COMPACT_TRIGGER =
-  "gap-1 px-2 text-xs font-normal text-muted-foreground hover:text-foreground"
+  "min-w-0 shrink gap-1 px-2 text-xs font-normal text-muted-foreground hover:text-foreground"
 
 function triggerProps(compact: boolean) {
   return {
@@ -128,39 +125,6 @@ function nameOf(current: ModelChoice | null, models: readonly Model[]) {
   return models.find((m) => modelKey(m) === key)?.name ?? current.modelId
 }
 
-/**
- * The Thinking Levels, side by side in the model menu. Choosing one leaves
- * the menu open: it is a setting of the Model above it, not a destination.
- */
-function ThinkingLevels({
-  level,
-  levels,
-  choose,
-}: NonNullable<Props["thinking"]>) {
-  return (
-    <DropdownMenuGroup>
-      <DropdownMenuLabel>Thinking</DropdownMenuLabel>
-      <div className="mx-2 mb-1 flex border border-rule">
-        {levels.map((option) => (
-          <DropdownMenuItem
-            key={option}
-            role="menuitemradio"
-            aria-checked={option === level}
-            data-thinking-level={option}
-            className="flex-1 justify-center border-rule px-1 text-xs not-first:border-l aria-checked:bg-paper-well aria-checked:text-foreground"
-            onSelect={(event) => {
-              event.preventDefault()
-              choose(option)
-            }}
-          >
-            {option}
-          </DropdownMenuItem>
-        ))}
-      </div>
-    </DropdownMenuGroup>
-  )
-}
-
 /** What the trigger is called: the Model, and its Thinking Level. */
 function labelOf(
   named: string,
@@ -168,46 +132,9 @@ function labelOf(
   thinking: Props["thinking"]
 ) {
   if (!current) return "Choose a model"
-  return thinking
+  return choosable(thinking)
     ? `Model: ${named}, thinking ${thinking.level}`
     : `Model: ${named}`
-}
-
-/** Under the Models: the Thinking Level, then Save as default. */
-function MenuFoot({
-  thinking,
-  saved,
-  save,
-}: {
-  thinking: Props["thinking"]
-  saved: boolean
-  save: () => void
-}) {
-  return (
-    <>
-      {thinking && (
-        <>
-          <DropdownMenuSeparator />
-          <ThinkingLevels {...thinking} />
-        </>
-      )}
-      <DropdownMenuSeparator />
-      <DropdownMenuItem
-        data-save-default={saved ? "saved" : ""}
-        onSelect={(event) => {
-          event.preventDefault()
-          save()
-        }}
-      >
-        <span className="flex flex-col">
-          <span>Save as default</span>
-          <span className="text-muted-foreground">
-            {saved ? "Saved" : "For new Sessions"}
-          </span>
-        </span>
-      </DropdownMenuItem>
-    </>
-  )
 }
 
 /**
@@ -354,14 +281,14 @@ export function ModelPicker({
           size="sm"
           data-model-picker={currentKey ?? ""}
           data-thinking={thinking?.level}
-          title={current ? `Model: ${currentKey}` : "Choose a model"}
           aria-label={labelOf(named, current, thinking)}
+          title={labelOf(named, current, thinking)}
           className={triggerProps(compact).button}
         >
           {current && <Mark name={providerName(current.providerId)} />}
-          <span className="max-w-40 truncate">{named}</span>
-          {thinking && (
-            <span className="text-graphite">· {thinking.level}</span>
+          <span className="max-w-40 min-w-0 truncate">{named}</span>
+          {choosable(thinking) && (
+            <span className="shrink-0 text-graphite">· {thinking.level}</span>
           )}
           <ChevronDownIcon
             aria-hidden="true"

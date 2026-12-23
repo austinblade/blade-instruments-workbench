@@ -203,7 +203,12 @@ export function Composer({
           mention: () => insert("@"),
           skill: () => write(text.startsWith("/") ? text : `/${text}`, 1),
         }}
-        send={{ label: "Send", disabled: !canSend, pending: busy }}
+        send={{
+          label: "Send",
+          disabled: !canSend,
+          pending: busy,
+          hint: working ? "Queue (↵) · Steer now (⌥↵)" : undefined,
+        }}
         // Until I write, the one button stops the Run; then it queues.
         stop={working && !hasContent ? () => void stop() : undefined}
         aria-label="Prompt"
@@ -219,14 +224,14 @@ export function Composer({
         }
         onPaste={onPaste}
       />
-      <div className="flex flex-wrap items-center gap-1">
+      <div className="flex min-w-0 items-center gap-1">
         <ModelControls
           sessionId={sessionId}
           current={model}
           failed={setError}
           compact
         />
-        <div className="ml-auto flex items-center gap-1">{aside}</div>
+        <div className="ml-auto flex shrink-0 items-center gap-1">{aside}</div>
       </div>
       <Note says={error ?? drafts.refused} recalling={recall.place} />
     </form>
