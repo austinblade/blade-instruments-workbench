@@ -44,6 +44,8 @@ const Prompted = z.object({
   /** The Skill the Prompt asked the Agent to follow, named by `/name`. */
   skill: z.string().optional(),
   promptId: z.string().optional(),
+  /** The Delegation whose Reports it is: the Host sent it, not a person. */
+  reports: z.string().optional(),
   at: z.number().optional(),
 })
 /** How a Prompt sent while a Run is going waits (contexts/sessions). */
@@ -56,6 +58,8 @@ const PromptWaiting = z.object({
   text: z.string(),
   attachments: z.array(Attachment).optional(),
   waiting: Waiting,
+  /** The Delegation whose Reports it is, as `prompted`'s. */
+  reports: z.string().optional(),
 })
 /** A Waiting Prompt was removed, or went back to a Composer on Stop. */
 const PromptRemoved = z.object({
@@ -171,20 +175,33 @@ const Delegated = z.object({
   at: z.number().optional(),
 })
 
+/** The name of the Agent Tool a Session's Agent delegates with. */
+export const DELEGATE_TOOL = "delegate"
+
+/**
+ * A Subagent's Report: its Agent and Brief, what it said, why it is
+ * partial, if it is, and the branch its changes wait on, if it had a
+ * Worktree. A Report recorded before the Host kept them has no Brief or
+ * text.
+ */
+export const Report = z.object({
+  sessionId: SessionId,
+  agent: z.string(),
+  brief: z.string().optional(),
+  text: z.string().optional(),
+  partial: Partial.optional(),
+  branch: z.string().optional(),
+})
+export type Report = z.infer<typeof Report>
+
 /**
  * Every Subagent of a Delegation settled, and their Reports go to the
- * Agent as one Prompt: each one's, and why it is partial, if it is.
+ * Agent as one Prompt.
  */
 const Reported = z.object({
   type: z.literal("reported"),
   delegationId: z.string(),
-  reports: z.array(
-    z.object({
-      sessionId: SessionId,
-      agent: z.string(),
-      partial: Partial.optional(),
-    })
-  ),
+  reports: z.array(Report),
 })
 
 /**

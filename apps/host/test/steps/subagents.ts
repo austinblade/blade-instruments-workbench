@@ -307,7 +307,7 @@ export const subagentSteps: Steps = (step) => {
         )
         expect(reported).toMatchObject({
           reports: expect.arrayContaining([
-            { sessionId: expect.any(String), agent, partial },
+            expect.objectContaining({ agent, partial }),
           ]),
         })
       }
@@ -345,6 +345,41 @@ export const subagentSteps: Steps = (step) => {
     await poll(async () => (await world().listed())?.subagentQuestion).toBe(
       "Keep the old flag?"
     )
+  })
+
+  step("the Session's Agent settles", () => {
+    const w = world()
+    w.runtime.letReply(undefined, w.session())
+  })
+
+  step(
+    "the Prompt that starts its next Run is the Delegation's Reports",
+    async () => {
+      await poll(async () => {
+        const events = await sinceDelegated()
+        return events.findLast((e) => e.type === "prompted")
+      }).toMatchObject({ reports: "1", text: expect.stringContaining("scout") })
+    }
+  )
+
+  step("each Report keeps its Subagent's Brief and what it said", async () => {
+    const log = (await world().eventLog(world().session())).map((e) => e.event)
+    const card = foldEvents(log).items.findLast((i) => i.kind === "reports")
+    expect(card).toMatchObject({
+      delegationId: "1",
+      reports: [
+        {
+          agent: "scout",
+          brief: briefs.get("scout"),
+          text: "the importer is in src/import.ts",
+        },
+        {
+          agent: "worker",
+          brief: briefs.get("worker"),
+          text: "the export writes its header",
+        },
+      ],
+    })
   })
 
   step("{string} can't delegate", async (agent: string) => {

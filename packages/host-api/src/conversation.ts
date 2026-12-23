@@ -5,7 +5,7 @@ import {
   type ConversationItem,
   type WaitingPrompt,
 } from "./conversation-items.ts"
-import { Unanswered, type Event } from "./events.ts"
+import { DELEGATE_TOOL, Unanswered, type Event } from "./events.ts"
 
 /*
  * A Session's conversation, read from its Events: what a Client draws, and
@@ -32,6 +32,8 @@ export function foldEvent(
   conversation: Conversation,
   event: Event
 ): Conversation {
+  if (event.type === "delegated" || event.type === "reported")
+    return foldDelegation(conversation, event)
   return PROMPT_EVENTS.has(event.type)
     ? foldPrompt(conversation, event)
     : foldWork(conversation, event)
@@ -52,10 +54,7 @@ function foldPrompt(conversation: Conversation, event: Event): Conversation {
     case "prompted":
       return {
         ...conversation,
-        items: [
-          ...items,
-          { kind: "prompt", text: event.text, ...named(event) },
-        ],
+        items: [...items, promptItem(conversation, event)],
         waiting: waiting.filter((w) => w.id !== event.promptId),
       }
     case "prompt_waiting":
@@ -68,6 +67,7 @@ function foldPrompt(conversation: Conversation, event: Event): Conversation {
             text: event.text,
             ...carried(event),
             waiting: event.waiting,
+            ...(event.reports && { reports: event.reports }),
           },
         ],
       }
@@ -141,6 +141,52 @@ function foldWork(conversation: Conversation, event: Event): Conversation {
     default:
       return conversation
   }
+}
+
+/** The conversation once the Agent delegated, or its Subagents reported. */
+function foldDelegation(
+  conversation: Conversation,
+  event: Extract<Event, { type: "delegated" | "reported" }>
+): Conversation {
+  if (event.type === "delegated")
+    return { ...conversation, items: withDelegation(conversation.items, event) }
+  return {
+    ...conversation,
+    reports: { ...conversation.reports, [event.delegationId]: event.reports },
+  }
+}
+
+/** A Prompt's item: a person's, or the Reports of a Delegation. */
+function promptItem(
+  { reports }: Conversation,
+  event: Extract<Event, { type: "prompted" }>
+): ConversationItem {
+  if (event.reports === undefined)
+    return { kind: "prompt", text: event.text, ...named(event) }
+  return {
+    kind: "reports",
+    delegationId: event.reports,
+    text: event.text,
+    reports: reports?.[event.reports] ?? [],
+  }
+}
+
+/**
+ * `items` once the Agent delegated: the Delegation stands in for the Tool
+ * Call it was made by, or follows what is there.
+ */
+function withDelegation(
+  items: ConversationItem[],
+  { delegationId, subagents }: Extract<Event, { type: "delegated" }>
+): ConversationItem[] {
+  const item: ConversationItem = { kind: "delegation", delegationId, subagents }
+  const at = items.findLastIndex(
+    (i) =>
+      i.kind === "tool_call" &&
+      i.name === DELEGATE_TOOL &&
+      i.state === "running"
+  )
+  return at === -1 ? [...items, item] : items.with(at, item)
 }
 
 /** Every Event in order, from `from`. */

@@ -76,6 +76,43 @@ export function delegate(host: Host, sessionId: string, delegates: Delegate[]) {
   return subagents.map((s) => s.sessionId)
 }
 
+/**
+ * The Session `sessionId`'s Subagents report back, as the Host hands their
+ * Reports to its Agent once the last settles: each one's `text`, by its
+ * Agent. The Prompt reads as the Host's does, a section each.
+ */
+export function reportBack(
+  host: Host,
+  sessionId: string,
+  subagentIds: readonly string[],
+  texts: Record<string, string>
+) {
+  const reports = subagentIds.map((id) => {
+    const { agent, subagent } = host.summary(id)!
+    const partial = subagent!.report?.partial
+    return {
+      sessionId: id,
+      agent: agent!,
+      brief: subagent!.brief,
+      text: texts[agent!] ?? "",
+      ...(partial && { partial }),
+    }
+  })
+  const delegationId = host.summary(subagentIds[0]!)!.subagent!.delegationId
+  const text = [
+    "Your Subagents have reported. A partial Report is as far as one got.",
+    ...reports.map(
+      (r) => `## ${r.agent} · Session ${r.sessionId}\n\n${r.text}`
+    ),
+  ].join("\n\n")
+  host.happen(
+    sessionId,
+    { type: "reported", delegationId, reports },
+    { type: "prompted", text, reports: delegationId }
+  )
+  return text
+}
+
 /** Why a Run that settled so leaves a partial Report, if it does. */
 const partialOf = (
   event: Extract<Event, { type: "run_settled" }>

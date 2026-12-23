@@ -63,12 +63,16 @@ export function createPrompting(needs: PromptingNeeds) {
       data: attachments.read(session.id, id),
     }))
 
-  /** A Run starts on `text`: the Waiting Prompt `promptId`, if it was one. */
+  /**
+   * A Run starts on `text`: the Waiting Prompt `promptId`, if it was one,
+   * and the Reports of the Delegation `reports`, if they're what it is.
+   */
   const start = async (
     session: Session,
     text: string,
     kept: Attachment[] = [],
-    promptId?: string
+    promptId?: string,
+    reports?: string
   ) => {
     await needs.awake(session)
     const run = runs.get(session.id)!
@@ -80,6 +84,7 @@ export function createPrompting(needs: PromptingNeeds) {
       ...carrying(kept),
       ...(skill ? { skill } : {}),
       promptId,
+      ...(reports && { reports }),
       at: clock.now(),
     })
     try {
@@ -171,15 +176,24 @@ export function createPrompting(needs: PromptingNeeds) {
 
     /**
      * `text` waits as a queued Prompt, to start the next Run; or the one
-     * after a Run going now.
+     * after a Run going now. It is the Reports of the Delegation
+     * `reports`, if given.
      */
-    queue(session: Session, text: string) {
+    queue(session: Session, text: string, reports?: string) {
       record(session, {
         type: "prompt_waiting",
         promptId: `${session.id}/p${++prompts}`,
         text,
         waiting: "queue",
+        ...(reports && { reports }),
       })
+    },
+
+    /** The Delegation `reports`'s Reports start a Run, or wait queued. */
+    async report(id: string, text: string, reports: string) {
+      const session = find(id)
+      if (runs.get(id)!.going) return this.queue(session, text, reports)
+      return start(session, text, [], undefined, reports)
     },
 
     /**
@@ -204,9 +218,13 @@ export function createPrompting(needs: PromptingNeeds) {
     next(session: Session) {
       const next = session.waiting[0]
       if (next)
-        void start(session, next.text, next.attachments, next.id).catch(
-          () => {}
-        )
+        void start(
+          session,
+          next.text,
+          next.attachments,
+          next.id,
+          next.reports
+        ).catch(() => {})
     },
 
     /** Remove a Waiting Prompt, before the Agent has it. */

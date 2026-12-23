@@ -1,7 +1,13 @@
 import { expect } from "vitest"
+import { userEvent } from "vitest/browser"
 
 import type { Steps } from "../features"
-import { briefFor, delegate, type Delegate } from "../fake-subagents"
+import {
+  briefFor,
+  delegate,
+  reportBack,
+  type Delegate,
+} from "../fake-subagents"
 import { SubagentsView } from "../subagents-view"
 import { world, type World } from "../world"
 import { openCanvasTab } from "./source-control"
@@ -47,6 +53,50 @@ async function delegated(...delegates: Delegate[]) {
 const working = (...agents: string[]) =>
   delegated(...agents.map((agent) => ({ agent })))
 
+/** What "scout" and "worker" report: the worker's runs past two lines. */
+const REPORTS: Record<string, string> = {
+  scout: "The importer is in `src/import.ts`.",
+  worker: [
+    "Done: the export now writes its header row.",
+    "I kept the column order the ledger uses, so old files still load,",
+    "and added a test with an empty ledger, which writes the header alone.",
+    "The last line is here.",
+  ].join("\n\n"),
+}
+
+/** The Delegation card, or the Report card, in the open Transcript. */
+const card = (kind: "delegation" | "reports") =>
+  document.querySelector<HTMLElement>(`[data-item=${kind}]`)
+
+/** The Delegation card's rows: each one's Agent, Brief and Status. */
+const delegateRows = () =>
+  [
+    ...(card("delegation")?.querySelectorAll<HTMLElement>("[data-delegate]") ??
+      []),
+  ].map((row) => ({
+    agent: row.dataset.delegate,
+    status: row.dataset.status,
+    brief: row.textContent?.includes(briefFor(row.dataset.delegate!)),
+  }))
+
+/** The Report of `agent` in the Report card. */
+const reportOf = (agent: string) =>
+  card("reports")?.querySelector<HTMLElement>(`[data-report="${agent}"]`)
+
+/** Whether a Report's text is cut short, as it shows. */
+const clamped = (agent: string) => {
+  const text = reportOf(agent)?.querySelector<HTMLElement>("[data-report-text]")
+  return !!text && text.scrollHeight > text.clientHeight + 1
+}
+
+/** The Session `ids`' Subagents settled, and their Reports came back. */
+async function reported(ids: readonly string[]) {
+  const { host } = world()
+  for (const id of ids)
+    await poll(() => host.summary(id)?.subagent?.report).not.toBeUndefined()
+  reportBack(host, world().sessionId!, ids, REPORTS)
+}
+
 export const subagentSteps: Steps = (step) => {
   // ---- Given ---------------------------------------------------------------
 
@@ -78,6 +128,28 @@ export const subagentSteps: Steps = (step) => {
     }
   )
 
+  step(
+    'a Session whose Subagents "scout" and "worker" have reported',
+    async () => {
+      await delegated(
+        { agent: "scout", reply: REPORTS.scout! },
+        { agent: "worker", reply: REPORTS.worker! }
+      )
+      await reported([subagentId("scout"), subagentId("worker")])
+    }
+  )
+
+  step(
+    "a Session whose Subagent {string} was stopped before it reported",
+    async (agent: string) => {
+      await delegated({ agent, sofar: SOFAR })
+      const id = subagentId(agent)
+      await poll(() => world().host.summary(id)?.status).toBe("working")
+      world().host.agent.stop(id)
+      await reported([id])
+    }
+  )
+
   // ---- When ----------------------------------------------------------------
 
   step("I open its Subagents in the Canvas", async () => {
@@ -96,6 +168,14 @@ export const subagentSteps: Steps = (step) => {
     await openCanvasTab("Subagents")
     await poll(() => view.shown).toBe(true)
     await view.stopAll()
+  })
+
+  step("I read its Transcript", async () => {
+    await poll(() => card("delegation")).not.toBeNull()
+  })
+
+  step("I read the Report card", async () => {
+    await poll(() => card("reports")).not.toBeNull()
   })
 
   // ---- Then ----------------------------------------------------------------
@@ -192,5 +272,81 @@ export const subagentSteps: Steps = (step) => {
   step("{word}'s row shows {string}", async (agent: string, text: string) => {
     await poll(() => view.row(agent)?.report).toBe(text)
     expect(view.row(agent)?.partial).toBeNull()
+  })
+
+  step(
+    "a Delegation card lists {string} and {string}, each with its Brief and Status",
+    async (a: string, b: string) => {
+      await poll(delegateRows).toEqual([
+        { agent: a, status: "working", brief: true },
+        { agent: b, status: "working", brief: true },
+      ])
+    }
+  )
+
+  step("choosing {string} opens its Session", async (agent: string) => {
+    const row = card("delegation")!.querySelector<HTMLElement>(
+      `[data-delegate="${agent}"] a`
+    )!
+    await userEvent.click(row)
+    await poll(() => world().workbench.pathname).toBe(
+      `/sessions/${subagentId(agent)}`
+    )
+  })
+
+  step(
+    "a Report card shows each Subagent's Brief and the start of its Report",
+    async () => {
+      await poll(() => card("reports")).not.toBeNull()
+      for (const agent of ["scout", "worker"]) {
+        const report = reportOf(agent)!
+        expect(report.querySelector("[data-brief]")?.textContent).toBe(
+          briefFor(agent)
+        )
+        expect(
+          report.querySelector("[data-report-text]")?.textContent
+        ).toContain(
+          agent === "scout" ? "The importer is in src/import.ts." : "Done:"
+        )
+      }
+      expect(clamped("scout")).toBe(false)
+      expect(clamped("worker")).toBe(true)
+      expect(world().workbench.transcript.prompt).not.toContain("reported")
+    }
+  )
+
+  step(
+    "choosing the Report of {string} shows all of it",
+    async (agent: string) => {
+      await userEvent.click(reportOf(agent)!.querySelector("button")!)
+      await poll(() => clamped(agent)).toBe(false)
+      expect(reportOf(agent)?.textContent).toContain("The last line is here.")
+    }
+  )
+
+  step(
+    "the Report of {string} is marked {string}",
+    async (agent: string, text: string) => {
+      await poll(
+        () => reportOf(agent)?.querySelector("[data-partial-text]")?.textContent
+      ).toBe(text)
+    }
+  )
+
+  step("{string} shows the Prompt the Agent read", async (label: string) => {
+    await userEvent.click(
+      card("reports")!.querySelector<HTMLElement>(
+        '[aria-label="Reports menu"]'
+      )!
+    )
+    const choice = () =>
+      [...document.querySelectorAll<HTMLElement>("[role=menuitem]")].find(
+        (el) => el.textContent === label
+      )
+    await poll(choice).toBeTruthy()
+    await userEvent.click(choice()!)
+    await poll(
+      () => card("reports")?.querySelector("[data-as-sent]")?.textContent
+    ).toMatch(/^Your Subagents have reported\..*\n\n## scout/)
   })
 }

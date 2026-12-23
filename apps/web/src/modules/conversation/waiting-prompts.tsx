@@ -42,7 +42,9 @@ export function WaitingPrompts({
           >
             {prompt.waiting === "steer" ? "Steer" : "Queue"}
           </span>
-          <span className="min-w-0 truncate">{prompt.text}</span>
+          <span className="min-w-0 truncate">
+            {prompt.reports ? "Your Subagents' Reports" : prompt.text}
+          </span>
           <span className="hidden text-muted-foreground sm:block">
             {WHEN[prompt.waiting]}
           </span>

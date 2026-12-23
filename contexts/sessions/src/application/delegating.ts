@@ -46,8 +46,10 @@ export type DelegatingNeeds = {
   ): Promise<Session>
   /** Prompt a Session, starting a Run or waiting behind the one going. */
   prompt(id: string, text: string): Promise<void>
-  /** `text` waits as a queued Prompt, without starting a Run. */
-  queue(session: Session, text: string): void
+  /** `text`, the Reports of Delegation `reports`, waits queued. */
+  queue(session: Session, text: string, reports: string): void
+  /** Hand back the Reports of Delegation `reports`: a Run, or queued. */
+  report(id: string, text: string, reports: string): Promise<void>
   stop(id: string, why: { outOfTime: boolean }): Promise<unknown>
   /** Where a Subagent that changes files works; its Session's if absent. */
   worktrees?: SubagentWorktrees
@@ -163,8 +165,8 @@ export function createDelegating(needs: DelegatingNeeds) {
 
   /** Each Subagent's Report, once every one of them has settled. */
   const reportsOf = (delegation: Delegated) => {
-    const reports: (ReportText & { partial?: ReportText["partial"] })[] = []
-    for (const { sessionId, agent } of delegation.subagents) {
+    const reports: (ReportText & { brief: string })[] = []
+    for (const { sessionId, agent, brief } of delegation.subagents) {
       const session = get(sessionId)
       // A Subagent's Session deleted before it reported hands back nothing.
       const report = session
@@ -177,6 +179,7 @@ export function createDelegating(needs: DelegatingNeeds) {
           : undefined
       reports.push({
         agent,
+        brief,
         sessionId,
         ...report,
         ...(worktree && { worktree }),
@@ -193,19 +196,27 @@ export function createDelegating(needs: DelegatingNeeds) {
     if (reported(parent, delegation.delegationId)) return
     const reports = reportsOf(delegation)
     if (!reports) return
+    const { delegationId } = delegation
     record(parent, {
       type: "reported",
-      delegationId: delegation.delegationId,
-      reports: reports.map(({ sessionId, agent, partial }) => ({
-        sessionId,
-        agent,
-        ...(partial && { partial }),
-      })),
+      delegationId,
+      reports: reports.map(
+        ({ sessionId, agent, brief, text, partial, worktree }) => ({
+          sessionId,
+          agent,
+          brief,
+          text,
+          ...(partial && { partial }),
+          ...(worktree && { branch: worktree.branch }),
+        })
+      ),
     })
     const text = reportsPrompt(reports)
-    if (queued) needs.queue(parent, text)
+    if (queued) needs.queue(parent, text, delegationId)
     else
-      void needs.prompt(parent.id, text).catch(() => needs.queue(parent, text))
+      void needs
+        .report(parent.id, text, delegationId)
+        .catch(() => needs.queue(parent, text, delegationId))
   }
 
   return {

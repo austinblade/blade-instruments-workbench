@@ -7,9 +7,10 @@ Feature: Delegate to Subagents
   finished when its Subagent didn't finish.
 
   Not checked automatically:
-    How the Subagents view in the Canvas looks, and the Delegation card in
-    the Transcript. Reviewed on the design board ("Subagents — the Canvas
-    view").
+    How the Subagents view in the Canvas looks, and the Delegation and
+    Report cards in the Transcript. Reviewed on the design board
+    ("Subagents — the Canvas view", "Transcript — Delegation and Report
+    cards").
 
   Rule: The Agent can delegate to the Agents offered to delegate to
     It is offered Delegation only while there is an Agent to delegate to,
@@ -160,6 +161,44 @@ Feature: Delegate to Subagents
       Given a Session whose Agent delegated to "scout", which settled with "the importer is in src/import.ts"
       When I open its Subagents in the Canvas
       Then scout's row shows "the importer is in src/import.ts"
+
+  Rule: The Transcript shows a Delegation as a card of its Subagents
+    The card stands where the Agent delegated, and its rows stay live.
+
+    @web
+    Scenario: A Delegation shows each Subagent with its Brief and Status
+      Given a Session whose Agent delegated to "scout" and "worker"
+      When I read its Transcript
+      Then a Delegation card lists "scout" and "worker", each with its Brief and Status
+      And choosing "scout" opens its Session
+
+  Rule: The Reports come back as a card, not as a Prompt of mine
+    The Prompt the Host sent is still kept, word for word, behind
+    "Show as sent".
+
+    @host
+    Scenario: The Prompt with the Reports says whose it is, even after it waited
+      Given a Session whose Agent delegated to "scout" and "worker"
+      And the Session's Agent is working on "Write the README"
+      When "scout" settles with "the importer is in src/import.ts"
+      And "worker" settles with "the export writes its header"
+      And the Session's Agent settles
+      Then the Prompt that starts its next Run is the Delegation's Reports
+      And each Report keeps its Subagent's Brief and what it said
+
+    @web
+    Scenario: Each Report shows its start, and opens in full
+      Given a Session whose Subagents "scout" and "worker" have reported
+      When I read its Transcript
+      Then a Report card shows each Subagent's Brief and the start of its Report
+      And choosing the Report of "worker" shows all of it
+
+    @web
+    Scenario: A partial Report says why, and the card shows what was sent
+      Given a Session whose Subagent "scout" was stopped before it reported
+      When I read the Report card
+      Then the Report of "scout" is marked "partial · stopped"
+      And "Show as sent" shows the Prompt the Agent read
 
   Rule: A Subagent can't delegate
 

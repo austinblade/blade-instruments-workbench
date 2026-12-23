@@ -2,8 +2,10 @@ import { z } from "zod"
 
 import { Attachment } from "./attachments.ts"
 import {
+  DelegatedSubagent,
   FileChange,
   Question,
+  Report,
   ToolKind,
   Unanswered,
   Waiting,
@@ -74,6 +76,22 @@ const QuestionItem = z.object({
   answer: z.string().optional(),
   unanswered: Unanswered.optional(),
 })
+/** Where the Agent delegated: its Subagents, each with its Brief. */
+const DelegationItem = z.object({
+  kind: z.literal("delegation"),
+  delegationId: z.string(),
+  subagents: z.array(DelegatedSubagent),
+})
+/**
+ * The Prompt a Delegation's Reports came back in: `text`, as the Agent read
+ * it, and each Report.
+ */
+const ReportsItem = z.object({
+  kind: z.literal("reports"),
+  delegationId: z.string(),
+  text: z.string(),
+  reports: z.array(Report),
+})
 /** Where a person stopped a Run. */
 const StoppedItem = z.object({ kind: z.literal("stopped") })
 /** Where the Host stopped while a Run was going (adr/0010). */
@@ -85,6 +103,8 @@ export const ConversationItem = z.discriminatedUnion("kind", [
   ThinkingItem,
   ToolCallItem,
   QuestionItem,
+  DelegationItem,
+  ReportsItem,
   StoppedItem,
   InterruptedItem,
 ])
@@ -96,6 +116,8 @@ export const WaitingPrompt = z.object({
   text: z.string(),
   attachments: z.array(Attachment).optional(),
   waiting: Waiting,
+  /** The Delegation whose Reports it is: the Host sent it, not a person. */
+  reports: z.string().optional(),
 })
 export type WaitingPrompt = z.infer<typeof WaitingPrompt>
 
@@ -111,6 +133,8 @@ export const Conversation = z.object({
   usage: Usage,
   /** The Session this one was forked or cloned from, if any. */
   forkedFrom: z.string().min(1).optional(),
+  /** Each Delegation's Reports, by its id, once they're handed back. */
+  reports: z.record(z.string(), z.array(Report)).optional(),
 })
 export type Conversation = z.infer<typeof Conversation>
 

@@ -191,7 +191,7 @@ const clock = (at: number) =>
   new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
 
 /** The time now, ticking each second while `ticking`. */
-function useNow(ticking: boolean) {
+export function useNow(ticking: boolean) {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     if (!ticking) return

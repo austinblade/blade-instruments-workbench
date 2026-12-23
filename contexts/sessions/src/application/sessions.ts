@@ -191,7 +191,8 @@ export function createSessions({
     record,
     open: (folder, agent, delegatedBy) => open(folder, { agent, delegatedBy }),
     prompt: (id, text) => prompting.prompt(id, text, "queue"),
-    queue: (session, text) => prompting.queue(session, text),
+    queue: (session, text, reports) => prompting.queue(session, text, reports),
+    report: (id, text, reports) => prompting.report(id, text, reports),
     stop: (id, why) => prompting.stopRun(id, why),
     worktrees: subagentWorktrees,
   })

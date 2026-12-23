@@ -203,6 +203,63 @@ test("a Run the Host stopped in ends Interrupted, and its waiting steers are que
   ])
 })
 
+const scout = { sessionId: "s2", agent: "scout", brief: "Map the importer" }
+
+test("a Delegation stands in for the Tool Call that made it", () => {
+  const conversation = foldEvents([
+    { type: "prompted", text: "Delegate it" },
+    { type: "run_started" },
+    {
+      type: "tool_call_started",
+      toolCallId: "t1",
+      name: "delegate",
+      target: "",
+    },
+    { type: "delegated", delegationId: "1", subagents: [scout] },
+    {
+      type: "tool_call_ended",
+      toolCallId: "t1",
+      output: "Started",
+      failed: false,
+    },
+  ])
+  expect(conversation.items.at(-1)).toEqual({
+    kind: "delegation",
+    delegationId: "1",
+    subagents: [scout],
+  })
+  expect(conversation.items.some((i) => i.kind === "tool_call")).toBe(false)
+})
+
+test("the Reports' Prompt is the Reports, even after it waited", () => {
+  const report = { ...scout, text: "It is in src/import.ts." }
+  const conversation = foldEvents([
+    ...working,
+    { type: "reported", delegationId: "1", reports: [report] },
+    {
+      type: "prompt_waiting",
+      promptId: "p1",
+      text: "Your Subagents have reported.",
+      waiting: "queue",
+      reports: "1",
+    },
+    { type: "run_settled" },
+    {
+      type: "prompted",
+      text: "Your Subagents have reported.",
+      promptId: "p1",
+      reports: "1",
+    },
+  ])
+  expect(conversation.waiting).toEqual([])
+  expect(conversation.items.at(-1)).toEqual({
+    kind: "reports",
+    delegationId: "1",
+    text: "Your Subagents have reported.",
+    reports: [report],
+  })
+})
+
 test("folding never changes the conversation it starts from", () => {
   const before = JSON.parse(JSON.stringify(emptyConversation))
   foldEvents(reply)

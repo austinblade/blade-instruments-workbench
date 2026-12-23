@@ -67,6 +67,10 @@ function renderItem(item: ConversationItem): string {
       const ans = item.answer ?? item.unanswered ?? ""
       return `<details data-item="question"><summary>Question: ${esc(item.title)}</summary>${ans ? `<pre>${esc(ans)}</pre>` : ""}</details>`
     }
+    case "delegation":
+      return `<details data-item="delegation"><summary>Delegated to ${item.subagents.map((s) => esc(s.agent)).join(", ")}</summary><pre>${esc(item.subagents.map((s) => `${s.agent}: ${s.brief}`).join("\n"))}</pre></details>`
+    case "reports":
+      return `<details data-item="reports"><summary>Subagents reported</summary><pre>${esc(item.text)}</pre></details>`
     case "stopped":
       return `<div class="marker" data-item="stopped">Stopped</div>`
     case "interrupted":

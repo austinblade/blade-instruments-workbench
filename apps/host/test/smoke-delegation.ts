@@ -9,6 +9,7 @@ import {
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
+import { foldEvents } from "@workbench/host-api"
 import { HostClient, webSocketTransport } from "@workbench/host-client"
 import { createPiRuntime } from "@workbench/pi"
 import { startFakeModel } from "@workbench/pi/fake-model"
@@ -115,6 +116,14 @@ export async function delegation(runner: ProcessRunner) {
       (e) => e.type === "prompted" && e.text.includes("## scout")
     )
     assert.equal(reports.length, 1, "the Report didn't come back as a Prompt")
+    // The Transcript reads them as cards: the Delegation stands in for
+    // pi's Tool Call, and the Prompt is the Reports'.
+    const kinds = foldEvents(events).items.map((i) =>
+      i.kind === "tool_call" ? `tool_call:${i.name}` : i.kind
+    )
+    assert.ok(kinds.includes("delegation"), `no Delegation card: ${kinds}`)
+    assert.ok(!kinds.includes("tool_call:delegate"), "the Tool Call stayed")
+    assert.ok(kinds.includes("reports"), `no Report card: ${kinds}`)
 
     const scout = (await client.listSessions()).find(
       (s) => s.subagent?.delegatedBy === id

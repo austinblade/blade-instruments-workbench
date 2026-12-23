@@ -60,6 +60,8 @@ export {
   isProgress,
   Partial,
   DelegatedSubagent,
+  DELEGATE_TOOL,
+  Report,
 } from "./events.ts"
 export { SubagentSummary } from "./subagents.ts"
 export {

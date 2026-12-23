@@ -19,8 +19,10 @@ import { useHost, useSessions } from "@/modules/connection"
 
 import { sent } from "./composer/attaching"
 import { CopyButton } from "./copy"
+import { DelegationCard } from "./delegation-card"
 import { Markdown } from "./markdown"
 import { Prompt, type PromptActions } from "./prompt"
+import { ReportsCard } from "./reports-card"
 import { loadDrafts, seedComposer } from "./rework-handoff"
 import { Thinking } from "./thinking"
 import { ToolRun } from "./tool-calls/run"
@@ -60,7 +62,9 @@ export function Transcript({
   const promptIndexes = new Map<number, number>()
   let count = 0
   items.forEach((item, index) => {
-    if (item.kind === "prompt" && !item.steered)
+    // The Reports' Prompt counts, as the Host counts every Prompt.
+    if (item.kind === "reports") count++
+    else if (item.kind === "prompt" && !item.steered)
       promptIndexes.set(index, count++)
   })
 
@@ -250,5 +254,9 @@ function Item({
       )
     case "tool_call":
       return <ToolCall call={item} />
+    case "delegation":
+      return <DelegationCard item={item} />
+    case "reports":
+      return <ReportsCard item={item} />
   }
 }
