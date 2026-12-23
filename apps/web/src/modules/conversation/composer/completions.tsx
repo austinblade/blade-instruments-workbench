@@ -97,5 +97,17 @@ export function Completions({
         choose={mentionFile}
       />
     )
+  if (files.unmatched !== undefined)
+    return (
+      <p
+        role="status"
+        data-files-unmatched
+        className="absolute inset-x-0 bottom-full z-10 mb-1 border bg-background px-3 py-2 text-small text-muted-foreground"
+      >
+        {files.unmatched
+          ? `No file matches "${files.unmatched}".`
+          : "No files in this Project yet."}
+      </p>
+    )
   return null
 }

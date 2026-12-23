@@ -23,7 +23,7 @@ export function CodeBlock({
     <div data-code-block className="border bg-paper-well">
       <div className="flex h-8 items-center justify-between border-b pr-1 pl-3">
         <span className="font-pixel text-pixel-label text-muted-foreground uppercase">
-          {language}
+          {language ?? "text"}
         </span>
         <CopyButton text={code} label="code" />
       </div>
