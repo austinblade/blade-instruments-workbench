@@ -11,6 +11,8 @@ import {
 
 import { useSessions } from "@/modules/connection"
 
+import { DeleteProvider } from "./delete-dialog"
+
 export type NewSessionOptions = {
   /** Open the folder browser on arrival. */
   browse?: boolean
@@ -41,7 +43,10 @@ export const useNewSession = () => useContext(NewSessionContext).start
 /** The last Project (and browse request) asked for by `useNewSession`. */
 export const useRequestedSession = () => useContext(NewSessionContext).requested
 
-/** Routes ⌘N and `useNewSession` to the front door on `/`. */
+/**
+ * Routes ⌘N and `useNewSession` to the front door on `/`, and holds the
+ * Rail's delete question, which outlives the Rail (delete-dialog.tsx).
+ */
 export function NewSessionProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate()
   const location = useLocation()
@@ -84,7 +89,7 @@ export function NewSessionProvider({ children }: { children: ReactNode }) {
 
   return (
     <NewSessionContext.Provider value={{ start, requested }}>
-      {children}
+      <DeleteProvider>{children}</DeleteProvider>
     </NewSessionContext.Provider>
   )
 }

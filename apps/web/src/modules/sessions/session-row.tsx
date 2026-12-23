@@ -14,7 +14,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 
-import { DeleteDialog, type Deleting } from "./delete-dialog"
+import { useAskDelete } from "./delete-dialog"
 import type { SessionActions } from "./session-actions"
 import { StatusMark } from "./status-mark"
 
@@ -44,7 +44,7 @@ export function SessionRow({
 }) {
   const [menu, setMenu] = useState(false)
   const [renaming, setRenaming] = useState(false)
-  const [deleting, setDeleting] = useState<Deleting | null>(null)
+  const askDelete = useAskDelete()
   const name = session.name ?? "New Session"
   const working = session.status !== "idle"
   return (
@@ -95,15 +95,15 @@ export function SessionRow({
             shown={selected}
             actions={actions}
             onRename={() => setRenaming(true)}
-            onDelete={() => setDeleting({ kind: "session", name, working })}
+            onDelete={() =>
+              askDelete({
+                deleting: { kind: "session", name, working },
+                onDelete: () => actions.delete(session),
+              })
+            }
           />
         </div>
       )}
-      <DeleteDialog
-        deleting={deleting}
-        onDelete={() => actions.delete(session)}
-        onClose={() => setDeleting(null)}
-      />
     </li>
   )
 }
