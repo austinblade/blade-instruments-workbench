@@ -1,3 +1,7 @@
+import {
+  MessageScrollerProvider,
+  useMessageScroller,
+} from "@/components/ui/message-scroller"
 import { useConversation, useSessions } from "@/modules/connection"
 import { useChangesView } from "@/modules/source-control"
 import { useTerminalView } from "@/modules/terminals"
@@ -15,8 +19,21 @@ function useSessionProject(sessionId: string) {
   return useSessions().find((s) => s.id === sessionId)?.project
 }
 
-/** A Session open as the Document: its Conversation, and the composer. */
+/**
+ * A Session open as the Document: its Conversation, and the composer. The
+ * Transcript follows the newest, unless I am reading back; sending a
+ * Prompt follows it again.
+ */
 export function SessionDocument({ sessionId }: { sessionId: string }) {
+  return (
+    <MessageScrollerProvider autoScroll>
+      <Document sessionId={sessionId} />
+    </MessageScrollerProvider>
+  )
+}
+
+function Document({ sessionId }: { sessionId: string }) {
+  const { scrollToEnd } = useMessageScroller()
   const conversation = useConversation(sessionId)
   const project = useSessionProject(sessionId)
   const status = conversation?.status ?? "idle"
@@ -49,6 +66,7 @@ export function SessionDocument({ sessionId }: { sessionId: string }) {
           status={status}
           model={conversation?.model ?? null}
           items={conversation?.items ?? NONE}
+          onSent={() => scrollToEnd()}
         />
         <div className="flex items-center justify-between gap-2 pt-2">
           <UsageReadout usage={conversation?.usage ?? {}} />

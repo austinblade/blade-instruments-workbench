@@ -135,6 +135,7 @@ export function createRework({
       type: "opened",
       project: source.project,
       forkedFrom: source.id,
+      ...(source.name && { name: source.name }),
       enabledExtensions: sessionTools?.enabledIds,
       at: clock.now(),
     })

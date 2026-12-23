@@ -66,6 +66,13 @@ export const reworkSteps: Steps = (step) => {
     }
   )
 
+  step("a Session named {string}", async (name: string) => {
+    const { client, id } = await openIn("/repo")
+    world().runtime.willReply([`Reply to ${name}`])
+    await client.prompt(id, name)
+    await waitIdle(id)
+  })
+
   step("I forked the Session before the second Prompt", async () => {
     branchedId = await (await world().mine()).forkSession(originalId!, 1)
   })
@@ -108,6 +115,10 @@ export const reworkSteps: Steps = (step) => {
   })
 
   step("I fork the Session before the first Prompt", async () => {
+    branchedId = await (await world().mine()).forkSession(originalId!, 0)
+  })
+
+  step("I fork it before its first Prompt", async () => {
     branchedId = await (await world().mine()).forkSession(originalId!, 0)
   })
 
@@ -212,6 +223,11 @@ export const reworkSteps: Steps = (step) => {
       ).toEqual(["First", "Alternative"])
     }
   )
+
+  step("the fork is named {string}", async (name: string) => {
+    const sessions = await (await world().mine()).listSessions()
+    expect(sessions.find((s) => s.id === branchedId)?.name).toBe(name)
+  })
 
   step("the Host refuses because a Run is going", () => {
     expect(world().refused).toMatch(/Run/)

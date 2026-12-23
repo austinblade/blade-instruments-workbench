@@ -49,16 +49,19 @@ const thinks = (text: string, at = 0): Event => ({
   at,
 })
 
-/** A Session long enough to scroll, whose Agent is writing. */
-async function longAndWriting() {
+/** A Session long enough to scroll, where `then` happened last. */
+async function long(...then: Event[]) {
   const earlier = Array.from({ length: 20 }, (_, i): Event[] => [
     ...PROMPTED,
     said(`old${i}`, "The rows are built once.\n\n".repeat(4)),
     { type: "run_settled" },
   ]).flat()
-  await sessionWhere(...earlier, ...PROMPTED, said("m1", "Writing"))
+  await sessionWhere(...earlier, ...then)
   await poll(() => world().workbench.transcript.newestInView).toBe(true)
 }
+
+/** A Session long enough to scroll, whose Agent is writing. */
+const longAndWriting = () => long(...PROMPTED, said("m1", "Writing"))
 
 let more = 0
 const writesMore = () => {
@@ -115,6 +118,12 @@ export const transcriptSteps: Steps = (step) => {
 
   // ---- When ----------------------------------------------------------------
 
+  step("I have scrolled back through a long Transcript", async () => {
+    await long()
+    view().scrollUp()
+    await poll(() => view().offersLatest).toBe(true)
+  })
+
   step("I copy the code block", () => view().copyCode())
 
   step("I copy the Message", () => view().copyMessage())
@@ -140,6 +149,12 @@ export const transcriptSteps: Steps = (step) => {
   step("the Agent writes more", writesMore)
 
   step("I scroll up the Transcript", () => view().scrollUp())
+
+  step("I send a Prompt", async () => {
+    const { workbench } = world()
+    await workbench.write("Now add a --csv flag")
+    await workbench.press("{Enter}")
+  })
 
   step('I choose "Latest"', () => view().chooseLatest())
 
@@ -237,6 +252,11 @@ export const transcriptSteps: Steps = (step) => {
   })
 
   step("the newest of the Transcript is in view", async () => {
+    await poll(() => view().newestInView).toBe(true)
+  })
+
+  step("the Transcript follows the newest again", async () => {
+    await poll(() => view().offersLatest).toBe(false)
     await poll(() => view().newestInView).toBe(true)
   })
 

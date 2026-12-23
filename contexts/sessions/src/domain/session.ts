@@ -22,6 +22,7 @@ export class Session {
   private state: Conversation = emptyConversation
   private firstPrompt: string | null = null
   private given: string | null = null
+  private inherited: string | null = null
   private parent: string | undefined
   private listing = {
     pinned: false,
@@ -105,9 +106,12 @@ export class Session {
     return this.state.question
   }
 
-  /** A Session is named by its first Prompt, until a person renames it. */
+  /**
+   * A Session is named by its first Prompt, until a person renames it. A
+   * Fork with no Prompt yet carries the name of the Session it came from.
+   */
   get name() {
-    return this.given ?? this.firstPrompt
+    return this.given ?? this.firstPrompt ?? this.inherited
   }
 
   get pinned() {
@@ -154,6 +158,7 @@ export class Session {
         return
       case "opened":
         this.parent = event.forkedFrom
+        this.inherited = event.name ?? null
         listing.activeAt = event.at ?? listing.activeAt
         return
       case "renamed":

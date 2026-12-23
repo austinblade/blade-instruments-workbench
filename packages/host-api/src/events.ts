@@ -23,6 +23,8 @@ const Opened = z.object({
   enabledExtensions: z.array(z.string()).optional(),
   /** The Session this one was forked or cloned from, if any. */
   forkedFrom: SessionId.optional(),
+  /** The name it carries from that Session until its own first Prompt. */
+  name: z.string().optional(),
   at: z.number().optional(),
 })
 /**
