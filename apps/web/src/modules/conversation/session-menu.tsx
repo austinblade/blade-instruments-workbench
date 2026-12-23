@@ -225,7 +225,8 @@ function RenameDialog({
     try {
       await onSave(trimmed)
     } catch (failed) {
-      setError(`Couldn't rename: ${(failed as Error).message}`)
+      const reason = failed instanceof Error ? failed.message : ""
+      setError(reason ? `Couldn’t rename it: ${reason}` : "")
     } finally {
       setSaving(false)
     }
@@ -241,14 +242,15 @@ function RenameDialog({
           <Input
             aria-label="Session name"
             value={name}
+            aria-invalid={error !== undefined || undefined}
             onChange={(e) => setName(e.target.value)}
           />
-          {error && (
+          {error !== undefined && (
             <p
               role="alert"
               className="text-small text-destructive wrap-anywhere"
             >
-              {error}
+              {error || "Couldn’t rename it. Try again."}
             </p>
           )}
           <DialogFooter>

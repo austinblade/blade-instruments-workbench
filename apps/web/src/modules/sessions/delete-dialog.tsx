@@ -52,7 +52,7 @@ export function DeleteProvider({ children }: { children: ReactNode }) {
  * Asks before a deletion, which can't be undone, and offers archiving
  * instead. Nothing is deleted until the person says Delete.
  */
-function DeleteDialog({
+export function DeleteDialog({
   deleting,
   onDelete,
   onClose,
@@ -62,17 +62,25 @@ function DeleteDialog({
   onClose: () => void
 }) {
   const [pending, setPending] = useState(false)
+  const [error, setError] = useState<string>()
+  const close = () => {
+    setError(undefined)
+    onClose()
+  }
   const remove = async () => {
     setPending(true)
+    setError(undefined)
     try {
       await onDelete()
-      onClose()
+      close()
+    } catch (failed) {
+      setError((failed instanceof Error && failed.message) || "")
     } finally {
       setPending(false)
     }
   }
   return (
-    <Dialog open={!!deleting} onOpenChange={(open) => !open && onClose()}>
+    <Dialog open={!!deleting} onOpenChange={(open) => !open && close()}>
       {deleting && (
         <DialogContent data-delete={deleting.kind} showCloseButton={false}>
           <DialogHeader>
@@ -82,8 +90,13 @@ function DeleteDialog({
           <p className="text-small text-muted-foreground">
             {instead(deleting)}
           </p>
+          {error !== undefined && (
+            <p role="alert" className="text-small text-destructive">
+              {error || "Couldn’t delete it. Try again."}
+            </p>
+          )}
           <DialogFooter>
-            <Button variant="outline" onClick={onClose}>
+            <Button variant="outline" onClick={close}>
               Cancel
             </Button>
             <Button variant="destructive" pending={pending} onClick={remove}>
