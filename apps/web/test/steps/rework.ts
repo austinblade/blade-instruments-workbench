@@ -207,8 +207,10 @@ export const reworkSteps: Steps = (step) => {
       "[role=dialog] input"
     )
     if (!input) throw new Error("No Rename input")
-    await userEvent.clear(input)
-    await userEvent.type(input, name)
+    // The dialog focuses its input a frame after it opens, selecting the
+    // name; typing before then would be typed over.
+    await poll(() => document.activeElement).toBe(input)
+    await userEvent.fill(input, name)
     await userEvent.click(page.getByRole("button", { name: "Save" }))
     await poll(() => Boolean(document.querySelector("[role=dialog]"))).toBe(
       false
