@@ -73,6 +73,7 @@ export class DesktopUpdates {
     const busy = ["checking", "downloading", "ready"]
     if (busy.includes(this.state.kind)) return
     this.change({ kind: "checking" })
+    let fetching: string | undefined
     try {
       const found = await this.source.check()
       if (!found) {
@@ -80,13 +81,18 @@ export class DesktopUpdates {
         return
       }
       const { version } = found
+      fetching = version
       this.change({ kind: "downloading", version, percent: 0 })
       await this.source.download((percent) =>
         this.change({ kind: "downloading", version, percent })
       )
       this.change({ kind: "ready", version, notes: `${RELEASES}/v${version}` })
     } catch {
-      this.change({ kind: "failed" })
+      this.change(
+        fetching
+          ? { kind: "failed", during: "download", version: fetching }
+          : { kind: "failed", during: "check" }
+      )
     }
   }
 

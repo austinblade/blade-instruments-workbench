@@ -5,17 +5,18 @@ import type { UpdateSource } from "./update-source.ts"
 import { DesktopUpdates } from "./updates.ts"
 
 /** A source that finds `version` (or nothing) and records an install. */
-function source(version?: string, fails = false) {
+function source(version?: string, fails: "check" | "download" | false = false) {
   const made = {
     installed: false,
     checks: 0,
     check: async () => {
       made.checks++
-      if (fails) throw new Error("offline")
+      if (fails === "check") throw new Error("offline")
       return version ? { version } : undefined
     },
     download: async (progress: (percent: number) => void) => {
       progress(50)
+      if (fails === "download") throw new Error("offline")
       progress(100)
     },
     install: () => void (made.installed = true),
@@ -69,10 +70,23 @@ test("nothing newer says when it looked", async () => {
 })
 
 test("a failed check says so, and can be tried again", async () => {
-  const found = source(undefined, true)
+  const found = source(undefined, "check")
   const { desktop } = updates(found)
   await desktop.check()
-  expect(desktop.updates.state).toEqual({ kind: "failed" })
+  expect(desktop.updates.state).toEqual({ kind: "failed", during: "check" })
+  await desktop.check()
+  expect(found.checks).toBe(2)
+})
+
+test("a failed download says which version, and can be tried again", async () => {
+  const found = source("0.1.1", "download")
+  const { desktop } = updates(found)
+  await desktop.check()
+  expect(desktop.updates.state).toEqual({
+    kind: "failed",
+    during: "download",
+    version: "0.1.1",
+  })
   await desktop.check()
   expect(found.checks).toBe(2)
 })

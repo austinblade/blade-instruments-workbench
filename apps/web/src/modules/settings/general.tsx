@@ -42,6 +42,7 @@ function VersionRow({ updates }: { updates: Updates }) {
     return (
       <Row
         mark
+        live
         title={`Workbench ${state.version} is ready`}
         says={holding ? heldBy(holding) : RESTART}
         meta={
@@ -51,7 +52,7 @@ function VersionRow({ updates }: { updates: Updates }) {
               href={state.notes}
               target="_blank"
               rel="noreferrer"
-              className="underline underline-offset-4 hover:text-foreground"
+              className="text-indigo underline decoration-1 underline-offset-4"
             >
               What’s new
             </a>
@@ -72,6 +73,7 @@ function VersionRow({ updates }: { updates: Updates }) {
   if (state.kind === "downloading")
     return (
       <Row
+        live
         title={`Workbench ${running}`}
         says={`Downloading ${state.version} in the background.`}
         meta={`${Math.round(state.percent)}%`}
@@ -81,8 +83,9 @@ function VersionRow({ updates }: { updates: Updates }) {
     )
   return (
     <Row
+      live
       title={`Workbench ${running}`}
-      says={SAYS[state.kind]}
+      says={state.kind === "failed" ? failed(state) : SAYS[state.kind]}
       meta={checked(state)}
       action={
         <Button
@@ -104,8 +107,16 @@ const RESTART =
 const SAYS = {
   current: "Up to date.",
   checking: "Checking…",
-  failed: "Couldn’t check for updates.",
 } as const
+
+/** What went wrong with the last check or download, and what to do. */
+const failed = (state: Extract<UpdateState, { kind: "failed" }>) => {
+  const next = "Check your connection, then check for updates again."
+  if (state.during === "download")
+    return `Couldn’t download ${state.version ?? "the update"}. ${next}`
+  if (state.during === "check") return `Couldn’t check for updates. ${next}`
+  return `Couldn’t get the update. ${next}`
+}
 
 /** Why I can't restart yet: a Session the restart would cut off. */
 const heldBy = (session: SessionSummary) => {
@@ -168,6 +179,7 @@ function Row({
   says,
   meta,
   mark = false,
+  live = false,
   action,
   children,
 }: {
@@ -176,11 +188,13 @@ function Row({
   says: string
   meta?: ReactNode
   mark?: boolean
+  /** Whether what it says changes as an Update goes. */
+  live?: boolean
   action?: ReactNode
   children?: ReactNode
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-6">
+    <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-6 last:border-b-0 last:pb-0">
       <div className="flex min-w-0 max-w-dialog flex-col gap-1">
         <p
           id={titleId}
@@ -190,7 +204,11 @@ function Row({
           {mark && <span aria-hidden className="size-2 shrink-0 bg-celadon" />}
           {title}
         </p>
-        <p data-update-says className="text-small text-muted-foreground">
+        <p
+          data-update-says
+          role={live ? "status" : undefined}
+          className="text-small text-muted-foreground"
+        >
           {says}
         </p>
         {children}

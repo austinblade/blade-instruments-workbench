@@ -18,8 +18,15 @@ export type UpdateState =
     }
   /** `version` is fetched and installs when Desktop restarts. */
   | { readonly kind: "ready"; readonly version: string; readonly notes: string }
-  /** The last check or download failed. */
-  | { readonly kind: "failed" }
+  /**
+   * The last check failed, or the download of `version` did. A Desktop
+   * that doesn't say which (older than this) leaves both undefined.
+   */
+  | {
+      readonly kind: "failed"
+      readonly during?: "check" | "download"
+      readonly version?: string
+    }
 
 /** Desktop's Updates, as the Workbench shows them in Settings. */
 export type Updates = {
