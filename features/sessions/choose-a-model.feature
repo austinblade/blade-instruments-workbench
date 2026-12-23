@@ -27,6 +27,14 @@ Feature: Choose a model
       Then the older versions stay hidden except for my current model
       And I can show the older versions without leaving the menu
 
+  Rule: Claude Code's models are offered under Claude Code, apart from Anthropic's
+
+    @web
+    Scenario: The same model from Claude Code and Anthropic is offered under each
+      Given "Claude Code" and "Anthropic" are signed in, each offering "Claude Opus 5.5"
+      When I open the model picker
+      Then "Claude Opus 5.5" is offered under "Claude Code" and under "Anthropic"
+
   Rule: The thinking picker shows the levels the selected model supports
 
     @web

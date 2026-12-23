@@ -4,7 +4,8 @@ Feature: Sign in to model providers
 
   Not checked automatically:
     How the Set up page and the Settings modal look. Reviewed on the design
-    board ("Sign in to pi").
+    board ("Sign in to pi"). Claude Code's own login, through `claude`, is
+    checked by the adapter's tests and its real smoke, on a fake `claude`.
 
   Rule: Until a model provider is signed in, every Document asks me to set one up
 
@@ -69,6 +70,28 @@ Feature: Sign in to model providers
       Given no model provider is signed in
       When I sign in to "GitHub Copilot"
       Then I am shown the code "WDJB-MJHT" to enter on GitHub
+
+  Rule: Claude Code signs in with my Claude subscription, through its own login
+
+    @web
+    Scenario: Claude Code signs in through the browser
+      Given no model provider is signed in
+      When I sign in to "Claude Code" through the browser
+      And I paste the code "abc#123"
+      Then Accounts lists "Claude Code" as signed in
+
+    @web
+    Scenario: Signed in to Claude Code alone, the Workbench is set up
+      Given I am signed in to "Claude Code" alone
+      When I open the Workbench
+      Then the Document doesn't ask me to set up my model providers
+
+    @web
+    Scenario: Without Claude Code installed, Accounts says what to install
+      Given Claude Code is not installed on the Host
+      When I open Settings at "Accounts"
+      Then Accounts says "Claude Code" needs "Claude Code" installed
+      And "Claude Code" can't be signed in to
 
   Rule: Signing in or out reaches waiting Sessions silently; working ones pick it up when their Run settles
 

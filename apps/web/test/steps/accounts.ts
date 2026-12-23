@@ -42,6 +42,16 @@ export const accountSteps: Steps = (step) => {
     world().host.accounts.signedInTo(name)
   })
 
+  step("I am signed in to {string} alone", (name: string) => {
+    const { accounts } = world().host
+    accounts.signOutAll()
+    accounts.signedInTo(name)
+  })
+
+  step("Claude Code is not installed on the Host", () => {
+    world().host.accounts.missingApp("Claude Code", "Claude Code")
+  })
+
   // ---- When ----------------------------------------------------------------
 
   step("I open the Workbench", workbench)
@@ -64,21 +74,21 @@ export const accountSteps: Steps = (step) => {
   })
 
   step("I look for {string}", async (name: string) => {
-    await (await settings()).findProvider(name)
+    await (await settings()).accounts.findProvider(name)
   })
 
   step("I sign in to {string} through the browser", async (name: string) => {
     const bench = await settings()
-    await bench.pressFor(name, "Sign in")
-    await poll(() => bench.signInTitle).toBe(`Sign in with ${name}`)
+    await bench.accounts.pressFor(name, "Sign in")
+    await poll(() => bench.accounts.signInTitle).toBe(`Sign in with ${name}`)
   })
 
   step("I sign in to {string}", async (name: string) => {
-    await (await settings()).pressFor(name, "Sign in")
+    await (await settings()).accounts.pressFor(name, "Sign in")
   })
 
   step("I paste the code {string}", async (code: string) => {
-    await world().workbench.pasteCode(code)
+    await world().workbench.accounts.pasteCode(code)
   })
 
   // ---- Then ----------------------------------------------------------------
@@ -97,6 +107,25 @@ export const accountSteps: Steps = (step) => {
     expect(w.workbench.setUpShown).toBe(true)
   })
 
+  step("the Document doesn't ask me to set up my model providers", async () => {
+    const bench = world().workbench
+    await poll(() => bench.documentReady).toBe(true)
+    expect(bench.setUpShown).toBe(false)
+  })
+
+  step(
+    "Accounts says {string} needs {string} installed",
+    async (name: string, app: string) => {
+      await poll(() => world().workbench.accounts.providerRow(name)?.says).toBe(
+        `Needs ${app}, which isn’t installed on this Host.`
+      )
+    }
+  )
+
+  step("{string} can't be signed in to", (name: string) => {
+    expect(world().workbench.accounts.providerRow(name)?.buttons).toEqual([])
+  })
+
   step("Settings shows Accounts", async () => {
     await poll(() => world().workbench.settingsSection).toBe("accounts")
   })
@@ -105,28 +134,33 @@ export const accountSteps: Steps = (step) => {
     "Accounts lists {string} as signed in, above the popular providers",
     async (name: string) => {
       const bench = world().workbench
-      await poll(() => bench.providersIn("signed-in")).toEqual([name])
-      expect(bench.groupBefore("signed-in", "popular")).toBe(true)
-      expect(bench.providersIn("popular")).not.toContain(name)
+      await poll(() => bench.accounts.providersIn("signed-in")).toEqual([name])
+      expect(bench.accounts.groupBefore("signed-in", "popular")).toBe(true)
+      expect(bench.accounts.providersIn("popular")).not.toContain(name)
     }
   )
 
   step("Accounts lists {string}", async (name: string) => {
-    await poll(() => world().workbench.providersIn("found")).toContain(name)
+    await poll(() => world().workbench.accounts.providersIn("found")).toContain(
+      name
+    )
   })
 
   step("Accounts lists {string} as signed in", async (name: string) => {
     const bench = world().workbench
-    await poll(() => bench.providersIn("signed-in")).toContain(name)
-    expect(bench.signInTitle).toBeUndefined()
+    await poll(() => bench.accounts.providersIn("signed-in")).toContain(name)
+    expect(bench.accounts.signInTitle).toBeUndefined()
   })
 
   step(
     "I am shown the code {string} to enter on GitHub",
     async (code: string) => {
       const bench = world().workbench
-      await poll(() => bench.deviceCode).toEqual({ code, site: "GitHub" })
-      expect(bench.signInTitle).toBe("Sign in with GitHub")
+      await poll(() => bench.accounts.deviceCode).toEqual({
+        code,
+        site: "GitHub",
+      })
+      expect(bench.accounts.signInTitle).toBe("Sign in with GitHub")
     }
   )
 }

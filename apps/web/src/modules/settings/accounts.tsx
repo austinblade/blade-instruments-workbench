@@ -21,7 +21,9 @@ const SIGNED_IN_BY: Record<SignInMethod, string> = {
 }
 
 /** How a provider is signed in to, in a few words. */
-function howTo({ methods }: ModelProvider) {
+function howTo({ methods, missingApp }: ModelProvider) {
+  if (missingApp)
+    return `Needs ${missingApp}, which isn’t installed on this Host.`
   const key = methods.includes("api_key")
   const account = methods.some((m) => m !== "api_key")
   if (key && account) return "Sign in with your account, or paste an API key."
@@ -206,7 +208,7 @@ function ProviderRow({
         <span id={nameId} className="text-small font-medium">
           {provider.name}
         </span>
-        <span className="text-small text-muted-foreground">
+        <span data-provider-says className="text-small text-muted-foreground">
           {provider.account
             ? SIGNED_IN_BY[provider.account.method]
             : howTo(provider)}
@@ -226,7 +228,7 @@ function ProviderRow({
         >
           Sign out
         </Button>
-      ) : (
+      ) : provider.missingApp ? null : (
         <div className="flex gap-2">
           {provider.methods.includes("api_key") && (
             <Button

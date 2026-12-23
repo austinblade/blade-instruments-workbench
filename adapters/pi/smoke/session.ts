@@ -18,8 +18,10 @@ import { createPiRuntime } from "../src/index.ts"
 import { LOCAL_PROVIDER, piPaths } from "../src/launch.ts"
 import { startFakeModel } from "./fake-model.ts"
 import { attaching } from "./attaching.ts"
+import { claudeCode } from "./claude-code.ts"
 import { skills } from "./skills.ts"
-import { assertStayedOffline, guarded } from "./offline.ts"
+import { steady } from "./steady.ts"
+import { assertStayedOffline, guarded, withFakeClaude } from "./offline.ts"
 import { bounded, until } from "./waiting.ts"
 
 /** Invoked by the smoke command, never by a serving Host. */
@@ -47,7 +49,7 @@ export async function smoke(runner: ProcessRunner, capture = false) {
       HOME: home,
       USERPROFILE: home,
       TMPDIR: root,
-      PATH: process.env.PATH,
+      PATH: withFakeClaude(process.env.PATH),
     },
     extensions: [fileURLToPath(new URL("./asking.ts", import.meta.url))],
     localModel: {
@@ -63,33 +65,7 @@ export async function smoke(runner: ProcessRunner, capture = false) {
       lines.push(
         JSON.stringify(
           { from: direction === "to-pi" ? "adapter" : "pi", record },
-          (key, value: unknown) => {
-            // The system prompt is installation-dependent and isn't translated.
-            if (
-              value &&
-              typeof value === "object" &&
-              "role" in value &&
-              value.role === "system"
-            )
-              return { role: "system", content: "<system prompt>" }
-            if (
-              typeof value === "number" &&
-              /timestamp|duration|elapsed/i.test(key)
-            )
-              return 0
-            if (typeof value !== "string") return value
-            return value
-              .replaceAll(root, "<tmp>")
-              .replaceAll(model.baseUrl, "http://127.0.0.1:<port>/v1")
-              .replace(
-                /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/gi,
-                "00000000-0000-4000-8000-000000000000"
-              )
-              .replace(
-                /\d{4}-\d\d-\d\dT\d\d[:_-]\d\d[:_-]\d\d[.-]\d{3}Z/g,
-                "2000-01-01T00-00-00.000Z"
-              )
-          }
+          steady(root, model.baseUrl)
         )
       )
       transcripts.set(scenario, lines)
@@ -331,6 +307,9 @@ export async function smoke(runner: ProcessRunner, capture = false) {
     assert.equal(pids.length, 11)
     assert.equal(children.size, 16)
 
+    scenario = "claude"
+    await claudeCode(runtime, idle.id)
+
     // The Host restarts: a new runtime resumes a Session pi wrote, and its
     // Agent remembers it (adr/0010).
     scenario = "resume"
@@ -368,7 +347,7 @@ export async function smoke(runner: ProcessRunner, capture = false) {
       const fixtures = new URL("../fixtures/", import.meta.url)
       mkdirSync(fixtures, { recursive: true })
       for (const [name, lines] of transcripts) {
-        if (!["refresh", "resume", "forget", "skills"].includes(name))
+        if (!["refresh", "resume", "forget", "skills", "claude"].includes(name))
           writeFileSync(
             new URL(`${name}.jsonl`, fixtures),
             `${lines.join("\n")}\n`
@@ -389,7 +368,7 @@ export async function smoke(runner: ProcessRunner, capture = false) {
     }
   }
   console.log(
-    "Real pi: open, reply, tool, stop, a Question, steer, take back steers, attachments, skills, choose a model, usage, thinking, API-key sign-in, refresh, resume, forget and clean shutdown passed"
+    "Real pi: open, reply, tool, stop, a Question, steer, take back steers, attachments, skills, choose a model, usage, thinking, API-key sign-in, refresh, Claude Code, resume, forget and clean shutdown passed"
   )
 }
 
