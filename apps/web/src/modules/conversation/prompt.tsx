@@ -1,5 +1,6 @@
 import type { Attachment } from "@workbench/host-api"
 import { GitForkIcon, PencilIcon, RotateCcwIcon } from "lucide-react"
+import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
 
@@ -32,10 +33,17 @@ const Named = ({ skill }: { skill: string }) => (
 
 export type PromptActions = {
   working: boolean
-  onEdit(): void
-  onRetry(): void
-  onFork(): void
+  onEdit(): Promise<void>
+  onRetry(): Promise<void>
+  onFork(): Promise<void>
 }
+
+/** What a failed action says, before the Host's reason. */
+const FAILED = {
+  onEdit: "Couldn't fork to edit",
+  onRetry: "Couldn't send again",
+  onFork: "Couldn't fork",
+} as const
 
 function PromptActionBar({
   text,
@@ -46,55 +54,74 @@ function PromptActionBar({
   steered?: boolean
   actions?: PromptActions
 }) {
+  const [error, setError] = useState<string>()
   const blocked = actions?.working ?? false
   const reason = blocked ? "Wait for the Run to finish" : undefined
+  /** Run the action `name`, and say so here if the Host refuses it. */
+  const run = (name: keyof typeof FAILED) => () => {
+    if (!actions) return
+    setError(undefined)
+    actions[name]().catch((failed: Error) =>
+      setError(`${FAILED[name]}: ${failed.message}`)
+    )
+  }
   return (
-    <div
-      data-actions
-      className="flex opacity-0 group-hover/prompt:opacity-100 focus-within:opacity-100"
-    >
-      <CopyButton text={text} label="prompt" iconOnly />
-      {actions && !steered && (
-        <>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Edit and send again"
-            title={reason ?? "Edit and send again"}
-            disabled={blocked}
-            onClick={actions.onEdit}
-            className="text-graphite"
-          >
-            <PencilIcon />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Send again"
-            title={reason ?? "Send again"}
-            disabled={blocked}
-            onClick={actions.onRetry}
-            className="text-graphite"
-          >
-            <RotateCcwIcon />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Fork from here"
-            title={reason ?? "Fork from here"}
-            disabled={blocked}
-            onClick={actions.onFork}
-            className="text-graphite"
-          >
-            <GitForkIcon />
-          </Button>
-        </>
+    <>
+      <div
+        data-actions
+        className="-mt-1 flex opacity-0 group-hover/prompt:opacity-100 focus-within:opacity-100"
+      >
+        <CopyButton text={text} label="prompt" iconOnly />
+        {actions && !steered && (
+          <>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Edit and send again"
+              title={reason ?? "Edit and send again"}
+              disabled={blocked}
+              onClick={run("onEdit")}
+              className="text-graphite"
+            >
+              <PencilIcon />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Send again"
+              title={reason ?? "Send again"}
+              disabled={blocked}
+              onClick={run("onRetry")}
+              className="text-graphite"
+            >
+              <RotateCcwIcon />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Fork from here"
+              title={reason ?? "Fork from here"}
+              disabled={blocked}
+              onClick={run("onFork")}
+              className="text-graphite"
+            >
+              <GitForkIcon />
+            </Button>
+          </>
+        )}
+      </div>
+      {error && (
+        <p
+          role="alert"
+          className="pb-6 text-small text-destructive wrap-anywhere"
+        >
+          {error}
+        </p>
       )}
-    </div>
+    </>
   )
 }
 
@@ -130,9 +157,9 @@ export function Prompt({
           Steered
         </span>
       )}
-      <div className="flex flex-col gap-3 border bg-paper-well px-4 py-3">
+      <div className="flex max-w-full min-w-0 flex-col gap-3 border bg-paper-well px-4 py-3">
         {text && (
-          <span data-prompt-text className="whitespace-pre-wrap">
+          <span data-prompt-text className="whitespace-pre-wrap wrap-anywhere">
             {named && <Named skill={named} />}
             <Typed text={named ? text.slice(named.length + 1) : text} />
           </span>

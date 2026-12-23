@@ -87,7 +87,7 @@ export function Markdown({
         img: ({ alt }) => <span>{alt}</span>,
       }
   return (
-    <div data-markdown className="doc">
+    <div data-markdown className="doc wrap-break-word">
       <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
         {text}
       </ReactMarkdown>
