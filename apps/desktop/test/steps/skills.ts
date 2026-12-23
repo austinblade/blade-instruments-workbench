@@ -6,8 +6,9 @@ import type { Steps } from "../features.ts"
 import { world } from "../world.ts"
 
 /*
- * Steps for Skills at the `@desktop` Seam: what Desktop lends Skills in
- * Settings, the Host's skills folder shown in the system's file manager.
+ * Steps for Skills and Named Agents at the `@desktop` Seam: what Desktop
+ * lends them in Settings, the Host's skills or agents folder shown in the
+ * system's file manager.
  */
 
 export const skillSteps: Steps = (step) => {
@@ -25,10 +26,13 @@ export const skillSteps: Steps = (step) => {
     world().workbench.chooseInSettings(text)
   )
 
-  step("the Host's skills folder is shown in the Finder", async () => {
-    const w = world()
-    await expect
-      .poll(() => w.shownFolders(), { timeout: 10_000 })
-      .toEqual([join(w.stateDir, "skills")])
-  })
+  step(
+    "the Host's {word} folder is shown in the Finder",
+    async (folder: string) => {
+      const w = world()
+      await expect
+        .poll(() => w.shownFolders(), { timeout: 10_000 })
+        .toEqual([join(w.stateDir, folder)])
+    }
+  )
 }

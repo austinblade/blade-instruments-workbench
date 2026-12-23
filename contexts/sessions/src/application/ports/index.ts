@@ -8,6 +8,7 @@ import type {
   Attachment,
   Event,
   ModelChoice,
+  NamedAgent,
   NewAttachment,
   Skill,
 } from "@workbench/host-api"
@@ -64,6 +65,18 @@ export type SessionSkill = Skill & { readonly path: string }
 export type SkillCatalog = {
   /** The Skills a Session in `project`, an absolute path, offers now. */
   forProject(project: string): Promise<readonly SessionSkill[]>
+}
+
+/** A Named Agent a Session offers, its AGENT.md, and its instructions. */
+export type SessionAgent = NamedAgent & {
+  readonly path: string
+  readonly instructions: string
+}
+
+/** Which Named Agents a Session can be, by where it works. */
+export type AgentCatalog = {
+  /** The Named Agents a Session in `project`, an absolute path, offers now. */
+  forProject(project: string): Promise<readonly SessionAgent[]>
 }
 
 /** Which Agent Tools a Session receives when it opens in `project`. */

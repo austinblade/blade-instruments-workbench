@@ -1,5 +1,6 @@
 import {
   BookOpenIcon,
+  BotIcon,
   PaletteIcon,
   PuzzleIcon,
   SettingsIcon,
@@ -29,6 +30,7 @@ import { AccountsSection } from "./accounts"
 import { AppearanceSection, ThemeProvider } from "./appearance"
 import { ExtensionsSection } from "./extensions"
 import { GeneralSection } from "./general"
+import { AgentsSection } from "./agents"
 import { SkillsSection } from "./skills"
 import { updateReady, useUpdates } from "./updates"
 
@@ -39,7 +41,7 @@ import { updateReady, useUpdates } from "./updates"
  */
 
 export type SectionId =
-  "general" | "accounts" | "appearance" | "skills" | "extensions"
+  "general" | "accounts" | "appearance" | "skills" | "agents" | "extensions"
 
 type Section = {
   id: SectionId
@@ -86,6 +88,16 @@ const SECTIONS: Section[] = [
     icon: <BookOpenIcon />,
     keywords: "skill skills slash commands SKILL.md agents",
     body: () => <SkillsSection />,
+  },
+  {
+    id: "agents",
+    title: "Agents",
+    blurb:
+      "Named Agents to start a Session as, or for the Agent to delegate to as Subagents.",
+    icon: <BotIcon />,
+    keywords:
+      "agents named agent subagents delegate AGENT.md reviewer designer",
+    body: () => <AgentsSection />,
   },
   {
     id: "extensions",

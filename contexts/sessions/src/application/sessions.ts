@@ -11,6 +11,7 @@ import {
 
 import { Session } from "../domain/index.ts"
 import type {
+  AgentCatalog,
   Agents,
   AttachmentStore,
   Clock,
@@ -25,11 +26,14 @@ import {
   forgetful,
   memoryAttachments,
   memoryDefaults,
+  noAgents,
   noSkills,
 } from "./ports/memory.ts"
 import { UnknownSession } from "./errors.ts"
 import { createListing } from "./listing.ts"
-import { createOffering, forRuntime } from "./offering.ts"
+import { createNamedAgents } from "./named-agents.ts"
+import { createOpening } from "./opening.ts"
+import { createOffering } from "./offering.ts"
 import { createPlacing } from "./placing.ts"
 import { createPrompting, type Run } from "./prompting.ts"
 import { createQuestions } from "./questions.ts"
@@ -48,6 +52,8 @@ export type SessionsOptions = {
   attachments?: AttachmentStore
   /** Which Skills a Session offers; none if absent. */
   skills?: SkillCatalog
+  /** Which Named Agents a Session can be; none if absent. */
+  namedAgents?: AgentCatalog
   /** Which Agent Tools a Session receives when it opens; none if absent. */
   tools?: ToolCatalog
   /** Which Session folders are Worktrees; none if absent. */
@@ -108,6 +114,7 @@ export function createSessions({
   store = forgetful(),
   attachments = memoryAttachments(),
   skills = noSkills(),
+  namedAgents = noAgents(),
   tools,
   worktrees,
   folders,
@@ -168,7 +175,15 @@ export function createSessions({
     agents.events(session.id, (event) => hear(session, event))
 
   const offering = createOffering(skills)
-  const waking = createWaking({ agents, listen, record, offering, tools })
+  const named = createNamedAgents(namedAgents)
+  const waking = createWaking({
+    agents,
+    listen,
+    record,
+    offering,
+    named,
+    tools,
+  })
   const awake = waking.awake
   const prompting = createPrompting({
     agents,
@@ -204,27 +219,7 @@ export function createSessions({
     prompting.next(session)
   }
 
-  /**
-   * Open on `model`; or else on the Default Model, or the Agent Runtime's
-   * own if it's gone. Its Agent is offered `offered`.
-   */
-  const openOn = async (
-    project: string,
-    model: ModelChoice | undefined,
-    offered: Parameters<typeof forRuntime>[0],
-    sessionTools?: Awaited<ReturnType<ToolCatalog["forProject"]>>
-  ) => {
-    const opening = { skills: forRuntime(offered), tools: sessionTools }
-    if (model) return agents.open(project, { ...opening, model })
-    const preferred = defaults.read()
-    if (preferred)
-      try {
-        return await agents.open(project, { ...opening, model: preferred })
-      } catch {
-        // Its provider was signed out, or no longer offers it.
-      }
-    return agents.open(project, opening)
-  }
+  const openOn = createOpening(agents, defaults)
 
   /** A Session leaves the Host for good, and its Agent with it. */
   const drop = async (session: Session) => {
@@ -254,18 +249,31 @@ export function createSessions({
 
   return {
     /**
-     * Open a Session whose Agent works in `project`, an absolute path, on
-     * `model`; or else on the Default Model, if it is still offered.
+     * Open a Session whose Agent works in `project`, an absolute path, as
+     * the Named Agent `agent` if given, on `model`; or else on the Agent's
+     * Model or the Default Model, if it is still offered.
      */
-    async open(project: string, model?: ModelChoice): Promise<SessionSummary> {
+    async open(
+      project: string,
+      model?: ModelChoice,
+      agent?: string
+    ): Promise<SessionSummary> {
+      const namedAgent = await named.toStart(project, agent)
       const offered = await offering.forProject(project)
       const sessionTools = await tools?.forProject(project)
-      const opened = await openOn(project, model, offered, sessionTools)
+      const opened = await openOn(
+        project,
+        model,
+        offered,
+        sessionTools,
+        namedAgent
+      )
       const session = add(opened.id, project)
       offering.keep(session, offered)
       record(session, {
         type: "opened",
         project,
+        ...(namedAgent && { agent: namedAgent.name }),
         at: clock.now(),
         ...(sessionTools && { enabledExtensions: sessionTools.enabledIds }),
       })
@@ -324,6 +332,7 @@ export function createSessions({
       clock,
       attachments,
       offering,
+      named,
       tools,
       find,
       add,

@@ -133,6 +133,12 @@ export class Session {
     return opened?.type === "opened" ? opened.enabledExtensions : undefined
   }
 
+  /** The Named Agent its Agent is, if not the Default Agent. */
+  get agent() {
+    const opened = this.events[0]
+    return opened?.type === "opened" ? opened.agent : undefined
+  }
+
   summary(): SessionSummary {
     const { id, project, name, status } = this
     const question = this.question?.title ?? null
@@ -147,6 +153,7 @@ export class Session {
       status,
       question,
       ...(this.parent ? { forkedFrom: this.parent } : {}),
+      ...(this.agent && { agent: this.agent }),
       ...this.listing,
     }
   }

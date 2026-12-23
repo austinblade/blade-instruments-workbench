@@ -8,6 +8,7 @@ import type {
   Clock,
   ToolCatalog,
 } from "./ports/index.ts"
+import { agentForRuntime, type NamedAgents } from "./named-agents.ts"
 import { forRuntime, type Offering } from "./offering.ts"
 
 /** Metadata or transient Events that aren't copied into a Fork or Clone. */
@@ -47,6 +48,7 @@ export type ReworkDeps = {
   clock: Clock
   attachments: AttachmentStore
   offering: Offering
+  named: NamedAgents
   tools?: ToolCatalog
   find(id: string): Session
   add(id: string, project: string): Session
@@ -64,6 +66,7 @@ export function createRework({
   clock,
   attachments,
   offering,
+  named,
   tools,
   find,
   add,
@@ -109,10 +112,12 @@ export function createRework({
     const source = find(sessionId)
     if (source.status !== "idle") throw new Error("Wait for the Run to finish")
     const offered = await offering.forProject(source.project)
+    const agent = agentForRuntime(await named.of(source.project, source.agent))
     const opening = {
       model: source.model ?? undefined,
       skills: forRuntime(offered),
       tools: await tools?.forProject(source.project),
+      ...(agent && { agent }),
     }
     const opened =
       promptIndex === undefined
@@ -125,6 +130,7 @@ export function createRework({
       project: source.project,
       forkedFrom: source.id,
       ...(source.name && { name: source.name }),
+      ...(source.agent && { agent: source.agent }),
       enabledExtensions: opening.tools?.enabledIds,
       at: clock.now(),
     })

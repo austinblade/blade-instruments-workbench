@@ -53,16 +53,59 @@ export class SettingsView {
     }))
   }
 
+  /**
+   * The Skills or Named Agents Settings lists on this Host: each one's
+   * name and what it says.
+   */
+  get rows() {
+    return [
+      ...document.querySelectorAll<HTMLElement>(
+        "[data-skills] [data-skill], [data-agents] [data-agent-row]"
+      ),
+    ].map((row) => ({
+      name: row.dataset.skill ?? row.dataset.agentRow,
+      says: row.querySelector(
+        "[data-skill-description], [data-agent-description]"
+      )?.textContent,
+    }))
+  }
+
+  /** How each Named Agent in Settings is offered, by its name. */
+  get agentOffers() {
+    return Object.fromEntries(
+      [
+        ...document.querySelectorAll<HTMLElement>(
+          "[data-agents] [data-agent-row]"
+        ),
+      ].map((row) => [
+        row.dataset.agentRow,
+        [...row.querySelectorAll<HTMLElement>("[data-agent-offer]")].map(
+          (offer) => offer.dataset.agentOffer
+        ),
+      ])
+    )
+  }
+
+  /** The Host's agents folder, as Agents in Settings shows it. */
+  get agentsFolder() {
+    return (
+      document.querySelector("[data-agents-folder] code")?.textContent ??
+      undefined
+    )
+  }
+
+  /** What the open section of Settings says, all of it. */
+  get sectionText() {
+    return (
+      document.querySelector("[data-skills], [data-agents]")?.textContent ?? ""
+    )
+  }
+
   /** The Host's skills folder, as Skills in Settings shows it. */
   get skillsFolder() {
     return (
       document.querySelector("[data-skills-folder] code")?.textContent ??
       undefined
     )
-  }
-
-  /** What Skills in Settings says, all of it. */
-  get skillsText() {
-    return document.querySelector("[data-skills]")?.textContent ?? ""
   }
 }

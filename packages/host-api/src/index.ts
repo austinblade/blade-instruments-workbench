@@ -6,6 +6,13 @@ export {
   NewAttachment,
   TEXT_ATTACHMENT_LIMIT,
 } from "./attachments.ts"
+export {
+  AgentOffer,
+  AgentProblem,
+  AgentSource,
+  FolderAgent,
+  NamedAgent,
+} from "./agents.ts"
 export { FolderSkill, Skill, SkillProblem, SkillSource } from "./skills.ts"
 export {
   BaseBranch,

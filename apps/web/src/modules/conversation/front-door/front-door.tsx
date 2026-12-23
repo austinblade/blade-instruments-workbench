@@ -27,10 +27,12 @@ import { Completions, useCompletions } from "../composer/completions"
 import { useDropZone } from "../composer/drop-zone"
 import { useDrafts } from "../composer/use-drafts"
 import { ModelControls } from "../model-controls"
+import { AgentPicker, AgentsModel, useAgentChoice } from "./agent-picker"
 import { ProjectMenu } from "./project-menu"
 import { useProjectBranches } from "./project-branches"
 import { recentProjects } from "./recent"
 import { TreePicker, type TreeMode } from "./tree-picker"
+import { WorkbenchMark } from "./workbench-mark"
 
 /**
  * The New Session front door (Option C): a Composer with where it runs in a
@@ -59,7 +61,8 @@ export function FrontDoor({
   const project = picked ?? recent[0]?.path
 
   const [chosenModel, setChosenModel] = useState<ModelChoice | null>(null)
-  const { model, runsOn } = useFrontDoorModel(chosenModel)
+  const agents = useAgentChoice(project)
+  const { model, runsOn } = useFrontDoorModel(chosenModel, agents.model)
 
   const {
     current: currentBranch,
@@ -126,10 +129,17 @@ export function FrontDoor({
       ) {
         await host.checkoutBranch(project, selectedBranch)
       }
-      const id = await host.open(target, model ?? undefined, {
-        text: text.trim(),
-        attachments: drafts.drafts.length ? drafts.drafts.map(sent) : undefined,
-      })
+      const id = await host.open(
+        target,
+        model ?? undefined,
+        {
+          text: text.trim(),
+          attachments: drafts.drafts.length
+            ? drafts.drafts.map(sent)
+            : undefined,
+        },
+        agents.chosen?.name
+      )
       setText("")
       drafts.clear()
       await navigate({ to: "/sessions/$id", params: { id } })
@@ -188,7 +198,7 @@ export function FrontDoor({
                 ref={field}
                 aria-label="Prompt"
                 {...completions.field}
-                placeholder="Ask the Agent… @ for files, / for skills"
+                placeholder={`Ask ${agents.asked}… @ for files, / for skills`}
                 rows={2}
                 value={text}
                 disabled={busy}
@@ -228,6 +238,14 @@ export function FrontDoor({
             data-front-door-tray
             className="relative flex flex-wrap items-center gap-1"
           >
+            <AgentPicker
+              offered={agents.offered}
+              chosen={agents.chosen}
+              choose={(agent) => {
+                agents.choose(agent)
+                setChosenModel(null)
+              }}
+            />
             <ProjectMenu
               project={project}
               recent={recent}
@@ -248,6 +266,11 @@ export function FrontDoor({
               />
             )}
             <span className="flex-1" />
+            <AgentsModel
+              chosen={agents.chosen}
+              model={model}
+              brought={agents.model}
+            />
             <ModelControls
               current={model}
               choose={setChosenModel}
@@ -317,34 +340,21 @@ function isPlainEnter(event: KeyboardEvent<HTMLTextAreaElement>) {
   )
 }
 
-function useFrontDoorModel(chosen: ModelChoice | null) {
+/**
+ * What a new Session runs on: the Model chosen here, or else the one its
+ * Agent brings, the Default Model, or the first there is.
+ */
+function useFrontDoorModel(
+  chosen: ModelChoice | null,
+  brought: ModelChoice | null
+) {
   const { catalog } = useModels()
-  const model = chosen ?? catalog?.default ?? firstModel(catalog?.models)
+  const model =
+    chosen ?? brought ?? catalog?.default ?? firstModel(catalog?.models)
   const runsOn = catalog?.models.find(
     (m) => model && m.providerId === model.providerId && m.id === model.modelId
   )
   return { model, runsOn }
-}
-
-function WorkbenchMark() {
-  return (
-    <svg
-      aria-hidden
-      viewBox="0 0 48 48"
-      className="mx-auto mb-6 size-12 text-muted-foreground"
-    >
-      <rect
-        x="6"
-        y="6"
-        width="36"
-        height="36"
-        fill="none"
-        stroke="currentColor"
-      />
-      <path d="M6 18h36M18 18v24" fill="none" stroke="currentColor" />
-      <rect x="10" y="10" width="4" height="4" fill="currentColor" />
-    </svg>
-  )
 }
 
 function firstModel(

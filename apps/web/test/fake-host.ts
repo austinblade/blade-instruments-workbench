@@ -16,12 +16,14 @@ import {
 } from "@workbench/host-api"
 
 import { FakeAccounts } from "./fake-accounts"
+import { FakeAgents } from "./fake-agents"
 import { FakeAgent, type Script } from "./fake-agent"
 import { FakeExtensions } from "./fake-extensions"
 import { FakeFolders } from "./fake-folders"
 import { archive, listed, runListing, unlisted } from "./fake-listing"
 import { FakeModels } from "./fake-models"
 import { runRework } from "./fake-rework"
+import { askingSession, interruptedSession } from "./fake-scenes"
 import { FakeSkills } from "./fake-skills"
 import { FakeSourceControl } from "./fake-source-control"
 import { FakeTerminals } from "./fake-terminals"
@@ -59,6 +61,7 @@ export class FakeHost implements HostEndpoint {
         ?.name,
   })
   readonly skills = new FakeSkills()
+  readonly agents = new FakeAgents()
   readonly folders = new FakeFolders(this.home)
   readonly sourceControl = new FakeSourceControl(this.home)
   readonly terminals = new FakeTerminals(this.home)
@@ -85,9 +88,15 @@ export class FakeHost implements HostEndpoint {
 
   /**
    * A Session in the Project at `path`, as if a Client had opened it: on
-   * `model`, or else the Default Model or the first one offered.
+   * `model`, or else the Default Model or the first one offered; as the
+   * Named Agent `agent`, if given.
    */
-  openSession(path: string, model?: ModelChoice, forkedFrom?: string) {
+  openSession(
+    path: string,
+    model?: ModelChoice,
+    forkedFrom?: string,
+    agent?: string
+  ) {
     const id = `session-${++this.ids}`
     const project = this.resolve(path)
     this.sessions.set(id, {
@@ -102,6 +111,7 @@ export class FakeHost implements HostEndpoint {
       type: "opened",
       project,
       ...(forkedFrom && { forkedFrom }),
+      ...(agent && { agent }),
     })
     const runsOn = this.models.resolve(model)
     if (runsOn) this.record(id, { type: "model_chosen", model: runsOn })
@@ -172,34 +182,12 @@ export class FakeHost implements HostEndpoint {
     this.agent.prompt(sessionId, "Add a --json flag")
   }
 
-  /** A Session whose Run a restart of the Host cut off (adr/0010). */
-  interruptedSession(path: string) {
-    const id = this.openSession(path)
-    this.record(id, { type: "prompted", text: "Add a --json flag" })
-    this.record(id, { type: "run_started" })
-    this.record(id, { type: "run_settled", interrupted: true })
-    return id
-  }
+  /** A Session whose Run a restart of the Host cut off (fake-scenes.ts). */
+  interruptedSession = (path: string) => interruptedSession(this, path)
 
-  /**
-   * A Session whose Agent, working on a Prompt, asks `title`: to choose
-   * one of `choices`.
-   */
-  askingSession(path: string, title: string, choices: string[]) {
-    const id = this.openSession(path)
-    this.willReply(["Done."], "before")
-    this.agent.prompt(id, "Clean the build output")
-    this.record(id, {
-      type: "question_asked",
-      question: {
-        id: `question-${++this.ids}`,
-        title,
-        kind: "choose",
-        choices,
-      },
-    })
-    return id
-  }
+  /** A Session whose Agent asks `title`, to choose (fake-scenes.ts). */
+  askingSession = (path: string, title: string, choices: string[]) =>
+    askingSession(this, path, title, choices)
 
   /** Answer the Question a Session's Agent waits on, as any Client may. */
   answer(sessionId: string, answer?: string) {
@@ -259,7 +247,12 @@ export class FakeHost implements HostEndpoint {
     switch (command.type) {
       case "open_session": {
         const resolved = this.folders.checkOpen(command.project)
-        const sessionId = this.openSession(command.project, command.model)
+        const sessionId = this.openSession(
+          command.project,
+          command.model,
+          undefined,
+          command.agent
+        )
         if (command.prompt) {
           this.openedWith.push({
             project: resolved,
@@ -302,6 +295,7 @@ export class FakeHost implements HostEndpoint {
   private runDelegated(command: Command, send: (m: HostMessage) => void) {
     return (
       this.extensions.run(command) ??
+      this.agents.run(command, (path) => this.resolve(path)) ??
       this.terminals.run(command, send) ??
       this.sourceControl.run(command) ??
       this.folders.run(

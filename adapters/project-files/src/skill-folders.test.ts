@@ -4,7 +4,7 @@ import { join } from "node:path"
 
 import { afterAll, expect, test } from "vitest"
 
-import { skillFolders } from "./skill-folders.ts"
+import { agentFolders, skillFolders } from "./skill-folders.ts"
 
 const root = mkdtempSync(join(tmpdir(), "skill-folders-"))
 afterAll(() => rmSync(root, { recursive: true, force: true }))
@@ -34,4 +34,20 @@ test("each folder in a skills folder with a SKILL.md is a Skill", async () => {
 
 test("a skills folder that isn't there has none", async () => {
   expect(await skillFolders().read(join(root, "nowhere"))).toEqual([])
+})
+
+test("each folder in an agents folder with an AGENT.md is a Named Agent", async () => {
+  mkdirSync(join(root, "agents/scout"), { recursive: true })
+  writeFileSync(join(root, "agents/scout/AGENT.md"), "---\ndescription: d\n---")
+  skill("agents/tdd")
+
+  const files = await agentFolders().read(join(root, "agents"))
+
+  expect(files).toEqual([
+    {
+      folder: join(root, "agents/scout"),
+      path: join(root, "agents/scout/AGENT.md"),
+      text: "---\ndescription: d\n---",
+    },
+  ])
 })

@@ -22,6 +22,7 @@ import {
   runExtensions,
   type ExtensionBroadcaster,
 } from "./extensions-api.ts"
+import type { HostAgents } from "./agents.ts"
 import type { HostSkills } from "./skills.ts"
 import { runSourceControl } from "./source-control-api.ts"
 import { runTerminals, TERMINAL_COMMANDS } from "./terminals-api.ts"
@@ -35,6 +36,8 @@ export type HostApiOptions = {
   hostFolders: HostFolders
   /** The Host's own Skills, in its skills folder. */
   skills: Pick<HostSkills, "folder" | "list" | "forProject">
+  /** The Host's own Named Agents, in its agents folder. */
+  agents: Pick<HostAgents, "folder" | "list" | "forProject">
   /** Source control operations over a Project's git repository. */
   sourceControl: SourceControl
   /** Interactive Terminals kept by the Host per Project. */
@@ -173,6 +176,7 @@ const LISTING_COMMANDS = new Set<Command["type"]>([
 const PROJECT_COMMANDS = new Set<Command["type"]>([
   "find_files",
   "list_project_skills",
+  "list_project_agents",
   "list_folders",
   "project_branch",
 ])
@@ -212,6 +216,11 @@ function run(command: Command, context: Context) {
     return context.skills.list().then((skills) => ({
       folder: context.skills.folder,
       skills,
+    }))
+  if (command.type === "list_host_agents")
+    return context.agents.list().then((agents) => ({
+      folder: context.agents.folder,
+      agents,
     }))
   if (ACCOUNT_COMMANDS.has(command.type)) return runAccounts(command, context)
   if (RUN_COMMANDS.has(command.type)) return runRun(command, context)
@@ -324,6 +333,10 @@ async function runProjects(command: Command, context: Context) {
       const project = await context.resolveProject(command.project)
       return { skills: await context.skills.forProject(project) }
     }
+    case "list_project_agents": {
+      const project = await context.resolveProject(command.project)
+      return { agents: await context.agents.forProject(project) }
+    }
     case "list_folders":
       return browseFolders(context.hostFolders, command.path)
     case "project_branch": {
@@ -338,7 +351,7 @@ async function runSessions(command: Command, context: Context) {
   switch (command.type) {
     case "open_session": {
       const project = await context.resolveProject(command.project)
-      const opened = await sessions.open(project, command.model)
+      const opened = await sessions.open(project, command.model, command.agent)
       if (command.prompt) {
         await sessions.prompt(
           opened.id,

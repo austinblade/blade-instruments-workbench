@@ -3,6 +3,7 @@
 export {
   CannotResume,
   EmptyPrompt,
+  NoSuchAgent,
   NotWaiting,
   TooLarge,
   UnknownSession,
@@ -16,10 +17,12 @@ export {
 } from "./sessions.ts"
 export { AlreadyAnswered } from "./questions.ts"
 export type {
+  AgentCatalog,
   Agents,
   AttachmentStore,
   Clock,
   DefaultModelStore,
+  SessionAgent,
   SessionSkill,
   SessionStore,
   SkillCatalog,

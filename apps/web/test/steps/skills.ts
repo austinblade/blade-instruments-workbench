@@ -137,7 +137,7 @@ export const skillSteps: Steps = (step) => {
 
   step("{string} says {string}", async (name: string, says: string) => {
     await poll(() =>
-      world().workbench.settings.skills.find((s) => s.name === name)
+      world().workbench.settings.rows.find((s) => s.name === name)
     ).toEqual({ name, says })
   })
 

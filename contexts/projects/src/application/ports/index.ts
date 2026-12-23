@@ -1,7 +1,7 @@
 // What the use cases need from outside, named for the need, not for what
 // satisfies it.
 
-import type { SkillFile } from "../../domain/index.ts"
+import type { AgentFile, SkillFile } from "../../domain/index.ts"
 
 /** A Project's folder, as far as finding its files needs it. */
 export interface ProjectFolder {
@@ -19,6 +19,15 @@ export interface SkillFolders {
    * none if it doesn't exist.
    */
   read(folder: string): Promise<SkillFile[]>
+}
+
+/** Agents folders, as far as finding Named Agents needs them. */
+export interface AgentFolders {
+  /**
+   * The AGENT.md of each folder directly in `folder`, an absolute path;
+   * none if it doesn't exist.
+   */
+  read(folder: string): Promise<AgentFile[]>
 }
 
 /** One folder on the Host, as the folder browser lists it. */

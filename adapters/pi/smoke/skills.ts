@@ -4,6 +4,7 @@ import { join } from "node:path"
 
 import type { AgentEvent, AgentRuntime } from "@workbench/agent-runtime"
 
+import { agents } from "./agents.ts"
 import type { FakeModel } from "./fake-model.ts"
 import { until } from "./waiting.ts"
 
@@ -77,4 +78,12 @@ export async function skills(
   assert.ok(everything.includes("<name>tdd</name>"), "tdd wasn't offered")
   for (const theirs of ["<name>mine</name>", "skills/mine", MINE])
     assert.ok(!everything.includes(theirs), `${theirs} reached the model`)
+}
+
+/** What a Session's Agent is given: its Skills, then a Named Agent's own. */
+export async function given(
+  ...[runtime, model, folders, untilSettled]: Parameters<typeof skills>
+) {
+  await skills(runtime, model, folders, untilSettled)
+  await agents(runtime, model, folders.directory, untilSettled)
 }

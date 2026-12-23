@@ -32,3 +32,9 @@ export class TooLarge extends Error {
     super(`${name} is over 256 KB: mention it with @ instead.`)
   }
 }
+
+export class NoSuchAgent extends Error {
+  constructor(name: string) {
+    super(`There is no Agent "${name}" to start a Session as.`)
+  }
+}

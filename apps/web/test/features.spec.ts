@@ -2,6 +2,7 @@ import { test } from "vitest"
 
 import { runFeature } from "./features"
 import { accountSteps } from "./steps/accounts"
+import { agentSteps } from "./steps/agents"
 import { attachmentSteps } from "./steps/attachments"
 import { attentionSteps } from "./steps/attention"
 import { canvasSteps } from "./steps/canvas"
@@ -47,6 +48,7 @@ for (const path of features)
       attentionSteps,
       attachmentSteps,
       skillSteps,
+      agentSteps,
       recallSteps,
       frontDoorSteps,
       reworkSteps,

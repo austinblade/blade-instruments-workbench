@@ -5,6 +5,7 @@ import { test } from "vitest"
 
 import { runFeature } from "./features.ts"
 import { accountSteps } from "./steps/accounts.ts"
+import { agentSteps } from "./steps/agents.ts"
 import { attachmentSteps } from "./steps/attachments.ts"
 import { attentionSteps } from "./steps/attention.ts"
 import { extensionSteps } from "./steps/extensions.ts"
@@ -49,6 +50,7 @@ for (const path of features)
       attachmentSteps,
       projectSteps,
       skillSteps,
+      agentSteps,
       frontDoorSteps,
       reworkSteps,
       sourceControlSteps,

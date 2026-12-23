@@ -3,4 +3,4 @@
 // folders, each Skill a folder with a SKILL.md.
 export { hostFolders, type HostFoldersOptions } from "./host-folders.ts"
 export { projectFiles, type ProjectFilesOptions } from "./project-files.ts"
-export { skillFolders } from "./skill-folders.ts"
+export { agentFolders, skillFolders } from "./skill-folders.ts"

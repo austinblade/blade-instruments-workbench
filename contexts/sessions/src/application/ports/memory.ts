@@ -5,6 +5,7 @@ import type {
   DefaultModelStore,
   SessionStore,
   SkillCatalog,
+  AgentCatalog,
 } from "./index.ts"
 
 // The ports kept in memory, for this run of the Host only: what the use
@@ -49,5 +50,10 @@ export function memoryAttachments(): AttachmentStore {
 
 /** No Skills for any Session. */
 export function noSkills(): SkillCatalog {
+  return { forProject: async () => [] }
+}
+
+/** No Named Agents: every Session's Agent is the Default Agent. */
+export function noAgents(): AgentCatalog {
   return { forProject: async () => [] }
 }

@@ -77,6 +77,7 @@ export function listed(summary: SessionSummary, event: Event, now: number) {
     case "opened":
       summary.activeAt = now
       if (event.forkedFrom) summary.forkedFrom = event.forkedFrom
+      if (event.agent) summary.agent = event.agent
       return
     case "prompted":
       summary.name ??= event.text

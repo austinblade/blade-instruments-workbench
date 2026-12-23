@@ -1,6 +1,7 @@
 import type { Event, ModelChoice } from "@workbench/host-api"
 
 import type { Session } from "../domain/index.ts"
+import { agentForRuntime, type NamedAgents } from "./named-agents.ts"
 import { forRuntime, type Offering } from "./offering.ts"
 import type { Agents, ToolCatalog } from "./ports/index.ts"
 import { CannotResume } from "./errors.ts"
@@ -13,6 +14,8 @@ export type WakingNeeds = {
   record(session: Session, event: Event): void
   /** The Skills each Session offers, taken again as its Agent resumes. */
   offering: Offering
+  /** The Named Agent each Session is, read again as its Agent resumes. */
+  named: NamedAgents
   /** The Agent Tools a Session receives when its Agent resumes. */
   tools?: ToolCatalog
 }
@@ -26,6 +29,7 @@ export function createWaking({
   listen,
   record,
   offering,
+  named,
   tools,
 }: WakingNeeds) {
   const asleep = new Set<string>()
@@ -39,10 +43,14 @@ export function createWaking({
         session.project,
         session.enabledExtensions
       )
+      const agent = agentForRuntime(
+        await named.of(session.project, session.agent)
+      )
       const resumed = await agents.resume(session.id, session.project, {
         model,
         skills: forRuntime(offered),
         tools: sessionTools,
+        ...(agent && { agent }),
       })
       offering.keep(session, offered)
       listen(session)

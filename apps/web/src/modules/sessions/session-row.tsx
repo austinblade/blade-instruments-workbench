@@ -151,6 +151,14 @@ function SessionLink({
         {name}
         <StatusText status={session.status} unread={session.unread} />
       </span>
+      {session.agent && (
+        <span
+          data-session-agent={session.agent}
+          className="shrink-0 border border-rule px-1 font-mono text-pixel-label text-muted-foreground"
+        >
+          {session.agent}
+        </span>
+      )}
       {where && (
         <span className="shrink-0 text-small text-muted-foreground">
           {where}

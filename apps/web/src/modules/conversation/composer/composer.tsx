@@ -63,7 +63,7 @@ export function Composer({
   const [error, setError] = useState<string>()
   const [busy, setBusy] = useState(false)
   const runsOn = useRunsOn(model)
-  const project = useProject(sessionId)
+  const { project, agent } = useSession(sessionId)
   const drafts = useDrafts(runsOn)
   const drop = useDropZone((files) => void drafts.add(files))
 
@@ -204,7 +204,7 @@ export function Composer({
           <InputGroupTextarea
             ref={field}
             aria-label="Prompt"
-            placeholder="Ask the Agent…"
+            placeholder={`Ask ${agent ?? "the Agent"}…`}
             rows={3}
             value={text}
             {...completions.field}
@@ -306,7 +306,8 @@ function useRunsOn(model: ModelChoice | null) {
   )
 }
 
-/** The Project a Session works in. */
-function useProject(sessionId: string) {
-  return useSessions().find((s) => s.id === sessionId)?.project
+/** The Project a Session works in, and the Named Agent it is, if one. */
+function useSession(sessionId: string) {
+  const session = useSessions().find((s) => s.id === sessionId)
+  return { project: session?.project, agent: session?.agent }
 }

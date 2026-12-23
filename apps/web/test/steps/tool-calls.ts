@@ -247,7 +247,7 @@ export const toolCallSteps: Steps = (step) => {
   step("it says {string}", async (text: string) => {
     const { it, workbench } = world()
     if (it) await poll(() => toolCall(it)?.line).toContain(text)
-    else await poll(() => workbench.settings.skillsText).toContain(text)
+    else await poll(() => workbench.settings.sectionText).toContain(text)
   })
 
   step(

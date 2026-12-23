@@ -25,6 +25,8 @@ const Opened = z.object({
   forkedFrom: SessionId.optional(),
   /** The name it carries from that Session until its own first Prompt. */
   name: z.string().optional(),
+  /** The Named Agent its Agent is, if not the Default Agent. */
+  agent: z.string().optional(),
   at: z.number().optional(),
 })
 /**

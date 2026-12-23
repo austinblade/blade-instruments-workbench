@@ -1,11 +1,10 @@
 import type { FolderSkill } from "@workbench/host-api"
-import { useEffect, useState, type ReactNode } from "react"
+import { useEffect, useState } from "react"
 
-import { Button } from "@/components/ui/button"
-import { desktop } from "@/lib/desktop"
 import { cn } from "@/lib/utils"
 import { useHost } from "@/modules/connection"
-import { CopyButton } from "@/modules/conversation/copy"
+
+import { Code, Group, HostFolder } from "./host-folder"
 
 /*
  * Skills, in Settings: the Host's own, in its skills folder, which every
@@ -33,39 +32,15 @@ export function SkillsSection() {
       current = false
     }
   }, [host])
-  const bridge = desktop()
 
   return (
     <div data-skills className="flex flex-col gap-8">
-      <Group id="host" title="On this Host">
+      <Group id="skills-host" title="On this Host">
         <p className="text-small text-muted-foreground">
           Every Session can use these. A skill is a folder with a{" "}
           <Code>SKILL.md</Code> in it.
         </p>
-        {listed && (
-          <div
-            data-skills-folder
-            className="flex items-center gap-2 border border-rule bg-paper-well py-2 pr-2 pl-3"
-          >
-            {/* Right to left, so a long path loses its start, not its end. */}
-            <code
-              dir="rtl"
-              className="min-w-0 flex-1 truncate text-left font-mono text-small"
-            >
-              <bdi>{listed.folder}</bdi>
-            </code>
-            <CopyButton text={listed.folder} label="skills folder" />
-            {bridge && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => void bridge.showFolder(listed.folder)}
-              >
-                Show in Finder
-              </Button>
-            )}
-          </div>
-        )}
+        {listed && <HostFolder folder={listed.folder} name="skills" />}
         {listed &&
           (listed.skills.length ? (
             <ul
@@ -83,7 +58,7 @@ export function SkillsSection() {
             </p>
           ))}
       </Group>
-      <Group id="project" title="In a Project">
+      <Group id="skills-project" title="In a Project">
         <p className="text-small text-muted-foreground">
           A Project’s own skills, in its <Code>.agents/skills</Code>, are
           offered in its Sessions too.
@@ -113,31 +88,5 @@ function SkillRow({ skill }: { skill: FolderSkill }) {
         {problem ?? skill.description}
       </span>
     </li>
-  )
-}
-
-const Code = ({ children }: { children: ReactNode }) => (
-  <code className="font-mono text-small">{children}</code>
-)
-
-function Group({
-  id,
-  title,
-  children,
-}: {
-  id: "host" | "project"
-  title: string
-  children: ReactNode
-}) {
-  return (
-    <section aria-labelledby={`skills-${id}`} className="flex flex-col gap-3">
-      <h3
-        id={`skills-${id}`}
-        className="font-pixel text-pixel-label text-muted-foreground uppercase"
-      >
-        {title}
-      </h3>
-      {children}
-    </section>
   )
 }

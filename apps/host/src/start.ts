@@ -24,6 +24,7 @@ import { registeredExtensions } from "./registry.ts"
 import { hostApi } from "./host-api.ts"
 import { projectResolver } from "./projects.ts"
 import { createHostServer } from "./server.ts"
+import { hostAgentsIn } from "./agents.ts"
 import { hostSkillsIn } from "./skills.ts"
 import { createShellRunner } from "./terminals-shell.ts"
 import { pairingToken } from "@workbench/local-host"
@@ -62,7 +63,7 @@ export type StartedHost = {
 /**
  * The composition root: the sessions and accounts contexts on the chosen
  * Agent Runtime, a Project's files through git or its folder, the Skills
- * in the State Dir's skills folder and each Project's, the Host API
+ * and Named Agents in the State Dir and each Project's, the Host API
  * over them, and the server that carries it and
  * the Workbench. A new Epoch each time: the Sessions kept in the State Dir
  * come back, but their Sequences start again (adr/0001, adr/0010).
@@ -70,6 +71,7 @@ export type StartedHost = {
 export async function startHost(options: StartOptions): Promise<StartedHost> {
   const epoch = randomUUID().slice(0, 8)
   const skills = hostSkillsIn(options.stateDir)
+  const agents = hostAgentsIn(options.stateDir)
   const broadcaster = createExtensionBroadcaster()
   const runner = createProcessRunner()
   const repository = createGitRepository(runner)
@@ -94,6 +96,7 @@ export async function startHost(options: StartOptions): Promise<StartedHost> {
     store: eventLogFiles(options.stateDir),
     attachments: attachmentFiles(options.stateDir),
     skills: skills.catalog,
+    namedAgents: agents.catalog,
     tools: extensionTools(extensions, broadcaster, options.stateDir),
     worktrees: { of: (folder) => repository.worktreeOf(folder) },
     folders: { real: (folder) => realpath(folder) },
@@ -115,6 +118,7 @@ export async function startHost(options: StartOptions): Promise<StartedHost> {
     projectFolder: projectFiles({ runner }),
     hostFolders: hostFolders({ home: options.home, runner }),
     skills,
+    agents,
     sourceControl,
     terminals,
     extensions,

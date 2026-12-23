@@ -1,6 +1,7 @@
 import { z } from "zod"
 
 import { ModelProvider, SignIn, SignInUsing } from "./accounts.ts"
+import { FolderAgent, NamedAgent } from "./agents.ts"
 import { Attachment, NewAttachment } from "./attachments.ts"
 import { Conversation, Status } from "./conversation-items.ts"
 import { LoggedEvent, Position, SessionId, Waiting } from "./events.ts"
@@ -56,6 +57,8 @@ export const SessionSummary = z.object({
   question: z.string().nullable(),
   /** The Session this one was forked or cloned from, if any. */
   forkedFrom: SessionId.optional(),
+  /** The Named Agent its Agent is, if not the Default Agent. */
+  agent: z.string().optional(),
 })
 export type SessionSummary = z.infer<typeof SessionSummary>
 
@@ -86,13 +89,15 @@ export type ReturnedPrompt = z.infer<typeof ReturnedPrompt>
 export const Command = z.discriminatedUnion("type", [
   /**
    * Open a Session in a Project: `project` is a folder on the Host. It runs
-   * on `model` if given, or else on the Default Model. With `prompt`, it
-   * sends the first Prompt in the same command.
+   * on `model` if given, or else its `agent`'s, or else the Default Model.
+   * With `agent`, its Agent is that Named Agent, one offered to start as.
+   * With `prompt`, it sends the first Prompt in the same command.
    */
   z.object({
     type: z.literal("open_session"),
     project: z.string().min(1),
     model: ModelChoice.optional(),
+    agent: z.string().min(1).optional(),
     prompt: z
       .object({
         text: z.string(),
@@ -232,6 +237,16 @@ export const Command = z.discriminatedUnion("type", [
   /** The Host's own skills folder, and every Skill in it. */
   z.object({ type: z.literal("list_host_skills") }),
   /**
+   * The Named Agents a new Session in `project` would offer, by name: the
+   * Host's and the Project's, the Project's winning a name both have.
+   */
+  z.object({
+    type: z.literal("list_project_agents"),
+    project: z.string().min(1),
+  }),
+  /** The Host's own agents folder, and every Named Agent in it. */
+  z.object({ type: z.literal("list_host_agents") }),
+  /**
    * The visible subfolders of `path` on the Host, or the Host's home when
    * omitted, for choosing a Project.
    */
@@ -311,6 +326,12 @@ export const Results = {
   list_host_skills: z.object({
     folder: z.string(),
     skills: z.array(FolderSkill),
+  }),
+  list_project_agents: z.object({ agents: z.array(NamedAgent) }),
+  /** `folder` is an absolute path on the Host. Agents are by name. */
+  list_host_agents: z.object({
+    folder: z.string(),
+    agents: z.array(FolderAgent),
   }),
   list_folders: z.object({
     path: z.string(),
