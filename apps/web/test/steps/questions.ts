@@ -60,7 +60,35 @@ export const questionSteps: Steps = (step) => {
     await workbench.question.choose(choice)
   })
 
+  step(
+    "the Agent asks {string} with the choices {string} and {string}",
+    (title: string, a: string, b: string) => {
+      const w = world()
+      w.host.happen(w.sessionId!, {
+        type: "question_asked",
+        question: {
+          id: "question-arrives",
+          title,
+          kind: "choose",
+          choices: [a, b],
+        },
+      })
+    }
+  )
+
   // ---- Then ----------------------------------------------------------------
+
+  step("I'm still writing in the Composer", () => {
+    const field = document.activeElement
+    expect(field?.closest("form[aria-label=Composer]")).toBeTruthy()
+    expect((field as HTMLTextAreaElement).value).toBe("and keep the")
+  })
+
+  step("{string} has my keys", async (choice: string) => {
+    await poll(() => document.activeElement?.textContent?.trim()).toMatch(
+      new RegExp(`${choice}$`)
+    )
+  })
 
   step(
     "the Document shows the Question {string} above the Composer",

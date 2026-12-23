@@ -21,6 +21,22 @@ Feature: Answer a Question
       Then the Document shows the Question "Run rm -rf dist?" above the Composer
       And the Composer can steer the Agent
 
+  Rule: A Question that arrives takes my keys, unless I'm writing
+
+    @web
+    Scenario: A Question that arrives while I write leaves me writing
+      Given a Session in "~/dev/tally" whose Agent is working
+      And I write "and keep the" in the Composer
+      When the Agent asks "Run rm -rf dist?" with the choices "Allow once" and "Block"
+      Then the Document shows the Question "Run rm -rf dist?" above the Composer
+      And I'm still writing in the Composer
+
+    @web
+    Scenario: A Question that arrives while I'm not writing takes my keys
+      Given a Session in "~/dev/tally" whose Agent is working
+      When the Agent asks "Run rm -rf dist?" with the choices "Allow once" and "Block"
+      Then "Allow once" has my keys
+
   Rule: Any Client can answer; the first answer wins and the Question closes everywhere
 
     @host

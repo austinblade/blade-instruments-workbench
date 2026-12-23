@@ -7,10 +7,13 @@ import { Kbd } from "@/components/ui/kbd"
 import { Textarea } from "@/components/ui/textarea"
 import { useHost } from "@/modules/connection"
 
+import { takeFocus } from "./take-focus"
+
 /**
  * The Question the Agent waits on, above the Composer: choices to pick
  * (each with its number key), yes or no, or text to write. Dismiss gives
- * the Agent no answer. Answered from another window, it goes.
+ * the Agent no answer. Answered from another window, it goes. It takes my
+ * keys as it arrives, unless I'm writing.
  */
 export function QuestionCard({
   sessionId,
@@ -92,7 +95,7 @@ function QuestionBody({
               <li key={choice} className="border-b last:border-b-0">
                 <button
                   type="button"
-                  autoFocus={i === 0}
+                  ref={i === 0 ? takeFocus : undefined}
                   onClick={() => answer(choice)}
                   className="flex w-full items-center gap-3 px-3 py-2 text-left text-small hover:bg-paper-well focus-visible:bg-paper-well focus-visible:outline focus-visible:-outline-offset-1 focus-visible:outline-ring"
                 >
@@ -107,7 +110,7 @@ function QuestionBody({
           (question.long ? (
             <Textarea
               aria-label="Answer"
-              autoFocus
+              ref={takeFocus}
               rows={4}
               className="mt-4 resize-none"
               placeholder={question.placeholder}
@@ -117,7 +120,7 @@ function QuestionBody({
           ) : (
             <Input
               aria-label="Answer"
-              autoFocus
+              ref={takeFocus}
               className="mt-4"
               placeholder={question.placeholder}
               value={text}
@@ -152,7 +155,7 @@ function QuestionBody({
             <Button
               type="button"
               size="sm"
-              autoFocus
+              ref={takeFocus}
               onClick={() => answer(YES)}
             >
               {YES}
