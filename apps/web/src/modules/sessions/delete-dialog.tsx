@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { createContext, useContext, useState, type ReactNode } from "react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -13,13 +13,46 @@ import {
 /** What a person is about to delete: one Session, or a Project's. */
 export type Deleting =
   | { kind: "session"; name: string; working: boolean }
-  | { kind: "project"; name: string; count: number }
+  | {
+      kind: "project"
+      name: string
+      /** Every Session it holds on the Host. */
+      count: number
+      /** How many of `count` are archived, which the Rail doesn't list. */
+      archived: number
+    }
+
+type Asking = { deleting: Deleting; onDelete: () => Promise<unknown> }
+
+const AskDeleteContext = createContext<(asking: Asking) => void>(() => {})
+
+/** Ask before deleting: the question outlives the row that asked it. */
+export const useAskDelete = () => useContext(AskDeleteContext)
+
+/**
+ * Holds the delete question above the Rail, so it stays while the Rail
+ * folds into a sheet as the window narrows, or the row goes from another
+ * Client.
+ */
+export function DeleteProvider({ children }: { children: ReactNode }) {
+  const [asking, setAsking] = useState<Asking | null>(null)
+  return (
+    <AskDeleteContext.Provider value={setAsking}>
+      {children}
+      <DeleteDialog
+        deleting={asking?.deleting ?? null}
+        onDelete={() => asking?.onDelete() ?? Promise.resolve()}
+        onClose={() => setAsking(null)}
+      />
+    </AskDeleteContext.Provider>
+  )
+}
 
 /**
  * Asks before a deletion, which can't be undone, and offers archiving
  * instead. Nothing is deleted until the person says Delete.
  */
-export function DeleteDialog({
+function DeleteDialog({
   deleting,
   onDelete,
   onClose,
@@ -73,10 +106,17 @@ const title = (deleting: Deleting) =>
     ? "Delete this Session?"
     : `Delete the Sessions in ${deleting.name}?`
 
+/** Which Sessions go: a Project's archived ones are named, as the Rail hides them. */
+function which(deleting: Extract<Deleting, { kind: "project" }>) {
+  const { count, archived, name } = deleting
+  if (count === 1)
+    return `Its Session in ${name}${archived ? ", which is archived," : ""} and its conversation`
+  const some = archived ? `, ${archived} of them archived,` : ""
+  return `All ${sessionsCount(count)} in ${name}${some} and their conversations`
+}
+
 const what = (deleting: Deleting) =>
-  deleting.kind === "session"
-    ? `“${deleting.name}” and its conversation are deleted from this Host. This can't be undone.`
-    : `${deleting.count === 1 ? "Its Session" : `All ${sessionsCount(deleting.count)}`} in ${deleting.name} and their conversations are deleted from this Host. This can't be undone.`
+  `${deleting.kind === "session" ? `“${deleting.name}” and its conversation` : which(deleting)} are deleted from this Host. This can't be undone.`
 
 const instead = (deleting: Deleting) =>
   deleting.kind === "session"

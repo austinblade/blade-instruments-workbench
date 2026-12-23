@@ -4,7 +4,7 @@ import {
   FolderIcon,
   FolderPlusIcon,
 } from "lucide-react"
-import { useEffect, useRef, useState, type KeyboardEvent } from "react"
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Kbd } from "@/components/ui/kbd"
@@ -179,11 +179,18 @@ function RecentMenu({
   onPick: (path: string) => void
   onBrowse: () => void
 }) {
+  const listId = useId()
   return (
     <div>
       <input
         ref={searchRef}
         type="text"
+        role="combobox"
+        aria-expanded
+        aria-controls={listId}
+        aria-activedescendant={
+          shown[highlighted] ? `${listId}-${highlighted}` : undefined
+        }
         aria-label="Search Projects"
         placeholder="Search Projects"
         value={query}
@@ -192,6 +199,7 @@ function RecentMenu({
         className="block h-10 w-full border-b bg-background px-3 text-small outline-none placeholder:text-muted-foreground"
       />
       <div
+        id={listId}
         role="listbox"
         aria-label="Recent Projects"
         className="max-h-60 overflow-y-auto py-1"
@@ -207,9 +215,12 @@ function RecentMenu({
         {shown.map((item, i) => (
           <button
             key={item.path}
+            id={`${listId}-${i}`}
             type="button"
             role="option"
+            tabIndex={-1}
             aria-selected={i === highlighted}
+            aria-checked={item.path === project}
             data-recent-project={item.name}
             onMouseEnter={() => onHighlight(i)}
             onClick={() => onPick(item.path)}

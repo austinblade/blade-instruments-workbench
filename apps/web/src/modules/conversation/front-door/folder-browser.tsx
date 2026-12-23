@@ -1,6 +1,6 @@
 import type { ResultOf } from "@workbench/host-api"
 import { ArrowLeftIcon, ChevronRightIcon, FolderIcon } from "lucide-react"
-import { useEffect, useRef, useState, type KeyboardEvent } from "react"
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react"
 
 import { Button } from "@/components/ui/button"
 import { useHost } from "@/modules/connection"
@@ -50,6 +50,7 @@ export function FolderBrowser({
   const [query, setQuery] = useState("")
   const [highlighted, setHighlighted] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
+  const listId = useId()
 
   useEffect(() => {
     inputRef.current?.focus()
@@ -148,6 +149,12 @@ export function FolderBrowser({
       <input
         ref={inputRef}
         type="text"
+        role="combobox"
+        aria-expanded
+        aria-controls={listId}
+        aria-activedescendant={
+          folders[highlighted] ? `${listId}-${highlighted}` : undefined
+        }
         aria-label="Filter folders"
         placeholder={`Filter ${shownPath}`}
         value={query}
@@ -156,6 +163,7 @@ export function FolderBrowser({
         className="block h-10 w-full border-b bg-background px-3 text-small outline-none placeholder:text-muted-foreground"
       />
       <div
+        id={listId}
         role="listbox"
         aria-label="Folders"
         className="max-h-60 overflow-y-auto py-1"
@@ -166,6 +174,7 @@ export function FolderBrowser({
           highlighted={highlighted}
           onHighlight={setHighlighted}
           onEnter={enter}
+          listId={listId}
         />
       </div>
       <div className="flex items-center gap-2 border-t p-2">
@@ -175,6 +184,7 @@ export function FolderBrowser({
         <span className="flex-1" />
         <Button
           type="button"
+          variant="outline"
           size="sm"
           disabled={!currentPath}
           onClick={() => currentPath && onUse(currentPath)}
@@ -192,12 +202,15 @@ function FolderRows({
   highlighted,
   onHighlight,
   onEnter,
+  listId,
 }: {
   state: State
   folders: readonly string[]
   highlighted: number
   onHighlight: (i: number) => void
   onEnter: (name: string) => void
+  /** The listbox's id: each option's is it and its index. */
+  listId: string
 }) {
   if (state.kind === "failed") {
     return (
@@ -221,8 +234,10 @@ function FolderRows({
       {folders.map((name, i) => (
         <button
           key={name}
+          id={`${listId}-${i}`}
           type="button"
           role="option"
+          tabIndex={-1}
           aria-selected={i === highlighted}
           data-folder={name}
           onMouseEnter={() => onHighlight(i)}

@@ -10,6 +10,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -22,7 +23,7 @@ import { Kbd } from "@/components/ui/kbd"
 import { useWorkbench } from "@/components/ui/workbench"
 import { cn } from "@/lib/utils"
 import { useSessions } from "@/modules/connection"
-import { useNewSession } from "@/modules/sessions"
+import { StatusText, useNewSession } from "@/modules/sessions"
 import { useSettings } from "@/modules/settings"
 
 import { useHistoryNavigation } from "./history"
@@ -85,6 +86,7 @@ function SearchPaletteDialog({ onClose }: { onClose: () => void }) {
   const [query, setQuery] = useState("")
   const [selected, setSelected] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
+  const listId = useId()
 
   useEffect(() => {
     inputRef.current?.focus()
@@ -161,6 +163,12 @@ function SearchPaletteDialog({ onClose }: { onClose: () => void }) {
           <input
             ref={inputRef}
             type="text"
+            role="combobox"
+            aria-expanded
+            aria-controls={listId}
+            aria-activedescendant={
+              flat.length > 0 ? `${listId}-${activeIndex}` : undefined
+            }
             aria-label="Search"
             placeholder="Search Sessions, Projects, and actions…"
             value={query}
@@ -175,13 +183,14 @@ function SearchPaletteDialog({ onClose }: { onClose: () => void }) {
         </div>
 
         <div
+          id={listId}
           role="listbox"
           aria-label="Search results"
           className="max-h-96 overflow-y-auto py-1"
         >
           {flat.length === 0 ? (
             <div className="px-4 py-8 text-center text-small text-muted-foreground">
-              {query.trim() ? `No matches for "${query.trim()}"` : "No results"}
+              {query.trim() ? `No matches for “${query.trim()}”` : "No results"}
             </div>
           ) : (
             groups.map((group) => (
@@ -196,6 +205,7 @@ function SearchPaletteDialog({ onClose }: { onClose: () => void }) {
                   return (
                     <PaletteRow
                       key={entry.item.id}
+                      id={`${listId}-${index}`}
                       entry={entry}
                       selected={index === activeIndex}
                       onHover={() => setSelected(index)}
@@ -208,7 +218,7 @@ function SearchPaletteDialog({ onClose }: { onClose: () => void }) {
           )}
         </div>
 
-        <div className="flex h-8 items-center justify-between border-t border-border bg-muted px-3 font-mono text-pixel-label text-muted-foreground">
+        <div className="flex h-8 items-center justify-between border-t border-border bg-muted px-3 font-pixel text-pixel-label text-muted-foreground">
           <div className="flex items-center gap-3">
             <span>↑↓ navigate</span>
             <span>↵ open</span>
@@ -225,11 +235,13 @@ function SearchPaletteDialog({ onClose }: { onClose: () => void }) {
 }
 
 function PaletteRow({
+  id,
   entry,
   selected,
   onHover,
   onSelect,
 }: {
+  id: string
   entry: RankedItem
   selected: boolean
   onHover: () => void
@@ -238,8 +250,10 @@ function PaletteRow({
   const { item, titleRanges, detailRanges } = entry
   return (
     <button
+      id={id}
       type="button"
       role="option"
+      tabIndex={-1}
       aria-selected={selected}
       data-search-kind={item.kind}
       onMouseEnter={onHover}
@@ -253,8 +267,11 @@ function PaletteRow({
         <ItemIcon item={item} />
       </span>
       <span className="flex min-w-0 flex-1 items-baseline gap-2">
-        <span className="truncate font-medium">
+        <span className="relative truncate font-medium">
           <Marked text={item.title} ranges={titleRanges} />
+          {item.status && (
+            <StatusText status={item.status} unread={item.unread} />
+          )}
         </span>
         {item.detail && (
           <span className="truncate text-small text-muted-foreground">
@@ -266,7 +283,7 @@ function PaletteRow({
         {item.shortcut ? (
           <Kbd>{item.shortcut}</Kbd>
         ) : (
-          <span className="font-mono text-pixel-label text-muted-foreground">
+          <span className="font-pixel text-pixel-label text-muted-foreground">
             {item.kind}
           </span>
         )}

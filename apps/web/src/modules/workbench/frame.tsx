@@ -20,7 +20,7 @@ import {
   useDocumentCanvasState,
   useOptionalCanvasRegistry,
 } from "./canvas"
-import { RailChrome, RailFooter } from "./rail-chrome"
+import { RailChrome, RailFooter, TrafficLights } from "./rail-chrome"
 import { SearchPaletteProvider } from "./search-palette"
 import { WorkbenchShortcuts } from "./shortcuts"
 
@@ -138,7 +138,7 @@ function DocumentBar() {
     <div className="app-drag flex h-10 shrink-0 items-center gap-1 px-2">
       {showRail && (
         <>
-          <span aria-hidden className="w-16 shrink-0" />
+          <TrafficLights />
           <Button
             variant="ghost"
             size="icon-sm"

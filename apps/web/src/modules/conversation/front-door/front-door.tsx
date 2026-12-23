@@ -28,6 +28,7 @@ import { useDropZone } from "../composer/drop-zone"
 import { useDrafts } from "../composer/use-drafts"
 import { ModelControls } from "../model-controls"
 import { ProjectMenu } from "./project-menu"
+import { useProjectBranches } from "./project-branches"
 import { recentProjects } from "./recent"
 import { TreePicker, type TreeMode } from "./tree-picker"
 
@@ -60,7 +61,11 @@ export function FrontDoor({
   const [chosenModel, setChosenModel] = useState<ModelChoice | null>(null)
   const { model, runsOn } = useFrontDoorModel(chosenModel)
 
-  const { current: currentBranch, branches } = useProjectBranches(project)
+  const {
+    current: currentBranch,
+    branches,
+    loading: branchesLoading,
+  } = useProjectBranches(project)
   const [treeMode, setTreeMode] = useState<TreeMode>("worktree")
   const [chosenBranch, setChosenBranch] = useState<string | null>(null)
   useEffect(() => {
@@ -78,7 +83,9 @@ export function FrontDoor({
   const drop = useDropZone((files) => void drafts.add(files))
 
   const hasContent = text.trim() !== "" || drafts.drafts.length > 0
-  const canStart = !busy && !!project && hasContent
+  // Not until the Host says whether the Project is a git repository: Start
+  // would otherwise act on the last Project's branch.
+  const canStart = !busy && !!project && !branchesLoading && hasContent
 
   const write = (next: string, at: number) => {
     setText(next)
@@ -181,7 +188,7 @@ export function FrontDoor({
                 ref={field}
                 aria-label="Prompt"
                 {...completions.field}
-                placeholder="Ask the Agent…  @ for files, / for skills"
+                placeholder="Ask the Agent… @ for files, / for skills"
                 rows={2}
                 value={text}
                 disabled={busy}
@@ -358,36 +365,4 @@ function firstModel(
       ? "medium"
       : (first.thinking[0] ?? "off"),
   }
-}
-
-function useProjectBranches(project: string | undefined) {
-  const host = useHost()
-  const [state, setState] = useState<{
-    current: string | null
-    branches: string[]
-  }>({ current: null, branches: [] })
-  useEffect(() => {
-    if (!project) {
-      setState({ current: null, branches: [] })
-      return
-    }
-    let active = true
-    Promise.all([
-      host.projectBranch(project).catch(() => null),
-      host.listBranches(project).catch(() => ({ current: null, branches: [] })),
-    ]).then(([head, list]) => {
-      if (!active) return
-      const current = list.current ?? head
-      const branches = list.branches.length
-        ? list.branches
-        : current
-          ? [current]
-          : []
-      setState({ current, branches })
-    })
-    return () => {
-      active = false
-    }
-  }, [host, project])
-  return state
 }

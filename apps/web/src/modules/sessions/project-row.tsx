@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { cn } from "@/lib/utils"
 
-import { DeleteDialog, type Deleting } from "./delete-dialog"
+import { useAskDelete } from "./delete-dialog"
 import { useNewSession } from "./new-session"
 import { nameOf } from "./rail-list"
 import type { SessionActions } from "./session-actions"
@@ -46,7 +46,7 @@ export function ProjectRow({
   // Unfolded as it starts, until the person says otherwise.
   const [chosen, setChosen] = useState<boolean>()
   const [menu, setMenu] = useState(false)
-  const [deleting, setDeleting] = useState<Deleting | null>(null)
+  const askDelete = useAskDelete()
   const expanded = chosen ?? unfolded
   const name = nameOf(path)
   const Icon = expanded ? FolderOpenIcon : FolderIcon
@@ -76,15 +76,9 @@ export function ProjectRow({
           <Icon />
           <span className="min-w-0 flex-1 truncate text-left">{name}</span>
           {!expanded && (
-            <span data-count className="font-mono text-small text-faint">
-              {sessions.length}
-            </span>
-          )}
-          {!expanded && sessions.some((s) => s.unread) && (
-            <span
-              data-unread
-              aria-label="Unread"
-              className="size-2 bg-celadon"
+            <FoldedCount
+              count={sessions.length}
+              unread={sessions.filter((s) => s.unread).length}
             />
           )}
         </Button>
@@ -112,7 +106,15 @@ export function ProjectRow({
             <DropdownMenuItem
               variant="destructive"
               onSelect={() =>
-                setDeleting({ kind: "project", name, count: kept })
+                askDelete({
+                  deleting: {
+                    kind: "project",
+                    name,
+                    count: kept,
+                    archived: kept - sessions.length,
+                  },
+                  onDelete: () => actions.deleteProject(path),
+                })
               }
             >
               Delete its Sessions…
@@ -132,11 +134,31 @@ export function ProjectRow({
           ))}
         </ul>
       )}
-      <DeleteDialog
-        deleting={deleting}
-        onDelete={() => actions.deleteProject(path)}
-        onClose={() => setDeleting(null)}
-      />
     </li>
+  )
+}
+
+/**
+ * What a folded Project holds: its count, and a mark when one is unread,
+ * both said in words to a screen reader.
+ */
+function FoldedCount({ count, unread }: { count: number; unread: number }) {
+  return (
+    <>
+      <span
+        data-count
+        aria-hidden
+        className="font-mono text-small text-muted-foreground"
+      >
+        {count}
+      </span>
+      {unread > 0 && (
+        <span data-unread aria-hidden className="size-2 bg-celadon" />
+      )}
+      <span className="sr-only">
+        , {count} Session{count === 1 ? "" : "s"}
+        {unread > 0 && `, ${unread} unread`}
+      </span>
+    </>
   )
 }

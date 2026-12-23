@@ -7,14 +7,24 @@ import {
 
 import { Button } from "@/components/ui/button"
 import { useWorkbench } from "@/components/ui/workbench"
+import { desktop } from "@/lib/desktop"
 import { SettingsButton, UpdateNotice } from "@/modules/settings"
 
 import { useHistoryNavigation } from "./history"
 import { useSearchPalette } from "./search-palette"
 
 /**
- * The Rail's top row, which is the window's: room for macOS's traffic
- * lights, hiding the Rail, then search, back and forward.
+ * Room for macOS's traffic lights, which Desktop draws over the page's top
+ * left corner. A plain browser has none, so it gets no room.
+ */
+export function TrafficLights() {
+  if (!desktop()) return null
+  return <span aria-hidden className="w-16 shrink-0" />
+}
+
+/**
+ * The Rail's top row, which is the window's: room for the traffic lights
+ * in Desktop, hiding the Rail, then search, back and forward.
  */
 export function RailChrome() {
   const { toggle } = useWorkbench()
@@ -22,7 +32,7 @@ export function RailChrome() {
   const { canBack, canForward, back, forward } = useHistoryNavigation()
   return (
     <div className="app-drag flex h-10 shrink-0 items-center gap-1 px-2">
-      <span aria-hidden className="w-16 shrink-0" />
+      <TrafficLights />
       <Button
         variant="ghost"
         size="icon-sm"
