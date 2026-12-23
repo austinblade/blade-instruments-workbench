@@ -119,10 +119,14 @@ export type SubagentWorktrees = {
   /**
    * Commit what changed in the Worktree at `path` with `message`, merge
    * it into `into`'s branch, and remove the Worktree; or say why it can't.
+   * A `warning` says the merge happened but the Worktree is still there.
    */
   merge(
     path: string,
     into: string,
     message: string
-  ): Promise<{ ok: true; merged: boolean } | { ok: false; error: string }>
+  ): Promise<
+    | { ok: true; merged: boolean; warning?: string }
+    | { ok: false; error: string }
+  >
 }

@@ -22,7 +22,8 @@ export type SubagentWorktrees = {
    * Commit everything uncommitted in the Subagent Worktree at `path` with
    * `message`, merge its branch into `folder`'s current branch, then remove
    * the Worktree and its branch. A merge git refuses is aborted, and the
-   * Worktree kept.
+   * Worktree kept; a Worktree that can't be removed after its merge is a
+   * warning, not a failure, as the merge happened.
    */
   mergeSubagentWorktree(
     path: string,
@@ -45,11 +46,8 @@ export function createSubagentWorktrees(
       await repository.removeWorktree(folder, path, branch)
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error)
-      const done = merged.merged ? `Merged ${branch}, but` : "Nothing to merge,"
-      return {
-        ok: false,
-        error: `${done} the Worktree at ${path} could not be removed: ${reason}`,
-      }
+      const warning = `The Worktree at ${path} could not be removed, so it is still there: ${reason}`
+      return { ok: true, ...merged, warning }
     }
     return { ok: true, ...merged }
   }

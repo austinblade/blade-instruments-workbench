@@ -162,9 +162,11 @@ export function createDelegating(needs: DelegatingNeeds) {
       at: clock.now(),
     })
     return {
-      text: merged.merged
-        ? `Merged ${subagent.agent}'s changes into ${parent.project}, and removed its Worktree.`
-        : `${subagent.agent} changed nothing; its Worktree is removed.`,
+      text: mergedText(
+        subagent.agent ?? "The Subagent",
+        parent.project,
+        merged
+      ),
     }
   }
 
@@ -306,3 +308,18 @@ export function createDelegating(needs: DelegatingNeeds) {
 }
 
 export type Delegating = ReturnType<typeof createDelegating>
+
+/** What the Agent is told of a merge that happened. */
+function mergedText(
+  agent: string,
+  into: string,
+  { merged, warning }: { merged: boolean; warning?: string }
+) {
+  if (warning)
+    return merged
+      ? `Merged ${agent}'s changes into ${into}. ${warning}`
+      : `${agent} changed nothing. ${warning}`
+  return merged
+    ? `Merged ${agent}'s changes into ${into}, and removed its Worktree.`
+    : `${agent} changed nothing; its Worktree is removed.`
+}

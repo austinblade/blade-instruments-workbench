@@ -147,6 +147,23 @@ describe("mergeSubagentWorktree", () => {
     expect(repository.removeWorktree).toHaveBeenCalled()
   })
 
+  test("a merge whose Worktree can't be removed still merged, with a warning", async () => {
+    const { sourceControl } = fakeRepository({
+      removeWorktree: vi.fn(async () => {
+        throw new Error("it is locked")
+      }),
+    })
+    expect(
+      await sourceControl.mergeSubagentWorktree("/wt", "/repo", "work")
+    ).toEqual({
+      ok: true,
+      merged: true,
+      fastForward: true,
+      warning:
+        "The Worktree at /wt could not be removed, so it is still there: it is locked",
+    })
+  })
+
   test("a refused merge keeps the Worktree and says why", async () => {
     const { repository, sourceControl } = fakeRepository({
       mergeInTree: vi.fn(async () => ({

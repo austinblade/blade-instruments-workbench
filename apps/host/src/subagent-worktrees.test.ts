@@ -130,6 +130,26 @@ describe("mergeSubagentWorktree", () => {
     expect(await branches(git)).toEqual(["main"])
   })
 
+  test("a locked Worktree is merged, and kept with a warning", async () => {
+    const { folder, git } = await repository()
+    const made = await sourceControl.createSubagentWorktree(folder, "worker")
+    if (!made) throw new Error("No Worktree")
+    writeFileSync(join(made.path, "b.txt"), "sub\n")
+    await git("worktree", "lock", made.path)
+    const outcome = await sourceControl.mergeSubagentWorktree(
+      made.path,
+      folder,
+      "work"
+    )
+    expect(outcome).toMatchObject({
+      ok: true,
+      merged: true,
+      warning: expect.stringContaining("could not be removed"),
+    })
+    expect(readFileSync(join(folder, "b.txt"), "utf8")).toBe("sub\n")
+    expect(existsSync(made.path)).toBe(true)
+  })
+
   test("a conflict is aborted, and the Worktree kept", async () => {
     const { folder, git } = await repository()
     const made = await sourceControl.createSubagentWorktree(folder, "worker")

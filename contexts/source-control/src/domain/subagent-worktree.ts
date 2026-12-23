@@ -10,6 +10,8 @@ export type SubagentMergeOutcome =
       /** False when the Worktree had nothing beyond its base: only removed. */
       merged: boolean
       fastForward: boolean
+      /** Said when the merge happened but its Worktree is still there. */
+      warning?: string
     }
   | { ok: false; error: string }
 

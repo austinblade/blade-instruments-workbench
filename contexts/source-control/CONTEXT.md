@@ -31,6 +31,7 @@ Session works in (its HEAD commit, if detached). Its branch is
 characters. It is merged back into that folder only when asked: its
 uncommitted Changes are committed, its branch is merged (fast-forward when
 it can), and the Worktree and its branch are removed. A merge that cannot
-happen is aborted and the Worktree kept. A folder outside a repository has
+happen is aborted and the Worktree kept; one that happened but whose
+Worktree can't be removed is still merged, with a warning. A folder outside a repository has
 none, and the Subagent works in the folder itself.
 _Avoid_: scratch tree, child worktree
