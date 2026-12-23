@@ -8,12 +8,14 @@ import { Switch } from "@/components/ui/switch"
 import { desktop } from "@/lib/desktop"
 import { WORKBENCH_VERSION } from "@/lib/version"
 
+import { setAskBeforeDiscarding, useAskBeforeDiscarding } from "./ask-discard"
 import { useHoldingSession, useUpdates } from "./updates"
 
 /*
  * General, in Settings: this copy of the Workbench, and how it stays
  * current. In Desktop, its Update: checked and fetched in the background,
- * installed only when I restart. In a browser, just the version.
+ * installed only when I restart. In a browser, just the version. And
+ * whether Discard in the Changes View asks first.
  */
 
 export function GeneralSection() {
@@ -31,6 +33,7 @@ export function GeneralSection() {
           says="Updates come with the Desktop app."
         />
       )}
+      <AskDiscardRow />
     </div>
   )
 }
@@ -145,6 +148,24 @@ function AutomaticRow({ automatic }: { automatic: boolean }) {
           aria-labelledby="settings-automatic-updates"
           checked={automatic}
           onCheckedChange={(on) => void desktop()?.updates.setAutomatic(on)}
+        />
+      }
+    />
+  )
+}
+
+function AskDiscardRow() {
+  const ask = useAskBeforeDiscarding()
+  return (
+    <Row
+      title="Ask before discarding"
+      titleId="settings-ask-discard"
+      says="Discard and Discard all ask first. Discarded changes can’t be recovered."
+      action={
+        <Switch
+          aria-labelledby="settings-ask-discard"
+          checked={ask}
+          onCheckedChange={setAskBeforeDiscarding}
         />
       }
     />

@@ -5,6 +5,7 @@ import { accountSteps } from "./steps/accounts"
 import { attachmentSteps } from "./steps/attachments"
 import { attentionSteps } from "./steps/attention"
 import { canvasSteps } from "./steps/canvas"
+import { discardSteps } from "./steps/discard"
 import { extensionSteps } from "./steps/extensions"
 import { frontDoorSteps } from "./steps/front-door"
 import { keyboardSearchSteps } from "./steps/keyboard-search"
@@ -51,6 +52,7 @@ for (const path of features)
       keyboardSearchSteps,
       canvasSteps,
       sourceControlSteps,
+      discardSteps,
       terminalSteps,
       extensionSteps,
       updateSteps,

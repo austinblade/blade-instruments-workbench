@@ -37,6 +37,41 @@ async function submitCommit(message: string) {
   )
 }
 
+/** Open the Canvas, if it is hidden, and a `label` Tab in it. */
+export async function openCanvasTab(label: string) {
+  const toggleSel =
+    "button[aria-label='Show the Canvas'], button[aria-label='Hide the Canvas']"
+  await poll(() => document.querySelector(toggleSel)).not.toBeNull()
+  const show = document.querySelector("button[aria-label='Show the Canvas']")
+  if (show) await clickEl(show)
+
+  const addSel =
+    "[data-slot=workbench-tabs][data-side=right] button[aria-label='Open a view']"
+  await poll(() => document.querySelector(addSel)).not.toBeNull()
+  await clickEl(document.querySelector(addSel)!)
+
+  const findOpt = () =>
+    [
+      ...document.querySelectorAll(
+        "[data-slot=workbench-tab-picker] :is([data-view], [data-open-view])"
+      ),
+    ].find((el) => el.textContent?.includes(label))
+  await poll(findOpt).not.toBeUndefined()
+  await clickEl(findOpt()!)
+  await poll(() =>
+    document.querySelector("[data-slot=workbench-tab-picker]")
+  ).toBeNull()
+  if (label === "Changes") {
+    await poll(() =>
+      document.querySelector("[data-changes-view]")
+    ).not.toBeNull()
+  } else if (label === "Terminal") {
+    await poll(() =>
+      document.querySelector("[data-terminal-view]")
+    ).not.toBeNull()
+  }
+}
+
 export const sourceControlSteps: Steps = (step) => {
   step(
     "a Session in a git repository with staged {string} and unstaged {string}",
@@ -112,39 +147,7 @@ export const sourceControlSteps: Steps = (step) => {
     }
   )
 
-  step("I open the {string} Tab in the Canvas", async (label: string) => {
-    const toggleSel =
-      "button[aria-label='Show the Canvas'], button[aria-label='Hide the Canvas']"
-    await poll(() => document.querySelector(toggleSel)).not.toBeNull()
-    const show = document.querySelector("button[aria-label='Show the Canvas']")
-    if (show) await clickEl(show)
-
-    const addSel =
-      "[data-slot=workbench-tabs][data-side=right] button[aria-label='Open a view']"
-    await poll(() => document.querySelector(addSel)).not.toBeNull()
-    await clickEl(document.querySelector(addSel)!)
-
-    const findOpt = () =>
-      [
-        ...document.querySelectorAll(
-          "[data-slot=workbench-tab-picker] :is([data-view], [data-open-view])"
-        ),
-      ].find((el) => el.textContent?.includes(label))
-    await poll(findOpt).not.toBeUndefined()
-    await clickEl(findOpt()!)
-    await poll(() =>
-      document.querySelector("[data-slot=workbench-tab-picker]")
-    ).toBeNull()
-    if (label === "Changes") {
-      await poll(() =>
-        document.querySelector("[data-changes-view]")
-      ).not.toBeNull()
-    } else if (label === "Terminal") {
-      await poll(() =>
-        document.querySelector("[data-terminal-view]")
-      ).not.toBeNull()
-    }
-  })
+  step("I open the {string} Tab in the Canvas", openCanvasTab)
 
   step("I stage {string}", async (file: string) => {
     await clickEl(document.querySelector(`button[aria-label="Stage ${file}"]`)!)
@@ -153,12 +156,6 @@ export const sourceControlSteps: Steps = (step) => {
   step("I unstage {string}", async (file: string) => {
     await clickEl(
       document.querySelector(`button[aria-label="Unstage ${file}"]`)!
-    )
-  })
-
-  step("I discard {string}", async (file: string) => {
-    await clickEl(
-      document.querySelector(`button[aria-label="Discard ${file}"]`)!
     )
   })
 

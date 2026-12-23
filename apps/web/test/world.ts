@@ -60,6 +60,7 @@ export class World {
     delete (navigator as { clipboard?: unknown }).clipboard
     window.localStorage.removeItem("workbench:canvas")
     window.localStorage.removeItem("workbench:theme")
+    window.localStorage.removeItem("workbench:ask-discard")
     document.documentElement.classList.remove("dark")
     FakeDesktop.uninstall()
     await this.workbench.stop()

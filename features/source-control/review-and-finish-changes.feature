@@ -48,6 +48,56 @@ Feature: Review and finish Changes
       When I switch to a Session in a folder that is not a git repository
       Then the Canvas does not offer a "Changes" View
 
+  Rule: Discarding asks first, unless I've said not to
+
+    @web
+    Scenario: Discarding a file asks before it's lost
+      Given a Session in a git repository with unstaged "src/parse.ts"
+      When I open the "Changes" Tab in the Canvas
+      And I choose Discard on "src/parse.ts"
+      Then a dialog asks "Discard changes to parse.ts?"
+      When I cancel
+      Then "src/parse.ts" is still under Unstaged
+      When I choose Discard on "src/parse.ts"
+      And I confirm the discard
+      Then "src/parse.ts" is gone from the Changes View
+
+    @web
+    Scenario: A new file says it will be deleted
+      Given a Session in a git repository with untracked "notes.txt"
+      When I open the "Changes" Tab in the Canvas
+      And I choose Discard on "notes.txt"
+      Then a dialog asks "Delete notes.txt?"
+
+    @web
+    Scenario: Discard all asks once for every file
+      Given a Session in a git repository with 3 unstaged files
+      When I open the "Changes" Tab in the Canvas
+      And I choose Discard all
+      Then a dialog asks "Discard 3 files?"
+
+    @web
+    Scenario: Don't ask again discards at once from then on
+      Given a Session in a git repository with unstaged "a.ts" and "b.ts"
+      When I open the "Changes" Tab in the Canvas
+      And I discard "a.ts" with Don't ask again ticked
+      And I choose Discard on "b.ts"
+      Then "b.ts" is gone from the Changes View without a dialog
+      And Settings shows Ask before discarding off
+
+    @web
+    Scenario: Turning Ask before discarding back on in Settings asks again
+      Given I have turned off Ask before discarding
+      When I turn on Ask before discarding in Settings
+      And I choose Discard on a file in the Changes View
+      Then a dialog asks before it's lost
+
+    @web
+    Scenario: Ask before discarding is kept across a reload
+      Given I have turned off Ask before discarding
+      When I reload the Workbench
+      Then Settings shows Ask before discarding off
+
   Rule: Committing records only staged Changes and always runs hooks
 
     @host

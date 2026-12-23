@@ -57,7 +57,8 @@ const SECTIONS: Section[] = [
     title: "General",
     blurb: "This copy of Workbench and how it stays current.",
     icon: <SlidersHorizontalIcon />,
-    keywords: "version update updates restart download about",
+    keywords:
+      "version update updates restart download about discard ask confirm changes",
     body: () => <GeneralSection />,
   },
   {
