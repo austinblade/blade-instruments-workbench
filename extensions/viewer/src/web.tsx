@@ -318,7 +318,7 @@ function ViewerView(props: ExtensionWebViewProps) {
       data-viewer
       data-viewer-doc={active.path}
       data-viewer-mode={mode}
-      className="flex h-full min-h-0 flex-col bg-paper"
+      className="flex h-full min-h-0 min-w-0 flex-col bg-paper"
     >
       <ViewerSubStrip
         docs={docs}

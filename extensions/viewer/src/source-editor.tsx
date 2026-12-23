@@ -46,6 +46,8 @@ const theme = EditorView.theme({
   "&": {
     flex: "1",
     minHeight: "0",
+    // Long lines scroll inside the editor rather than widening the Canvas.
+    minWidth: "0",
     color: "var(--ink)",
     // The face and size come from the host's utilities: the type tokens are
     // inlined into them, so there is no `--font-mono` variable to read.
@@ -180,7 +182,7 @@ export function ViewerSourceEditor({
     <div
       ref={host}
       data-viewer-source
-      className="flex min-h-0 flex-1 bg-paper-well font-mono text-code ligatures-none"
+      className="flex min-h-0 min-w-0 flex-1 bg-paper-well font-mono text-code ligatures-none"
     />
   )
 }
