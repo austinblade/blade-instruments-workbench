@@ -11,6 +11,11 @@ import {
 } from "./mutations.ts"
 import { readChanges, readFileDiff } from "./status.ts"
 import {
+  countUnmergedCommits,
+  readHeadCommit,
+  removeWorktree,
+} from "./subagent.ts"
+import {
   createWorktree,
   mergeInTree,
   readCommonDir,
@@ -47,5 +52,10 @@ export function createGitRepository(
       readFinishContext(git, project, baseBranch),
     mergeInTree: (receivingPath, sourceBranch, baseBranch) =>
       mergeInTree(git, receivingPath, sourceBranch, baseBranch),
+    headCommit: (folder) => readHeadCommit(git, folder),
+    unmergedCommits: (folder, branch) =>
+      countUnmergedCommits(git, folder, branch),
+    removeWorktree: (folder, path, branch) =>
+      removeWorktree(git, folder, path, branch),
   }
 }

@@ -42,6 +42,16 @@ export type Repository = {
     sourceBranch: string,
     baseBranch: string
   ): Promise<MergeOutcome>
+  /** The commit `folder`'s HEAD is on, or null without one. */
+  headCommit(folder: string): Promise<string | null>
+  /** How many commits `branch` has that `folder`'s HEAD does not. */
+  unmergedCommits(folder: string, branch: string): Promise<number>
+  /**
+   * Remove the Worktree at `path` and delete its `branch`, from `folder`,
+   * another tree of the same repository. Refuses (throws) if the Worktree
+   * has uncommitted Changes or `branch` is not merged into `folder`'s HEAD.
+   */
+  removeWorktree(folder: string, path: string, branch: string): Promise<void>
 }
 
 /** Remembers a person's chosen Base Branch override per canonical repo key. */
