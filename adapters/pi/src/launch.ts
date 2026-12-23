@@ -3,7 +3,9 @@ import { homedir } from "node:os"
 import { isAbsolute, join, relative, resolve, sep } from "node:path"
 import { fileURLToPath } from "node:url"
 
-import type { RuntimeSkill } from "@workbench/agent-runtime"
+import type { RuntimeAgent, RuntimeSkill } from "@workbench/agent-runtime"
+
+import { builtInsOf } from "./tools.ts"
 
 /*
  * How a pi child starts (adr/0004): the pinned package's `./rpc-entry`,
@@ -142,18 +144,38 @@ export function environment(
   }
 }
 
+/** What a pi child starts with, beyond the flags every child has. */
+export type ChildArgs = {
+  /** A model server on this machine for the Agent to use. */
+  localModel?: LocalModel
+  /** The Session pi resumes in its working folder (adr/0010). */
+  sessionId?: string
+  /** More pi extensions it loads, after the adapter's own. */
+  extensions?: readonly string[]
+  /** The Skills it offers, each by its SKILL.md. */
+  skills?: readonly RuntimeSkill[]
+  /** The Named Agent it is, if any. */
+  agent?: RuntimeAgent
+  /** The names of the Agent Tools the Host registers in it. */
+  agentTools?: readonly string[]
+}
+
 /**
  * The arguments after Node's own: the entry, then pi's flags; with
  * `sessionId`, the Session pi resumes in its working folder (adr/0010);
  * a `--skill` for each of `skills`' SKILL.md; the adapter's own pi
- * extension, and `extensions` after it.
+ * extension, and `extensions` after it; and a Named Agent's (`agentFlags`).
  */
 export function piArgs(
   entry: string,
-  localModel?: LocalModel,
-  sessionId?: string,
-  extensions: readonly string[] = [],
-  skills: readonly RuntimeSkill[] = []
+  {
+    localModel,
+    sessionId,
+    extensions = [],
+    skills = [],
+    agent,
+    agentTools = [],
+  }: ChildArgs = {}
 ) {
   return [
     entry,
@@ -164,6 +186,25 @@ export function piArgs(
     fileURLToPath(new URL("./model-refresh.ts", import.meta.url)),
     ...extensions.flatMap((path) => ["-e", path]),
     ...(localModel ? ["--model", `${LOCAL_PROVIDER}/${localModel.model}`] : []),
+    ...(agent ? agentFlags(agent, agentTools) : []),
+  ]
+}
+
+/**
+ * A Named Agent's flags: its instructions appended to pi's system prompt,
+ * and, if it limits its Tool Kinds, pi's tools allowlisted to the built-ins
+ * of those kinds. pi's allowlist filters extension tools too, so the Host's
+ * own Agent Tools are named in it as well.
+ */
+function agentFlags(agent: RuntimeAgent, agentTools: readonly string[]) {
+  const prompt = ["--append-system-prompt", agent.instructions]
+  if (!agent.tools) return prompt
+  const allowed = [...builtInsOf(agent.tools), ...agentTools]
+  return [
+    ...prompt,
+    ...(allowed.length
+      ? ["--tools", allowed.join(",")]
+      : ["--no-builtin-tools"]),
   ]
 }
 

@@ -1,4 +1,9 @@
-import type { Event, ModelChoice, NewAttachment } from "@workbench/host-api"
+import type {
+  Event,
+  ModelChoice,
+  NewAttachment,
+  ToolKind,
+} from "@workbench/host-api"
 
 export type { ModelChoice }
 
@@ -67,6 +72,36 @@ export type RuntimeToolHandler = (
 export type RuntimeSessionTools = {
   readonly tools: readonly RuntimeTool[]
   readonly call: RuntimeToolHandler
+}
+
+/** A Named Agent as the Agent Runtime needs it (contexts/projects, Named Agent). */
+export type RuntimeAgent = {
+  readonly name: string
+  /** Its instructions, followed on top of the Agent Runtime's own. */
+  readonly instructions: string
+  /**
+   * The only Tool Kinds its built-in tools may be; all when absent. Agent
+   * Tools from Extensions are unaffected.
+   */
+  readonly tools?: readonly ToolKind[]
+}
+
+/** How a Session's Agent is set up when it opens, resumes, forks or clones. */
+export type RuntimeOpening = {
+  /**
+   * What it runs on; the Agent Runtime's own choice when absent. Its
+   * Thinking Level is one the Model supports.
+   */
+  readonly model?: ModelChoice
+  /**
+   * Exactly the Skills it is offered, and no others: none from the
+   * person's home folder, nor from anywhere else it might look.
+   */
+  readonly skills?: readonly RuntimeSkill[]
+  /** Agent Tools from Enabled Extensions, and their handler. */
+  readonly tools?: RuntimeSessionTools
+  /** The Named Agent it is, if not the Default Agent. */
+  readonly agent?: RuntimeAgent
 }
 
 /** Which optional operations this Agent Runtime supports. */
@@ -149,31 +184,23 @@ export type SignInAttempt = {
 export interface AgentRuntime {
   readonly capabilities: Capabilities
   /**
-   * Open a Session whose Agent works in `directory`, on `model` if given or
-   * else the Agent Runtime's own choice. `model` says what it runs on, if
-   * anything can be: its Thinking Level is one the Model supports.
-   *
-   * Its Agent is offered exactly `skills`, and no others: none from the
-   * person's home folder, nor from anywhere else it might look.
+   * Open a Session whose Agent works in `directory`, set up as `opening`
+   * says. It resolves with what the Agent runs on, if anything can be.
    */
   open(
     directory: string,
-    model?: ModelChoice,
-    skills?: readonly RuntimeSkill[],
-    tools?: RuntimeSessionTools
+    opening?: RuntimeOpening
   ): Promise<RuntimeSession & { model: ModelChoice | null }>
   /**
    * Reopen a Session this Agent Runtime opened before, perhaps before a
-   * restart, with its Agent's memory of it (adr/0010); on `model` if given.
-   * Its Agent is offered exactly `skills`, as `open` says. A Session it has
-   * open comes back as it is, with the Skills it has. Rejects if it can't.
+   * restart, with its Agent's memory of it (adr/0010), set up as `opening`
+   * says. A Session it has open comes back as it is, with the Skills it
+   * has. Rejects if it can't.
    */
   resume(
     sessionId: string,
     directory: string,
-    model?: ModelChoice,
-    skills?: readonly RuntimeSkill[],
-    tools?: RuntimeSessionTools
+    opening?: RuntimeOpening
   ): Promise<RuntimeSession & { model: ModelChoice | null }>
   /**
    * Fork a Session before its `promptIndex`-th Prompt (0-based) into a new
@@ -184,9 +211,7 @@ export interface AgentRuntime {
     sessionId: string,
     directory: string,
     promptIndex: number,
-    model?: ModelChoice,
-    skills?: readonly RuntimeSkill[],
-    tools?: RuntimeSessionTools
+    opening?: RuntimeOpening
   ): Promise<RuntimeSession & { model: ModelChoice | null }>
   /**
    * Clone a Session at its current end into a new Session in `directory`,
@@ -195,9 +220,7 @@ export interface AgentRuntime {
   clone(
     sessionId: string,
     directory: string,
-    model?: ModelChoice,
-    skills?: readonly RuntimeSkill[],
-    tools?: RuntimeSessionTools
+    opening?: RuntimeOpening
   ): Promise<RuntimeSession & { model: ModelChoice | null }>
   /**
    * Ask a Session's Agent something. Resolves once the Agent has taken it

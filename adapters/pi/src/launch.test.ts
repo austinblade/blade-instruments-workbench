@@ -8,7 +8,7 @@ const skills = [
 ]
 
 test("each of a Session's Skills reaches pi by --skill, with discovery off", () => {
-  const args = piArgs("/pi/rpc-entry.js", undefined, undefined, [], skills)
+  const args = piArgs("/pi/rpc-entry.js", { skills })
   expect(args).toEqual(expect.arrayContaining([...PI_FLAGS]))
   expect(args).toContain("--no-skills")
   const given = args.flatMap((arg, at) =>
@@ -19,4 +19,42 @@ test("each of a Session's Skills reaches pi by --skill, with discovery off", () 
 
 test("a Session with no Skills passes pi none", () => {
   expect(piArgs("/pi/rpc-entry.js")).not.toContain("--skill")
+})
+
+const after = (args: string[], flag: string) =>
+  args.flatMap((arg, at) => (arg === flag ? [args[at + 1]] : []))
+
+const reviewer = { name: "reviewer", instructions: "Review; change nothing." }
+
+test("a Named Agent's instructions reach pi appended to its system prompt", () => {
+  const args = piArgs("/pi/rpc-entry.js", { agent: reviewer })
+  expect(after(args, "--append-system-prompt")).toEqual([reviewer.instructions])
+  expect(args).not.toContain("--tools")
+})
+
+test("a Named Agent's Tool Kinds allow only pi's built-ins of those kinds, and the Host's Agent Tools", () => {
+  const args = piArgs("/pi/rpc-entry.js", {
+    agent: { ...reviewer, tools: ["read", "search"] },
+    agentTools: ["view_file"],
+  })
+  expect(after(args, "--tools")).toEqual(["read,grep,find,ls,view_file"])
+})
+
+test("a Named Agent that may change files and run commands gets edit, write and bash", () => {
+  const args = piArgs("/pi/rpc-entry.js", {
+    agent: { ...reviewer, tools: ["change", "command"] },
+  })
+  expect(after(args, "--tools")).toEqual(["edit,write,bash"])
+})
+
+test("a Named Agent with no Tool Kinds keeps only Extension tools", () => {
+  const args = piArgs("/pi/rpc-entry.js", { agent: { ...reviewer, tools: [] } })
+  expect(args).toContain("--no-builtin-tools")
+  expect(args).not.toContain("--tools")
+})
+
+test("the Default Agent passes pi no instructions and no tool limits", () => {
+  const args = piArgs("/pi/rpc-entry.js")
+  expect(args).not.toContain("--append-system-prompt")
+  expect(args).not.toContain("--tools")
 })

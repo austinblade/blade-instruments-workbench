@@ -248,7 +248,7 @@ export async function smoke(runner: ProcessRunner, capture = false) {
       modelId: "fake-thinking",
       thinking: "high",
     } as const
-    const switching = await runtime.open(directory, thinking)
+    const switching = await runtime.open(directory, { model: thinking })
     assert.deepEqual(switching.model, thinking)
     const reported: AgentEvent[] = []
     runtime.events(switching.id, (event) => reported.push(event))
@@ -281,7 +281,7 @@ export async function smoke(runner: ProcessRunner, capture = false) {
     )
 
     scenario = "think"
-    const thinker = await runtime.open(directory, thinking)
+    const thinker = await runtime.open(directory, { model: thinking })
     model.next({ think: "The rows are built in export.ts", text: "Done." })
     const thought = untilSettled(thinker.id)
     await runtime.prompt(thinker.id, "Add a --json flag")

@@ -2,11 +2,14 @@ import { askAndWait } from "./fake-ask.ts"
 import type { Ask, Pause, ReplyPart, Run } from "./fake-script.ts"
 import { useTool } from "./fake-tools.ts"
 import { think, write, type Page } from "./fake-write.ts"
-import type { PromptAttachment } from "./port.ts"
+import type { PromptAttachment, RuntimeAgent } from "./port.ts"
+import type { ToolKind } from "@workbench/host-api"
 
 export type RunContext = {
   readonly run: Run
   readonly page: Page
+  /** Whether the Agent may make a Tool Call of `kind`. */
+  allows(kind: ToolKind): boolean
   nextId(prefix: string): string
   onStep(): void
   onSteer(text: string, attachments: readonly PromptAttachment[]): void
@@ -39,7 +42,8 @@ export async function workRun(context: RunContext, pause: Pause) {
         context.nextId(`t${++tools}`),
         part,
         page.emit,
-        page.delay
+        page.delay,
+        context.allows(part.kind ?? "other")
       )
     if (run.stopped) return
   }
@@ -59,4 +63,12 @@ async function askStep(
   context.run.asking = undefined
   context.onAnswered(ask.title, answer)
   if (then && !context.run.stopped) context.run.rest.unshift(...then(answer))
+}
+
+/**
+ * Whether `agent` may make a Tool Call of `kind`: any, unless it names the
+ * Tool Kinds its tools may be (port.ts, RuntimeAgent).
+ */
+export function allows(agent: RuntimeAgent | undefined, kind: ToolKind) {
+  return !agent?.tools || agent.tools.includes(kind)
 }

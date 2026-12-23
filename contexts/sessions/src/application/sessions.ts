@@ -214,16 +214,16 @@ export function createSessions({
     offered: Parameters<typeof forRuntime>[0],
     sessionTools?: Awaited<ReturnType<ToolCatalog["forProject"]>>
   ) => {
-    const skills = forRuntime(offered)
-    if (model) return agents.open(project, model, skills, sessionTools)
+    const opening = { skills: forRuntime(offered), tools: sessionTools }
+    if (model) return agents.open(project, { ...opening, model })
     const preferred = defaults.read()
     if (preferred)
       try {
-        return await agents.open(project, preferred, skills, sessionTools)
+        return await agents.open(project, { ...opening, model: preferred })
       } catch {
         // Its provider was signed out, or no longer offers it.
       }
-    return agents.open(project, undefined, skills, sessionTools)
+    return agents.open(project, opening)
   }
 
   /** A Session leaves the Host for good, and its Agent with it. */

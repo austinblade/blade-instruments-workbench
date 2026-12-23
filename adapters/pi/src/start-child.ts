@@ -1,6 +1,7 @@
 import { branchChild, type Branch } from "./branch.ts"
 import { within } from "./child.ts"
 import type {
+  RuntimeAgent,
   RuntimeSessionTools,
   RuntimeSkill,
 } from "@workbench/agent-runtime"
@@ -58,7 +59,7 @@ export type ChildListener = Pick<ConnectionOptions, "hear" | "accepted">
  * Process Runner (adr/0008), and wait for it to say its Session's id. With
  * `sessionId`, pi resumes that Session, or starts it under that id if it
  * never wrote it (adr/0010). Its Agent is offered `skills`, and no
- * others. `opening` holds it until it answers, so closing the runtime
+ * others, and is `agent`, if given. `opening` holds it until it answers, so closing the runtime
  * meanwhile stops it too.
  */
 export async function startChild(
@@ -71,12 +72,14 @@ export async function startChild(
     opening,
     branch,
     tools,
+    agent,
   }: {
     sessionId?: string
     skills: readonly RuntimeSkill[]
     opening: Set<RpcConnection>
     branch?: Branch
     tools?: RuntimeSessionTools
+    agent?: RuntimeAgent
   }
 ) {
   const paths = piPaths(options.stateDir)
@@ -85,13 +88,14 @@ export async function startChild(
     project: directory,
     purpose: "agent",
     command: options.node ?? process.execPath,
-    args: piArgs(
-      options.entry ?? rpcEntry(),
-      options.localModel,
+    args: piArgs(options.entry ?? rpcEntry(), {
+      localModel: options.localModel,
       sessionId,
-      extensionsWithTools(options.extensions, tools),
-      skills
-    ),
+      extensions: extensionsWithTools(options.extensions, tools),
+      skills,
+      agent,
+      agentTools: tools?.tools.map((tool) => tool.name),
+    }),
     cwd: directory,
     env: environment(options.environment ?? process.env, paths),
   })

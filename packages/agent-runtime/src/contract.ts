@@ -325,7 +325,7 @@ export function agentRuntimeContract(
     test("a Session opens on the Model it is asked to", async () => {
       const { runtime, directory } = await start()
       const { model, choice } = await signedInModel()
-      const session = await runtime.open(directory, choice)
+      const session = await runtime.open(directory, { model: choice })
       expect(session.model).toEqual({
         ...choice,
         thinking: clampThinking(model.thinking, "high"),
