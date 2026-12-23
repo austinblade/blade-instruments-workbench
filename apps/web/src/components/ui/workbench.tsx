@@ -1053,6 +1053,53 @@ function WorkbenchTabStrip({
 
   const focusTab = (id: string) => listRef.current?.ownerDocument.getElementById(tabId(group, side, id))?.focus()
 
+  // A tab closed from the keyboard hands focus to the tab shown next, or to
+  // the + when none is left, rather than dropping it on the page.
+  const refocus = React.useRef(false)
+  const closeFromKeyboard = (id: string) => {
+    refocus.current = true
+    closeTab(id)
+  }
+  // Before paint, so a second Delete pressed straight after lands on the new tab.
+  React.useLayoutEffect(() => {
+    if (!refocus.current) return
+    refocus.current = false
+    if (view[side]) focusTab(view[side])
+    else listRef.current?.parentElement?.querySelector<HTMLElement>('[data-tab-add]')?.focus()
+  })
+
+  // The strip scrolls within itself when its tabs don't fit. Whichever tab is
+  // showing is scrolled into view, and a rule marks each edge with more past
+  // it, since the scrollbar is hidden.
+  const [edges, setEdges] = React.useState({ start: false, end: false })
+  const measure = React.useEffectEvent(() => {
+    const list = listRef.current
+    if (!list) return
+    const start = list.scrollLeft > 0
+    const end = list.scrollLeft + list.clientWidth < list.scrollWidth - 1
+    if (start !== edges.start || end !== edges.end) setEdges({ start, end })
+  })
+  React.useEffect(() => {
+    const list = listRef.current
+    if (!list) return
+    const observer = new ResizeObserver(() => measure())
+    observer.observe(list)
+    for (const child of Array.from(list.children)) observer.observe(child)
+    return () => observer.disconnect()
+  }, [ids])
+  const showing = view[side]
+  React.useEffect(() => {
+    const list = listRef.current
+    const tab = showing ? list?.ownerDocument.getElementById(tabId(group, side, showing))?.parentElement : undefined
+    if (!list || !tab) return
+    // By hand, not `scrollIntoView`, which would scroll the page as well.
+    const left = tab.offsetLeft
+    const right = left + tab.offsetWidth
+    if (left < list.scrollLeft) list.scrollLeft = left
+    else if (right > list.scrollLeft + list.clientWidth) list.scrollLeft = right - list.clientWidth
+    measure()
+  }, [showing, ids, group, side])
+
   return (
     <div data-slot="workbench-tabs" data-side={side} className="flex h-10 shrink-0 items-center gap-1 border-b px-2">
       <div className="flex min-w-0 flex-1 items-center gap-1">
@@ -1061,8 +1108,20 @@ function WorkbenchTabStrip({
           role="tablist"
           aria-label={side === 'left' ? 'Primary views' : 'Secondary views'}
           data-drop-target={drop ? '' : undefined}
-          className="relative flex min-w-0 items-center gap-1 overflow-x-auto"
+          data-scroll-start={edges.start || undefined}
+          data-scroll-end={edges.end || undefined}
+          className="relative flex min-w-0 items-center gap-1 overflow-x-auto scrollbar-none data-scroll-start:border-l data-scroll-end:border-r"
+          onScroll={() => measure()}
           onKeyDown={(event) => {
+            // Delete closes the focused tab (Backspace is the Mac's Delete key).
+            if (event.key === 'Delete' || event.key === 'Backspace') {
+              const id = (event.target as HTMLElement).closest<HTMLElement>('[data-slot=workbench-tab]')?.dataset.tab
+              if (!id) return
+              event.preventDefault()
+              closeFromKeyboard(id)
+              return
+            }
+            if ((event.target as HTMLElement).getAttribute('role') !== 'tab') return
             const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key]
             if (!step || !view[side]) return
             event.preventDefault()
@@ -1098,6 +1157,7 @@ function WorkbenchTabStrip({
                 <ContextMenuTrigger asChild>
                   <div
                     data-slot="workbench-tab"
+                    data-tab={id}
                     data-state={selected ? 'active' : 'inactive'}
                     data-dragging={dragging === id || undefined}
                     draggable
@@ -1111,7 +1171,9 @@ function WorkbenchTabStrip({
                     onAuxClick={(event) => {
                       if (event.button === 1) closeTab(id)
                     }}
-                    className="group/tab relative flex h-7 max-w-44 shrink-0 items-center border border-transparent text-muted-foreground hover:bg-sidebar-accent hover:text-foreground data-dragging:opacity-40 data-[state=active]:border-border data-[state=active]:bg-sidebar-accent data-[state=active]:text-foreground"
+                    // Tabs give up their labels before the strip scrolls; the
+                    // showing one keeps its whole name.
+                    className="group/tab relative flex h-7 max-w-44 min-w-16 shrink items-center border data-[state=active]:shrink-0 border-transparent text-muted-foreground hover:bg-sidebar-accent hover:text-foreground data-dragging:opacity-40 data-[state=active]:border-border data-[state=active]:bg-sidebar-accent data-[state=active]:text-foreground"
                   >
                     <button
                       type="button"
@@ -1119,6 +1181,7 @@ function WorkbenchTabStrip({
                       id={tabId(group, side, id)}
                       aria-selected={selected}
                       aria-label={badgedLabel(item)}
+                      aria-keyshortcuts="Delete"
                       tabIndex={selected ? 0 : -1}
                       onClick={() => show(id)}
                       // Inside the strip, which scrolls and so clips an outline drawn outside.
@@ -1128,12 +1191,15 @@ function WorkbenchTabStrip({
                       <span className="truncate">{item.label}</span>
                       <ViewBadge badge={item.badge} />
                     </button>
+                    {/* The showing tab's close is the next Tab stop after it;
+                        the others are reached by showing them first. */}
                     <button
                       type="button"
+                      data-slot="workbench-tab-close"
                       aria-label={`Close ${item.label}`}
-                      tabIndex={-1}
-                      onClick={() => closeTab(id)}
-                      className="mr-1 flex size-5 shrink-0 items-center justify-center opacity-0 group-hover/tab:opacity-100 group-data-[state=active]/tab:opacity-100 hover:bg-background [&_svg]:size-3"
+                      tabIndex={selected ? 0 : -1}
+                      onClick={(event) => (event.detail === 0 ? closeFromKeyboard(id) : closeTab(id))}
+                      className="mr-1 flex size-5 shrink-0 items-center justify-center opacity-0 group-focus-within/tab:opacity-100 group-hover/tab:opacity-100 group-data-[state=active]/tab:opacity-100 hover:bg-background focus-visible:-outline-offset-1 [&_svg]:size-3"
                     >
                       <XIcon />
                     </button>
@@ -1214,7 +1280,9 @@ function WorkbenchTabPicker({
   const trimmed = query.trim().toLowerCase()
   const matches = (item: WorkbenchView) => !trimmed || item.label.toLowerCase().includes(trimmed)
 
+  // An open tab is listed once, under Open tabs.
   const addable = layout[side]
+    .filter((id) => !tabs[side].includes(id))
     .map((id) => views.find((candidate) => candidate.id === id))
     .filter((item): item is WorkbenchView => item !== undefined && matches(item))
   const openTabs = tabs[side]
@@ -1227,6 +1295,21 @@ function WorkbenchTabPicker({
     onOpenChange(false)
   }
 
+  // Closing the picker hands focus back to +, which would open its tooltip
+  // over whatever sits below. It stays quiet until the pointer leaves + or
+  // focus does.
+  const [tip, setTip] = React.useState(false)
+  const quiet = React.useRef(false)
+  const wasOpen = React.useRef(open)
+  React.useEffect(() => {
+    if (wasOpen.current && !open) quiet.current = true
+    if (open) setTip(false)
+    wasOpen.current = open
+  }, [open])
+  const wake = () => {
+    quiet.current = false
+  }
+
   return (
     <Popover
       open={open}
@@ -1235,10 +1318,18 @@ function WorkbenchTabPicker({
         onOpenChange(next)
       }}
     >
-      <Tooltip>
+      <Tooltip open={tip} onOpenChange={(next) => setTip(next && !open && !quiet.current)}>
         <TooltipTrigger asChild>
           <PopoverTrigger asChild>
-            <Button variant="ghost" size="icon-sm" aria-label="Open a view" className="shrink-0">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              data-tab-add=""
+              aria-label="Open a view"
+              className="shrink-0"
+              onPointerLeave={wake}
+              onBlur={wake}
+            >
               <PlusIcon />
             </Button>
           </PopoverTrigger>

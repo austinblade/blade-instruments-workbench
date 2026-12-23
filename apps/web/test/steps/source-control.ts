@@ -127,7 +127,7 @@ export const sourceControlSteps: Steps = (step) => {
     const findOpt = () =>
       [
         ...document.querySelectorAll(
-          "[data-slot=workbench-tab-picker] [data-view]"
+          "[data-slot=workbench-tab-picker] :is([data-view], [data-open-view])"
         ),
       ].find((el) => el.textContent?.includes(label))
     await poll(findOpt).not.toBeUndefined()

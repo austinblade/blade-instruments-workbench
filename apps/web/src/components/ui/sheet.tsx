@@ -58,9 +58,9 @@ function SheetContent({
           'fixed z-50 flex flex-col gap-4 overflow-y-auto border-rule bg-popover text-small text-popover-foreground duration-200 ease-in-out',
           'data-[side=bottom]:inset-x-0 data-[side=bottom]:bottom-0 data-[side=bottom]:h-auto data-[side=bottom]:max-h-full data-[side=bottom]:border-t',
           'data-[side=top]:inset-x-0 data-[side=top]:top-0 data-[side=top]:h-auto data-[side=top]:max-h-full data-[side=top]:border-b',
-          // Three quarters of a narrow screen; 384px from sm up.
-          'data-[side=left]:inset-y-0 data-[side=left]:left-0 data-[side=left]:w-3/4 data-[side=left]:border-r sm:data-[side=left]:w-96',
-          'data-[side=right]:inset-y-0 data-[side=right]:right-0 data-[side=right]:w-3/4 data-[side=right]:border-l sm:data-[side=right]:w-96',
+          // All of a narrow screen but a 48px strip of backdrop to tap away; 384px from sm up.
+          'data-[side=left]:inset-y-0 data-[side=left]:left-0 data-[side=left]:w-sheet data-[side=left]:border-r sm:data-[side=left]:w-96',
+          'data-[side=right]:inset-y-0 data-[side=right]:right-0 data-[side=right]:w-sheet data-[side=right]:border-l sm:data-[side=right]:w-96',
           'data-[state=open]:animate-in data-[state=closed]:animate-out',
           'data-[side=bottom]:data-[state=open]:slide-in-from-bottom data-[side=left]:data-[state=open]:slide-in-from-left data-[side=right]:data-[state=open]:slide-in-from-right data-[side=top]:data-[state=open]:slide-in-from-top',
           'data-[side=bottom]:data-[state=closed]:slide-out-to-bottom data-[side=left]:data-[state=closed]:slide-out-to-left data-[side=right]:data-[state=closed]:slide-out-to-right data-[side=top]:data-[state=closed]:slide-out-to-top',

@@ -48,7 +48,7 @@ async function openSessionAndTerminalTab(project: string) {
   const findOpt = () =>
     [
       ...document.querySelectorAll(
-        "[data-slot=workbench-tab-picker] [data-view]"
+        "[data-slot=workbench-tab-picker] :is([data-view], [data-open-view])"
       ),
     ].find((el) => el.textContent?.includes("Terminal"))
   await poll(findOpt).not.toBeUndefined()

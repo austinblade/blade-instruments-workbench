@@ -127,6 +127,22 @@
     outline: 1px solid var(--ring);
     outline-offset: 2px;
   }
+  /* A search field's clear button is the browser's own, a blue circle in
+     WebKit. Redrawn as the system's x: 16px, muted, foreground on hover. The
+     SVG is only the mask's shape; its colour is the background. */
+  input[type='search']::-webkit-search-cancel-button {
+    appearance: none;
+    width: var(--space-4);
+    height: var(--space-4);
+    margin-left: var(--space-2);
+    background-color: var(--muted-foreground);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='square'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+    cursor: pointer;
+  }
+  input[type='search']::-webkit-search-cancel-button:hover {
+    background-color: var(--foreground);
+  }
 }
 
 /* Long-form documentation set in the interface face. */
@@ -158,6 +174,16 @@
   .doc p,
   .doc li {
     max-width: 68ch;
+  }
+  /* A long unbroken token (a URL, a path, a hash) breaks rather than running
+     out of its column. "anywhere", not "break-word", so a flex or grid item
+     can still shrink below the token's width. Table cells keep their words. */
+  .doc p,
+  .doc li,
+  .doc blockquote,
+  .doc h2,
+  .doc h3 {
+    overflow-wrap: anywhere;
   }
   .doc ul:not([class]) {
     list-style: none;
@@ -265,6 +291,13 @@
     calc(var(--space-1) * 72),
     var(--radix-select-content-available-height, var(--radix-popper-available-height, var(--available-height, 100vh)))
   );
+}
+
+/* A side sheet on a narrow screen: the whole width but a 48px strip of
+   backdrop, which is what taps it away. A width less a step is a calc, which
+   no Tailwind class can write without an arbitrary value. */
+@utility w-sheet {
+  width: calc(100% - var(--space-7));
 }
 
 /* A strip that scrolls sideways but shows no bar, for rows that say they
