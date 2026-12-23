@@ -196,7 +196,7 @@ export const sourceControlSteps: Steps = (step) => {
   step(
     "I choose branch {string} in the tree picker and send {string}",
     async (branch: string, prompt: string) => {
-      await clickEl(document.querySelector('button[aria-label="Tree mode"]')!)
+      await clickEl(document.querySelector("button[data-tree-mode]")!)
       await poll(() =>
         document.querySelector('button[aria-label="Choose branch"]')
       ).not.toBeNull()
@@ -216,7 +216,7 @@ export const sourceControlSteps: Steps = (step) => {
   )
 
   step("I turn off New worktree in the tree picker", async () => {
-    await clickEl(document.querySelector('button[aria-label="Tree mode"]')!)
+    await clickEl(document.querySelector("button[data-tree-mode]")!)
     await poll(() =>
       document.querySelector('button[aria-label="New worktree"]')
     ).not.toBeNull()
@@ -336,7 +336,7 @@ export const sourceControlSteps: Steps = (step) => {
     "the tree picker is set to {string} on {string}",
     (label: string, branch: string) => {
       const text =
-        document.querySelector('[aria-label="Tree mode"]')?.textContent ?? ""
+        document.querySelector("button[data-tree-mode]")?.textContent ?? ""
       expect(text).toContain(label)
       expect(text).toContain(branch)
     }

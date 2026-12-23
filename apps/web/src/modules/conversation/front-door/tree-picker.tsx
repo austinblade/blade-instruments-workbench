@@ -5,7 +5,7 @@ import {
   GitBranchIcon,
   GitForkIcon,
 } from "lucide-react"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
@@ -48,7 +48,7 @@ export function TreePicker({
     const onPointerDown = (event: MouseEvent) => {
       if (!wrapRef.current?.contains(event.target as Node)) setOpen(false)
     }
-    const onKeyDown = (event: KeyboardEvent) => {
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key === "Escape") setOpen(false)
     }
     window.addEventListener("mousedown", onPointerDown)
@@ -71,13 +71,12 @@ export function TreePicker({
     <div
       ref={wrapRef}
       data-project-branch={branch}
-      className="relative inline-flex max-w-full"
+      className="inline-flex max-w-full sm:relative"
     >
       <Button
         type="button"
         variant="ghost"
         size="sm"
-        aria-label="Tree mode"
         aria-expanded={open}
         data-tree-mode={mode}
         disabled={disabled}
@@ -98,6 +97,7 @@ export function TreePicker({
         ) : (
           <>
             <GitBranchIcon aria-hidden className="size-3 shrink-0" />
+            <span className="sr-only">Branch</span>
             <span className="max-w-36 truncate">{branch}</span>
           </>
         )}
@@ -107,9 +107,9 @@ export function TreePicker({
       {open && (
         <div
           data-tree-menu
-          className="absolute top-full left-0 z-20 mt-1 flex flex-col border bg-background sm:flex-row"
+          className="absolute top-full right-0 left-0 z-20 mt-1 flex flex-col border bg-background sm:right-auto sm:flex-row"
         >
-          <div className="w-60 max-w-full py-1">
+          <div className="py-1 sm:w-60">
             <div className="px-3 py-1 font-pixel text-pixel-label text-muted-foreground uppercase">
               Where to work
             </div>
@@ -175,6 +175,10 @@ export function TreePicker({
   )
 }
 
+/**
+ * The branch list: a search field that keeps the focus, as a combobox,
+ * with the arrows moving through the matches and Enter choosing one.
+ */
 function BranchSubmenu({
   searchRef,
   query,
@@ -190,34 +194,66 @@ function BranchSubmenu({
   selected: string
   onSelect: (branch: string) => void
 }) {
+  const listId = useId()
+  // The chosen branch, until the search narrows the list.
+  const [highlighted, setHighlighted] = useState(() =>
+    Math.max(0, branches.indexOf(selected))
+  )
+  const active = branches[highlighted]
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    const count = branches.length
+    if (event.key === "ArrowDown" && count > 0) {
+      event.preventDefault()
+      setHighlighted((i) => (i + 1) % count)
+    } else if (event.key === "ArrowUp" && count > 0) {
+      event.preventDefault()
+      setHighlighted((i) => (i - 1 + count) % count)
+    } else if (event.key === "Enter" && active) {
+      event.preventDefault()
+      onSelect(active)
+    }
+  }
   return (
     <div
       data-branch-submenu
-      className="w-60 max-w-full border-t bg-background sm:border-t-0 sm:border-l"
+      className="border-t bg-background sm:w-60 sm:border-t-0 sm:border-l"
     >
       <input
         ref={searchRef}
         type="text"
+        role="combobox"
+        aria-expanded
+        aria-controls={listId}
+        aria-activedescendant={active ? `${listId}-${highlighted}` : undefined}
         aria-label="Search branches"
         placeholder="Search branches"
         value={query}
-        onChange={(event) => onQuery(event.target.value)}
+        onChange={(event) => {
+          onQuery(event.target.value)
+          setHighlighted(0)
+        }}
+        onKeyDown={onKeyDown}
         className="block h-9 w-full border-b bg-background px-3 text-small outline-none placeholder:text-muted-foreground"
       />
       <div
+        id={listId}
         role="listbox"
         aria-label="Branches"
         className="max-h-56 overflow-y-auto py-1"
       >
-        {branches.map((name) => (
+        {branches.map((name, i) => (
           <button
             key={name}
+            id={`${listId}-${i}`}
             type="button"
             role="option"
-            aria-selected={name === selected}
+            tabIndex={-1}
+            aria-selected={i === highlighted}
+            aria-checked={name === selected}
             data-branch-option={name}
+            onMouseEnter={() => setHighlighted(i)}
             onClick={() => onSelect(name)}
-            className="grid w-full grid-cols-[16px_1fr] items-center gap-x-2 px-3 py-1 text-left text-small hover:bg-paper-well aria-selected:bg-paper-well"
+            className="grid w-full grid-cols-[16px_1fr] items-center gap-x-2 px-3 py-1 text-left text-small aria-selected:bg-paper-well"
           >
             {name === selected ? (
               <CheckIcon aria-hidden className="size-4" />

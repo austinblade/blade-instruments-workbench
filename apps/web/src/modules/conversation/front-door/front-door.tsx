@@ -188,7 +188,7 @@ export function FrontDoor({
                 ref={field}
                 aria-label="Prompt"
                 {...completions.field}
-                placeholder="Ask the Agent…  @ for files, / for skills"
+                placeholder="Ask the Agent… @ for files, / for skills"
                 rows={2}
                 value={text}
                 disabled={busy}
