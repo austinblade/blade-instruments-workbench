@@ -78,8 +78,8 @@ export function SkillsSection() {
             </ul>
           ) : (
             <p className="text-small text-muted-foreground">
-              No skills yet. Put a folder with a SKILL.md here, and the next
-              Session can use it.
+              No skills yet. Put a folder with a <Code>SKILL.md</Code> here, and
+              the next Session can use it.
             </p>
           ))}
       </Group>
@@ -99,15 +99,16 @@ function SkillRow({ skill }: { skill: FolderSkill }) {
     <li
       data-skill={skill.name}
       data-offered={!problem}
-      className={cn(
-        "flex flex-col border-b border-rule py-3",
-        problem && "text-destructive"
-      )}
+      className="flex flex-col border-b border-rule py-3"
     >
       <span className="font-mono text-small font-medium">{skill.name}</span>
       <span
         data-skill-description
-        className={cn("text-small", !problem && "text-muted-foreground")}
+        // A caution about a file I can fix, not an error.
+        className={cn(
+          "text-small",
+          problem ? "text-straw" : "text-muted-foreground"
+        )}
       >
         {problem ?? skill.description}
       </span>

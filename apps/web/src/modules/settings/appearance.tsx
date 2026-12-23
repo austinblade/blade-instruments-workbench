@@ -73,7 +73,7 @@ export function AppearanceSection() {
 
   return (
     <div data-appearance className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-6 last:border-b-0 last:pb-0">
         <div className="flex flex-col gap-1">
           <p className="text-body font-medium text-foreground">Theme</p>
           <p className="text-small text-muted-foreground">
@@ -86,6 +86,8 @@ export function AppearanceSection() {
           spacing={0}
           value={preference}
           aria-label="Theme"
+          // Narrow, the three share the row rather than run past it.
+          className="w-full sm:w-auto"
           onValueChange={(value) => {
             if (value === "system" || value === "light" || value === "dark") {
               setPreference(value)
@@ -96,8 +98,7 @@ export function AppearanceSection() {
             <ToggleGroupItem
               key={option.value}
               value={option.value}
-              aria-label={option.label}
-              className="gap-2 px-3"
+              className="min-w-0 flex-1 gap-2 px-2 sm:flex-none sm:px-3"
             >
               {option.icon}
               <span>{option.label}</span>

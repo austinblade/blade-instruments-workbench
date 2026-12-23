@@ -358,7 +358,7 @@ export class WorkbenchDriver {
   async pasteCode(code: string) {
     await userEvent.click(
       this.screen!.getByRole("button", {
-        name: "It didn't open, or asked for a code",
+        name: "It didn’t open, or asked for a code",
       })
     )
     await userEvent.fill(

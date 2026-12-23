@@ -28,7 +28,7 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { useHost, useSignIn } from "@/modules/connection"
+import { useHost, useLinkStatus, useSignIn } from "@/modules/connection"
 
 import { openPage } from "./open-page"
 
@@ -40,7 +40,11 @@ import { openPage } from "./open-page"
 
 export type SigningIn = { provider: ModelProvider; method: SignInMethod }
 
-type Props = { signingIn: SigningIn; onClose: () => void }
+type Props = {
+  signingIn: SigningIn
+  /** `signedIn` when it closes because the Sign-in succeeded. */
+  onClose: (signedIn?: boolean) => void
+}
 
 export function SignInDialog(props: Props) {
   switch (props.signingIn.method) {
@@ -55,29 +59,44 @@ export function SignInDialog(props: Props) {
 
 const ENDED = new Set<SignInStep["kind"]>(["signed_in", "failed", "cancelled"])
 
+/** Said when a Sign-in fails and the Host gave no reason. */
+const couldNot = (provider: ModelProvider, method: SignInMethod) =>
+  method === "api_key"
+    ? `Couldn’t sign in to ${provider.name}. Check the key and try again.`
+    : `Couldn’t sign in to ${provider.name}. Try again.`
+
 /** A Sign-in on the Host, followed: started, answered, cancelled. */
-function useSignInFlow(provider: ModelProvider, onClose: () => void) {
+function useSignInFlow(
+  provider: ModelProvider,
+  method: SignInMethod,
+  onClose: Props["onClose"]
+) {
   const host = useHost()
+  const online = useLinkStatus() === "open"
   const [id, setId] = useState<string>()
+  // The reason the Host refused to start it: "" if it gave none.
   const [refused, setRefused] = useState<string>()
   const step = useSignIn(id)?.step
   const running = id !== undefined && (!step || !ENDED.has(step.kind))
+  const failed = refused !== undefined || step?.kind === "failed"
+  const reason = refused ?? (step?.kind === "failed" ? step.error : "")
 
   useEffect(() => {
-    if (step?.kind === "signed_in") onClose()
+    if (step?.kind === "signed_in") onClose(true)
   }, [step?.kind, onClose])
 
   return {
     id,
     step,
     running,
-    error: refused ?? (step?.kind === "failed" ? step.error : undefined),
+    online,
+    error: failed ? reason || couldNot(provider, method) : undefined,
     async start(using: SignInUsing) {
       setRefused(undefined)
       try {
         setId(await host.signIn(provider.id, using))
       } catch (failed) {
-        setRefused((failed as Error).message)
+        setRefused(failed instanceof Error ? failed.message : "")
       }
     },
     answer(code: string) {
@@ -85,14 +104,17 @@ function useSignInFlow(provider: ModelProvider, onClose: () => void) {
     },
     cancel() {
       if (id && running) void host.cancelSignIn(id).catch(() => {})
-      onClose()
+      onClose(false)
     },
   }
 }
 
 /** A browser or device code Sign-in starts as its dialog opens. */
-function useStartedFlow({ provider, method }: SigningIn, onClose: () => void) {
-  const flow = useSignInFlow(provider, onClose)
+function useStartedFlow(
+  { provider, method }: SigningIn,
+  onClose: Props["onClose"]
+) {
+  const flow = useSignInFlow(provider, method, onClose)
   const started = useRef(false)
   useEffect(() => {
     if (started.current) return
@@ -114,10 +136,26 @@ function useLast<K extends SignInStep["kind"]>(
   return last
 }
 
-function Said({ step, error }: { step?: SignInStep; error?: string }) {
+function Said({
+  step,
+  error,
+  online = true,
+  id,
+}: {
+  step?: SignInStep
+  error?: string
+  online?: boolean
+  id?: string
+}) {
+  if (!online)
+    return (
+      <p role="status" className="text-small text-muted-foreground">
+        Can’t reach the Host. Try again once it’s back.
+      </p>
+    )
   if (error)
     return (
-      <p role="alert" className="text-small text-destructive">
+      <p id={id} role="alert" className="text-small text-destructive">
         {error}
       </p>
     )
@@ -131,7 +169,7 @@ function Said({ step, error }: { step?: SignInStep; error?: string }) {
 }
 
 function ApiKeyDialog({ signingIn: { provider }, onClose }: Props) {
-  const flow = useSignInFlow(provider, onClose)
+  const flow = useSignInFlow(provider, "api_key", onClose)
   const [key, setKey] = useState("")
   const save = (event: FormEvent) => {
     event.preventDefault()
@@ -157,15 +195,20 @@ function ApiKeyDialog({ signingIn: { provider }, onClose }: Props) {
               className="font-mono text-code"
               value={key}
               aria-invalid={flow.error ? true : undefined}
+              aria-describedby={flow.error ? "api-key-error" : undefined}
               onChange={(event) => setKey(event.target.value)}
             />
-            <Said error={flow.error} />
+            <Said id="api-key-error" error={flow.error} online={flow.online} />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={flow.cancel}>
               Cancel
             </Button>
-            <Button type="submit" disabled={!key.trim()} pending={flow.running}>
+            <Button
+              type="submit"
+              disabled={!key.trim() || !flow.online}
+              pending={flow.running && flow.online}
+            >
               Save
             </Button>
           </DialogFooter>
@@ -202,16 +245,16 @@ function BrowserDialog({ signingIn, onClose }: Props) {
               : "Opening the sign-in page…"}
           </DialogDescription>
         </DialogHeader>
-        <Said step={flow.step} error={flow.error} />
+        <Said step={flow.step} error={flow.error} online={flow.online} />
         <Collapsible className="grid gap-3">
           <CollapsibleTrigger asChild>
             <Button
               variant="ghost"
               size="sm"
-              className="group justify-start self-start px-2"
+              className="group h-auto justify-start self-start px-2 text-left whitespace-normal"
             >
               <ChevronRightIcon className="group-data-[state=open]:rotate-90" />
-              It didn't open, or asked for a code
+              It didn’t open, or asked for a code
             </Button>
           </CollapsibleTrigger>
           <CollapsibleContent className="grid gap-4">
@@ -228,7 +271,7 @@ function BrowserDialog({ signingIn, onClose }: Props) {
             {page?.pasteCode !== false && (
               <form onSubmit={paste} className="grid gap-2">
                 <Label htmlFor="sign-in-code">Paste the code</Label>
-                <div className="flex gap-2">
+                <div className="flex flex-col gap-2 sm:flex-row">
                   <Input
                     id="sign-in-code"
                     autoComplete="off"
@@ -240,7 +283,8 @@ function BrowserDialog({ signingIn, onClose }: Props) {
                   <Button
                     type="submit"
                     variant="outline"
-                    disabled={!code.trim() || !flow.running}
+                    className="self-start sm:self-auto"
+                    disabled={!code.trim() || !flow.running || !flow.online}
                   >
                     Continue
                   </Button>
@@ -285,7 +329,7 @@ function DeviceCodeDialog({ signingIn, onClose }: Props) {
             <p
               data-device-code
               data-site={shown.site}
-              className="font-pixel text-pixel-large tracking-tight select-all"
+              className="font-pixel text-pixel-large select-all"
             >
               {shown.code}
             </p>
@@ -305,8 +349,8 @@ function DeviceCodeDialog({ signingIn, onClose }: Props) {
             </div>
           </>
         )}
-        <Said step={flow.step} error={flow.error} />
-        {flow.running && !flow.error && (
+        <Said step={flow.step} error={flow.error} online={flow.online} />
+        {flow.running && flow.online && !flow.error && (
           <p role="status" className="text-small text-muted-foreground">
             Waiting for {site}…
           </p>

@@ -6,7 +6,13 @@ import {
   SlidersHorizontalIcon,
   UsersRoundIcon,
 } from "lucide-react"
-import { createContext, useContext, useState, type ReactNode } from "react"
+import {
+  createContext,
+  useContext,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -17,6 +23,7 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
+import { useProviders } from "@/modules/connection"
 
 import { AccountsSection } from "./accounts"
 import { AppearanceSection, ThemeProvider } from "./appearance"
@@ -113,13 +120,20 @@ export const useSettings = () => useContext(SettingsContext)
 /** Settings, mounted once around the Workbench, and the way to open it. */
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState<SectionId>()
+  // What had focus when Settings opened, to go back to as it closes: it is
+  // opened from state, so the dialog has no Trigger to return to.
+  const opener = useRef<HTMLElement | null>(null)
+  const show = (section: SectionId) => {
+    if (!open) opener.current = document.activeElement as HTMLElement | null
+    setOpen(section)
+  }
   return (
     <ThemeProvider>
       <SettingsContext.Provider
         value={{
-          open: (section) => setOpen(section ?? "general"),
+          open: (section) => show(section ?? "general"),
           close: () => setOpen(undefined),
-          toggle: () => setOpen((current) => (current ? undefined : "general")),
+          toggle: () => (open ? setOpen(undefined) : show("general")),
           isOpen: open !== undefined,
         }}
       >
@@ -129,6 +143,15 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
             section={open}
             onSection={setOpen}
             onClose={() => setOpen(undefined)}
+            onCloseAutoFocus={(event) => {
+              // Gone (the Set up page, once signed in): the gear, if shown.
+              const to = opener.current?.isConnected
+                ? opener.current
+                : document.querySelector<HTMLElement>("[data-settings-button]")
+              if (!to) return
+              event.preventDefault()
+              to.focus()
+            }}
           />
         )}
       </SettingsContext.Provider>
@@ -164,6 +187,7 @@ export function SettingsButton() {
       variant="ghost"
       size="icon-sm"
       aria-label="Settings"
+      data-settings-button
       onClick={() => openSettings()}
     >
       <SettingsIcon />
@@ -171,30 +195,45 @@ export function SettingsButton() {
   )
 }
 
-const matches = (section: Section, query: string) => {
+const matches = (text: string, query: string) => {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
-  const text = `${section.title} ${section.keywords}`.toLowerCase()
-  return words.every((word) => text.includes(word))
+  return words.every((word) => text.toLowerCase().includes(word))
 }
 
 function SettingsDialog({
   section: id,
   onSection,
   onClose,
+  onCloseAutoFocus,
 }: {
   section: SectionId
   onSection: (section: SectionId) => void
   onClose: () => void
+  onCloseAutoFocus: (event: Event) => void
 }) {
   const [query, setQuery] = useState("")
   const ready = updateReady(useUpdates())
+  const providers = useProviders()
   const section = SECTIONS.find((s) => s.id === id) ?? SECTIONS[0]!
-  const listed = SECTIONS.filter((s) => matches(s, query))
+  // Accounts is found by its providers' names too.
+  const textOf = (s: Section) =>
+    `${s.title} ${s.keywords} ${s.id === "accounts" ? (providers ?? []).map((p) => p.name).join(" ") : ""}`
+  const listing = (words: string) =>
+    SECTIONS.filter((s) => matches(textOf(s), words))
+  const listed = listing(query)
+  // A search that no longer lists the open section opens the first it does.
+  const search = (words: string) => {
+    setQuery(words)
+    const found = listing(words)
+    if (found.length && !found.some((s) => s.id === section.id))
+      onSection(found[0]!.id)
+  }
   return (
     <Dialog open onOpenChange={(open) => open || onClose()}>
       <DialogContent
         data-settings={section.id}
         aria-describedby={`settings-${section.id}-blurb`}
+        onCloseAutoFocus={onCloseAutoFocus}
         className="inset-y-4 flex max-w-settings translate-y-0 flex-col gap-0 overflow-hidden p-0 sm:inset-y-12 sm:flex-row lg:inset-y-24"
         // Escape in a search clears it before it closes Settings.
         onEscapeKeyDown={(event) => {
@@ -211,7 +250,7 @@ function SettingsDialog({
             placeholder="Search"
             className="h-8 text-small"
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => search(event.target.value)}
           />
           <nav
             aria-label="Settings sections"
@@ -253,12 +292,12 @@ function SettingsDialog({
           className="flex min-h-0 min-w-0 flex-1 flex-col"
         >
           <header className="shrink-0 border-b border-rule py-4 pr-12 pl-6">
-            <h2
+            <h3
               id={`settings-${section.id}`}
               className="text-subhead font-medium"
             >
               {section.title}
-            </h2>
+            </h3>
             <DialogDescription id={`settings-${section.id}-blurb`}>
               {section.blurb}
             </DialogDescription>

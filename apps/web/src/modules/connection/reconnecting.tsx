@@ -13,8 +13,8 @@ export function Reconnecting() {
       data-link="lost"
       className="shrink-0 border-b border-straw px-4 py-2 text-small text-straw"
     >
-      Lost the Host. The Session keeps running there; reconnecting and catching
-      up…
+      Can’t reach the Host. Reconnecting… Sessions keep running if the Host is
+      still up.
     </div>
   )
 }

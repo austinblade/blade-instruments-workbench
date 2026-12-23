@@ -19,30 +19,40 @@ export function ExtensionsSection() {
     (chosen && projects.includes(chosen) ? chosen : active) ?? projects[0]
   if (!project)
     return (
-      <p className="text-small text-graphite">
+      <p className="text-small text-muted-foreground">
         Open a Project to manage Extensions.
       </p>
     )
   return (
     <div className="flex flex-col gap-4">
-      <label className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-3 text-small text-graphite">
+      <label className="flex flex-wrap items-center justify-between gap-2 text-small text-muted-foreground">
         Project
+        {/* Each by its folder's name, which a long path would truncate away. */}
         <select
-          className="min-w-0 max-w-full border border-rule bg-paper-well px-2 py-1 font-mono text-xs text-ink"
+          title={project}
+          className="h-8 min-w-0 max-w-full border border-graphite bg-background px-2 font-mono text-small text-foreground outline-offset-2 hover:border-ink focus-visible:outline focus-visible:outline-ring"
           value={project}
           onChange={(event) => choose(event.target.value)}
         >
           {projects.map((path) => (
-            <option key={path} value={path}>
-              {path}
+            <option key={path} value={path} title={path}>
+              {folderName(path)}
             </option>
           ))}
         </select>
       </label>
-      <ExtensionChoices key={project} project={project} />
+      <ul aria-label="Extensions" className="border-t border-rule">
+        <ExtensionChoices key={project} project={project} />
+      </ul>
     </div>
   )
 }
+
+const folderName = (path: string) =>
+  path
+    .replace(/[/\\]+$/, "")
+    .split(/[/\\]/)
+    .pop() || path
 
 function ExtensionChoices({ project }: { project: string }) {
   const host = useHost()
@@ -50,6 +60,7 @@ function ExtensionChoices({ project }: { project: string }) {
   const [listed, setListed] = useState<ExtensionInfo[]>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
+  const offline = status === "lost" || status === "closed"
   useEffect(() => {
     if (status !== "open") return
     let active = true
@@ -82,9 +93,8 @@ function ExtensionChoices({ project }: { project: string }) {
       setListed(await host.setExtensionEnabled(project, id, enabled))
     } catch (reason) {
       setError(
-        reason instanceof Error
-          ? reason.message
-          : "Could not change the Extension."
+        (reason instanceof Error && reason.message) ||
+          "Couldn’t change the Extension. Try again."
       )
     } finally {
       setBusy(false)
@@ -94,15 +104,19 @@ function ExtensionChoices({ project }: { project: string }) {
   return (
     <>
       {listed?.map((extension) => (
-        <div
+        <li
           key={extension.id}
-          className="flex items-start justify-between gap-4 border border-rule p-4"
+          className="flex items-start justify-between gap-4 border-b border-rule py-3"
           data-extension={extension.id}
         >
           <div className="min-w-0">
-            <p className="text-small font-medium text-ink">{extension.name}</p>
-            <p className="text-xs text-graphite">{extension.description}</p>
-            <p className="mt-2 font-mono text-xs text-graphite">
+            <p className="text-small font-medium text-foreground">
+              {extension.name}
+            </p>
+            <p className="text-small text-muted-foreground">
+              {extension.description}
+            </p>
+            <p className="mt-2 font-mono text-xs text-muted-foreground">
               {extension.views
                 .map((view) => `View: ${view.label}`)
                 .concat(extension.tools.map((tool) => `Tool: ${tool}`))
@@ -117,15 +131,26 @@ function ExtensionChoices({ project }: { project: string }) {
               void setEnabled(extension.id, enabled)
             }
           />
-        </div>
+        </li>
       ))}
-      {!listed && !error && (
-        <p className="text-xs text-graphite">Loading Extensions…</p>
+      {offline ? (
+        <li role="status" className="py-3 text-small text-muted-foreground">
+          {listed
+            ? "Can’t reach the Host. Change these once it’s back."
+            : "Can’t reach the Host. Extensions show here once it’s back."}
+        </li>
+      ) : (
+        !listed &&
+        !error && (
+          <li role="status" className="py-3 text-small text-muted-foreground">
+            Loading Extensions…
+          </li>
+        )
       )}
       {error && (
-        <p role="alert" className="text-xs text-vermilion">
+        <li role="alert" className="py-3 text-small text-destructive">
           {error}
-        </p>
+        </li>
       )}
     </>
   )

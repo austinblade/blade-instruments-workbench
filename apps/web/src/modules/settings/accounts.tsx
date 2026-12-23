@@ -1,7 +1,6 @@
 import type { ModelProvider, SignInMethod } from "@workbench/host-api"
-import { useState, type ReactNode } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useHost, useProviders } from "@/modules/connection"
@@ -40,6 +39,8 @@ export function AccountsSection() {
   const [signingIn, setSigningIn] = useState<SigningIn>()
   const [finding, setFinding] = useState(false)
   const [query, setQuery] = useState("")
+  const [failed, setFailed] = useState<Record<string, string>>({})
+  const focusLater = useFocusLater(providers)
 
   const signedIn = providers.filter((p) => p.account)
   const popular = providers.filter((p) => p.popular && !p.account)
@@ -55,7 +56,18 @@ export function AccountsSection() {
       provider={provider}
       onApiKey={() => setSigningIn({ provider, method: "api_key" })}
       onSignIn={(method) => setSigningIn({ provider, method })}
-      onSignOut={() => void host.signOut(provider.id).catch(() => {})}
+      error={failed[provider.id]}
+      onSignOut={() => {
+        setFailed(({ [provider.id]: _, ...rest }) => rest)
+        host.signOut(provider.id).then(
+          () => focusLater(provider.id, false),
+          () =>
+            setFailed((all) => ({
+              ...all,
+              [provider.id]: "Couldn’t sign out. Try again.",
+            }))
+        )
+      }}
     />
   )
 
@@ -105,11 +117,45 @@ export function AccountsSection() {
         <SignInDialog
           key={`${signingIn.provider.id}-${signingIn.method}`}
           signingIn={signingIn}
-          onClose={() => setSigningIn(undefined)}
+          onClose={(signedIn) => {
+            if (signedIn) focusLater(signingIn.provider.id, true)
+            setSigningIn(undefined)
+          }}
         />
       )}
     </div>
   )
+}
+
+/**
+ * Focus a provider's button once its row has moved: into Signed in once it
+ * is signed in to, out of it once signed out. Only if focus was lost with
+ * the old row, so it never pulls focus from where the person went next.
+ */
+function useFocusLater(providers: ModelProvider[]) {
+  const [wanted, setWanted] = useState<{ id: string; signedIn: boolean }>()
+  useEffect(() => {
+    if (!wanted) return
+    const provider = providers.find((p) => p.id === wanted.id)
+    if (Boolean(provider?.account) !== wanted.signedIn) return
+    const lost =
+      !document.activeElement || document.activeElement === document.body
+    const rows = document.querySelectorAll<HTMLElement>(
+      `[data-accounts] [data-provider="${wanted.id}"] button`
+    )
+    const button =
+      [...rows].find(
+        (b) =>
+          (b
+            .closest("[data-accounts-group]")
+            ?.getAttribute("data-accounts-group") ===
+            "signed-in") ===
+          wanted.signedIn
+      ) ?? document.querySelector<HTMLElement>("[data-accounts] button")
+    if (lost) button?.focus()
+    setWanted(undefined)
+  }, [wanted, providers])
+  return (id: string, signedIn: boolean) => setWanted({ id, signedIn })
 }
 
 function Group({
@@ -139,11 +185,13 @@ function ProviderRow({
   onApiKey,
   onSignIn,
   onSignOut,
+  error,
 }: {
   provider: ModelProvider
   onApiKey: () => void
   onSignIn: (method: "browser" | "device_code") => void
   onSignOut: () => void
+  error?: string
 }) {
   const nameId = `provider-${provider.id}`
   const method = signInMethod(provider)
@@ -153,7 +201,8 @@ function ProviderRow({
       data-provider-name={provider.name}
       className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-rule py-3"
     >
-      <div className="flex min-w-0 flex-1 flex-col">
+      {/* Too narrow for both, the buttons wrap under it. */}
+      <div className="flex min-w-48 flex-1 flex-col">
         <span id={nameId} className="text-small font-medium">
           {provider.name}
         </span>
@@ -162,19 +211,21 @@ function ProviderRow({
             ? SIGNED_IN_BY[provider.account.method]
             : howTo(provider)}
         </span>
+        {error && (
+          <span role="alert" className="text-small text-destructive">
+            {error}
+          </span>
+        )}
       </div>
       {provider.account ? (
-        <>
-          <Badge variant="success">Signed in</Badge>
-          <Button
-            variant="outline"
-            size="sm"
-            aria-describedby={nameId}
-            onClick={onSignOut}
-          >
-            Sign out
-          </Button>
-        </>
+        <Button
+          variant="outline"
+          size="sm"
+          aria-describedby={nameId}
+          onClick={onSignOut}
+        >
+          Sign out
+        </Button>
       ) : (
         <div className="flex gap-2">
           {provider.methods.includes("api_key") && (

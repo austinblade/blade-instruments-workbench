@@ -32,8 +32,11 @@ function SetUpPage() {
           Set up your model providers to get started
         </h1>
         <Button onClick={() => openSettings("accounts")}>Open Settings</Button>
-        <p className="flex items-center gap-2 text-small text-muted-foreground">
-          <LockIcon aria-hidden className="size-4 shrink-0" />
+        <p className="text-small text-muted-foreground">
+          <LockIcon
+            aria-hidden
+            className="mr-2 inline size-4 align-text-bottom"
+          />
           Your credentials stay on this Host. Change them any time.
         </p>
       </div>
