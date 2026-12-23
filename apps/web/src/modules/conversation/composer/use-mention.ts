@@ -10,8 +10,9 @@ const SETTLE_MS = 120
 
 /**
  * The mention of a Project File I am writing at `caret`, if I am: the
- * files it could be, and which is highlighted. Escape closes the list
- * until I type again.
+ * files it could be, and which is highlighted; or, once the Project has
+ * been searched, that nothing matched. Escape closes the list until I type
+ * again.
  */
 export function useMention({
   project,
@@ -28,6 +29,8 @@ export function useMention({
   const writing = mentionAt(text, caret)
   const query = writing?.query
   const [found, setFound] = useState<string[]>([])
+  /** The query `found` answers, once the Project has been searched. */
+  const [searched, setSearched] = useState<string>()
   const [highlighted, setHighlighted] = useState(0)
   /** The text Escape closed the list on. */
   const [closedOn, setClosedOn] = useState<string>()
@@ -40,6 +43,7 @@ export function useMention({
         (files) => {
           if (!current) return
           setFound(files)
+          setSearched(query)
           setHighlighted(0)
         },
         () => current && setFound([])
@@ -51,11 +55,15 @@ export function useMention({
     }
   }, [host, project, query])
 
-  const open = query !== undefined && closedOn !== text && found.length > 0
+  const answered =
+    query !== undefined && closedOn !== text && searched === query
+  const open = answered && found.length > 0
   const files = open ? found : []
 
   return {
     files,
+    /** What I am mentioning matches no file: the query, if so. */
+    unmatched: answered && found.length === 0 ? query : undefined,
     highlighted,
     highlight: setHighlighted,
     /** Handle a key while the list is open: whether it was the list's. */

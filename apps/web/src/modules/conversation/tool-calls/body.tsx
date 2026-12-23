@@ -76,6 +76,7 @@ function Change({ path, patch }: { path: string; patch: string }) {
             path={path}
             startLine={hunk.startLine}
             view="unified"
+            className="ligatures-none"
           >
             <DiffViewContent />
           </DiffView>

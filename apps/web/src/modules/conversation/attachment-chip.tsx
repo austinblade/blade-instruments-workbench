@@ -83,7 +83,7 @@ export function KeptAttachments({
   attachments: Attachment[]
 }) {
   return (
-    <div className="flex flex-wrap justify-end gap-2">
+    <div className="flex max-w-full min-w-0 flex-wrap justify-end gap-2">
       {attachments.map((attachment) => (
         <Kept
           key={attachment.id}

@@ -15,6 +15,7 @@ import {
   MessageScrollerProvider,
   MessageScrollerViewport,
 } from "@/components/ui/message-scroller"
+import { cn } from "@/lib/utils"
 import { useHost, useSessions } from "@/modules/connection"
 
 import { sent } from "./composer/attaching"
@@ -24,7 +25,7 @@ import { Prompt, type PromptActions } from "./prompt"
 import { loadDrafts, seedComposer } from "./rework-handoff"
 import { Thinking } from "./thinking"
 import { ToolRun } from "./tool-calls/run"
-import { blocksOf } from "./tool-calls/runs"
+import { blocksOf, type Block } from "./tool-calls/runs"
 import { ToolCall } from "./tool-calls/tool-call"
 
 /**
@@ -70,27 +71,20 @@ export function Transcript({
     attachments: Attachment[] | undefined
   ): PromptActions => ({
     working: going,
-    onEdit: () => {
-      void (async () => {
-        const drafts = await loadDrafts(host, sessionId, attachments)
-        const forkId = await host.forkSession(sessionId, promptIndex)
-        seedComposer(forkId, { text, drafts })
-        openSession(forkId)
-      })()
+    onEdit: async () => {
+      const drafts = await loadDrafts(host, sessionId, attachments)
+      const forkId = await host.forkSession(sessionId, promptIndex)
+      seedComposer(forkId, { text, drafts })
+      openSession(forkId)
     },
-    onRetry: () => {
-      void (async () => {
-        const drafts = await loadDrafts(host, sessionId, attachments)
-        const forkId = await host.forkSession(sessionId, promptIndex)
-        await host.prompt(forkId, text, undefined, drafts.map(sent))
-        openSession(forkId)
-      })()
+    onRetry: async () => {
+      const drafts = await loadDrafts(host, sessionId, attachments)
+      const forkId = await host.forkSession(sessionId, promptIndex)
+      await host.prompt(forkId, text, undefined, drafts.map(sent))
+      openSession(forkId)
     },
-    onFork: () => {
-      void (async () => {
-        const forkId = await host.forkSession(sessionId, promptIndex)
-        openSession(forkId)
-      })()
+    onFork: async () => {
+      openSession(await host.forkSession(sessionId, promptIndex))
     },
   })
 
@@ -120,7 +114,14 @@ export function Transcript({
               </MessageScrollerItem>
             )}
             {blocksOf(items).map((block) => (
-              <MessageScrollerItem key={block.index}>
+              <MessageScrollerItem
+                key={block.index}
+                // An item's actions show on hover or focus: they take the
+                // gap below it rather than adding to it.
+                className={cn(
+                  hasActions(block, working, items.length) && "-mb-6"
+                )}
+              >
                 {block.kind === "run" ? (
                   <ToolRun calls={block.calls} going={block.going} />
                 ) : (
@@ -161,6 +162,15 @@ export function Transcript({
   )
 }
 
+/** Whether a block ends in a row of actions: a Prompt's, or a Message's once written. */
+function hasActions(block: Block, working: boolean, count: number) {
+  if (block.kind === "run") return false
+  if (block.item.kind === "prompt") return true
+  return (
+    block.item.kind === "message" && !(working && block.index === count - 1)
+  )
+}
+
 /** What a Question closed with no answer says, by why. */
 const UNANSWERED = {
   dismissed: "Dismissed",
@@ -172,7 +182,7 @@ const UNANSWERED = {
 function Mark({ kind, text }: { kind: string; text: string }) {
   return (
     <div data-item={kind}>
-      <Marker variant="separator" className="text-faint">
+      <Marker variant="separator" className="text-graphite">
         <MarkerContent>{text}</MarkerContent>
       </Marker>
     </div>
@@ -214,9 +224,9 @@ function Item({
           className="flex flex-wrap items-baseline gap-2 border-l pl-3 text-small text-muted-foreground"
         >
           <span className="font-pixel text-pixel-label uppercase">Asked</span>
-          <span>{item.title}</span>
+          <span className="min-w-0 wrap-anywhere">{item.title}</span>
           <span aria-hidden>→</span>
-          <span className="font-medium text-ink">
+          <span className="min-w-0 font-medium text-ink wrap-anywhere">
             {item.answer ?? UNANSWERED[item.unanswered ?? "dismissed"]}
           </span>
         </div>
@@ -234,7 +244,7 @@ function Item({
           {!writing && (
             <div
               data-actions
-              className="-ml-2 mt-2 flex opacity-0 group-hover/message:opacity-100 focus-within:opacity-100"
+              className="-ml-2 flex opacity-0 group-hover/message:opacity-100 focus-within:opacity-100"
             >
               <CopyButton text={item.text} label="message" iconOnly />
             </div>

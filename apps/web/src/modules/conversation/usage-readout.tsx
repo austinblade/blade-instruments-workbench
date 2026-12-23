@@ -8,26 +8,33 @@ const WARN_AT = 80
 /**
  * What the Session has used, below the Composer: how full its context is,
  * and what it has cost. What the Agent hasn't reported isn't shown, never
- * as zero.
+ * as zero. A context nearly full says so in words, in straw for caution.
  */
 export function UsageReadout({ usage }: { usage: Usage }) {
   const { context, cost } = usage
   if (context === undefined && cost === undefined) return <span />
+  const warning = context !== undefined && context >= WARN_AT
   return (
     <p data-usage className="flex gap-2 font-mono text-code text-graphite">
       {context !== undefined && (
-        <span
-          data-context
-          data-warning={context >= WARN_AT ? "" : undefined}
-          title="How full the context is"
-          className={cn(context >= WARN_AT && "text-vermilion")}
-        >
-          {Math.round(context)}%
+        <span className={cn(warning && "text-straw")}>
+          <span className="sr-only">Context </span>
+          <span
+            data-context
+            data-warning={warning ? "" : undefined}
+            title="How full the context is"
+          >
+            {Math.round(context)}%
+          </span>
+          {warning && " · nearly full"}
         </span>
       )}
       {cost !== undefined && (
-        <span data-cost title="What the Session has cost">
-          ${cost.toFixed(2)}
+        <span>
+          <span className="sr-only">Cost </span>
+          <span data-cost title="What the Session has cost">
+            ${cost.toFixed(2)}
+          </span>
         </span>
       )}
     </p>

@@ -37,7 +37,7 @@ export function Thinking({ thought }: { thought: Thought }) {
       </CollapsibleTrigger>
       <CollapsibleContent
         data-thinking-body
-        className="mt-2 border-l pl-3 whitespace-pre-wrap"
+        className="mt-2 border-l pl-3 whitespace-pre-wrap wrap-anywhere"
       >
         {thought.text}
       </CollapsibleContent>
