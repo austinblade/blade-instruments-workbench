@@ -27,7 +27,7 @@ stays, with its status pointing at what replaced it. A new one is
 - [0010](0010-sessions-outlive-the-host.md): Sessions outlive the Host: the
   Host keeps their Event Logs, and the Agent resumes
 - [0011](0011-desktop-ships-as-a-signed-dmg-updated-from-github-releases.md):
-  Desktop ships as a signed DMG, updated from GitHub Releases (proposed)
+  Desktop ships as a signed DMG, updated from every passing push to main
 - [0012](0012-claude-code-reaches-pi-through-the-pinned-claude-bridge.md):
   Claude Code reaches pi through the pinned claude bridge, with its own
   login

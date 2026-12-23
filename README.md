@@ -21,14 +21,22 @@ Electron, TypeScript, TanStack Start, and Blade Instruments UI
 
 Prompt a Session, Steer a Run, Choose a model, Sign in, Open the Workbench,
 and Sessions that outlive the Host are built. The Host runs the pinned pi adapter: run `pnpm desktop` (or
-`pnpm build` then `pnpm host` and open the paired URL it prints), and sign
-in under Settings → Accounts. pi is not sandboxed yet.
+`pnpm build`, `pnpm host`, then open the URL `pnpm pair` prints), and sign
+in under Settings → Accounts.
 `WORKBENCH_RUNTIME=fake` gives the Fake Runtime's canned replies instead; a
 Prompt that starts "ask" has it ask a Question first.
 
 `pnpm verify` runs the contract against wire stand-ins. `pnpm smoke` runs
 the pinned adapter against a local model with no real credentials, and
 `pnpm e2e` uses the built Workbench through Chromium on a Host running it.
+
+> [!WARNING]
+> **The Host is local-only, and the Agent is not sandboxed.** The Host
+> listens on 127.0.0.1 and lets in only a Client with its Pairing token;
+> there is no remote access yet. The Agent runs as you, with your
+> permissions: it can read, change and run anything you can. Sandboxing
+> (through nono) comes later. Point it only at Projects you would let it
+> change.
 
 | You want to know | Read |
 |---|---|
@@ -37,6 +45,14 @@ the pinned adapter against a local model with no real credentials, and
 | Why it is shaped this way | `docs/adr/` |
 | What a word means | `CONTEXT-MAP.md`, then the context it points to |
 | How to work on it | `AGENTS.md` |
+
+## Install
+
+Workbench for macOS on Apple Silicon is on
+[Releases](https://github.com/austinblade/blade-instruments-workbench/releases/latest):
+download the DMG and drag Workbench to Applications. It is signed and
+notarized, and updates itself: a new version downloads in the background
+and installs when you choose Restart to update in Settings.
 
 ## License
 

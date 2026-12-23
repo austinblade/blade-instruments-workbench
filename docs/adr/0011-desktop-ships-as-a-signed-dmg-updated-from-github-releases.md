@@ -1,6 +1,6 @@
 ---
-status: proposed
-date: 2026-12-22
+status: accepted
+date: 2026-12-23
 ---
 
 # Desktop ships as a signed DMG, updated from GitHub Releases
@@ -27,9 +27,19 @@ wherever it is put, that macOS will open, and that can update itself.
   downloads; electron-updater on macOS installs from the ZIP. Both are
   attached to each release, with the feed file (`latest-mac.yml`) that
   names them.
-- **GitHub Releases is the feed.** Published releases only, never drafts
-  or prereleases. A release is published by hand; the build never
-  publishes.
+- **GitHub Releases is the feed, and the repository is public.** An
+  installed app reads a public repository's releases with no token; a
+  private one would need a token inside every copy. Published releases
+  only, never drafts or prereleases.
+- **Every push to main that passes CI is a release.** CI's `release` job
+  (`.github/workflows/ci.yml`) runs once `verify` passes: it signs,
+  notarizes, uploads to a draft, and publishes the draft once every file
+  is on it, so no installed copy reads a feed naming a file not there
+  yet. Its version is major.minor from Desktop's `package.json` and the
+  run number as patch, always higher than the last. A push that changes
+  only docs, specs or spikes releases nothing, so installed copies aren't
+  asked to restart for it. `package.ts` itself never publishes, and a
+  local build needs no credentials.
 - **electron-builder packages, electron-updater updates.** One project
   for both halves, so the feed the build writes is the one the updater
   reads (`app-update.yml` in the app).
@@ -46,6 +56,14 @@ wherever it is put, that macOS will open, and that can update itself.
   (adr/0001).
 
 ## Considered
+
+- **Releasing by hand from a tag.** Rejected for now: one person ships,
+  and main is kept releasable by CI, so a manual step only delays what
+  has already passed. Raise the minor in `package.json` to mark a
+  milestone.
+- **An R2 bucket as the feed, as driver has.** Rejected: it would keep
+  the repository private, but needs a bucket, a domain and keys, where a
+  public repository's Releases need nothing.
 
 - **Electron Forge.** Rejected: its macOS updates go through Electron's
   own Squirrel.Mac, which wants an update server or update.electronjs.org

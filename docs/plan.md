@@ -136,20 +136,16 @@ Extensions.
 
 ## Release: the first public version
 
-Built: the Update Feature and a packaged arm64 app (adr/0011, proposed).
-Waiting, after the polish pass:
+Built: the Update Feature, a packaged arm64 app with its icon, and CI
+that releases each passing push to main, signed and notarized, to GitHub
+Releases (adr/0011). The Host no longer prints its Pairing token
+(`pnpm pair` does, when asked), and the README says the Host is
+local-only and the Agent unsandboxed. Waiting:
 
-- Notarizing. Driver's App Store Connect API key (key ID `6J9Y9D6AL9`)
-  goes into a notarytool keychain profile; its Issuer ID is still needed.
-- A signed, notarized 0.1.0, then a 0.1.0 → 0.1.1 upgrade rehearsed on
-  this Mac against a local feed.
-- A release workflow on a macOS runner, with Driver's three `APPLE_API_*`
-  secrets set on this repo.
-- An app icon and the `author` electron-builder asks for.
-- Stop printing the Pairing token at startup; the README says the Host is
-  local-only and the Agent unsandboxed.
-- Replay `main` onto the redacted `public/main`, push it, and decide when
-  the repo goes public.
+- The release secrets set on this repo, and the first release from CI.
+- The repo made public, so installed copies can read its Releases.
+- The first upgrade rehearsed for real: install one release, push again,
+  and Restart to update onto the next.
 
 ## Phase 4: Remote
 
