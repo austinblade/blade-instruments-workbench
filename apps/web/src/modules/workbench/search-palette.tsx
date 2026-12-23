@@ -267,7 +267,7 @@ function PaletteRow({
         <ItemIcon item={item} />
       </span>
       <span className="flex min-w-0 flex-1 items-baseline gap-2">
-        <span className="truncate font-medium">
+        <span className="relative truncate font-medium">
           <Marked text={item.title} ranges={titleRanges} />
           {item.status && (
             <StatusText status={item.status} unread={item.unread} />

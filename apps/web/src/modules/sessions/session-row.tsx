@@ -145,7 +145,9 @@ function SessionLink({
         open={selected}
         unread={session.unread}
       />
-      <span className="min-w-0 flex-1 truncate">
+      {/* Relative, so the status words are clipped with the name and
+          don't widen the Rail from past its end. */}
+      <span className="relative min-w-0 flex-1 truncate">
         {name}
         <StatusText status={session.status} unread={session.unread} />
       </span>
