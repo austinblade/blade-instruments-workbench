@@ -17,6 +17,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 
+import { ProviderMark } from "./provider-mark"
 import { choosable, MenuFoot, type Thinking } from "./model-menu-foot"
 import {
   byProvider,
@@ -39,18 +40,6 @@ type Props = {
   /** The Thinking Levels `current` supports, chosen in the same menu. */
   thinking?: Thinking
   compact?: boolean
-}
-
-/** A provider's mark: the first letter of its name, in a box. */
-function Mark({ name }: { name: string }) {
-  return (
-    <span
-      aria-hidden="true"
-      className="grid size-4 shrink-0 place-items-center border border-rule font-pixel text-pixel-label text-graphite uppercase"
-    >
-      {name.charAt(0)}
-    </span>
-  )
 }
 
 /**
@@ -224,7 +213,10 @@ export function ModelPicker({
         >
           {i > 0 && <DropdownMenuSeparator />}
           <DropdownMenuLabel className="flex items-center gap-2">
-            <Mark name={providerName(group.providerId)} />
+            <ProviderMark
+              id={group.providerId}
+              name={providerName(group.providerId)}
+            />
             {providerName(group.providerId)}
           </DropdownMenuLabel>
           {group.models.map(row)}
@@ -246,7 +238,10 @@ export function ModelPicker({
           return (
             <DropdownMenuSub key={group.providerId}>
               <DropdownMenuSubTrigger data-provider={group.providerId}>
-                <Mark name={providerName(group.providerId)} />
+                <ProviderMark
+                  id={group.providerId}
+                  name={providerName(group.providerId)}
+                />
                 <span className="flex min-w-0 flex-col">
                   <span>{providerName(group.providerId)}</span>
                   <span className="truncate text-muted-foreground">
@@ -285,7 +280,12 @@ export function ModelPicker({
           title={labelOf(named, current, thinking)}
           className={triggerProps(compact).button}
         >
-          {current && <Mark name={providerName(current.providerId)} />}
+          {current && (
+            <ProviderMark
+              id={current.providerId}
+              name={providerName(current.providerId)}
+            />
+          )}
           <span className="max-w-40 min-w-0 truncate">{named}</span>
           {choosable(thinking) && (
             <span className="shrink-0 text-graphite">· {thinking.level}</span>
