@@ -33,7 +33,8 @@ below.
   hidden; on Linux it needs a display (`xvfb-run`).
 - `pnpm build` builds the Workbench; `pnpm host` serves it;
   `pnpm desktop` opens it in Electron. `pnpm dev` is Vite's dev server on
-  the running Host: start one first, and open the paired URL it prints.
+  the running Host: start one first, then open the paired URL `pnpm pair`
+  prints.
 - One Host per State Dir. From source, a Host's Version is a fingerprint of
   its code, so Desktop replaces a Host running older code. Use
   `WORKBENCH_STATE_DIR` for a second, throwaway Host.

@@ -4,6 +4,7 @@
 export {
   clearHostRecord,
   isToken,
+  pairedUrl,
   pairingToken,
   readHostRecord,
   readPairingToken,

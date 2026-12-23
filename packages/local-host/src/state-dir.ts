@@ -105,6 +105,17 @@ export function readHostRecord(stateDir: string): HostRecord | undefined {
   }
 }
 
+/**
+ * The Workbench's address on the Host running on this State Dir, with the
+ * Pairing token, or undefined when none is running. Asked for, never
+ * printed or logged, so the token stays out of logs.
+ */
+export function pairedUrl(stateDir: string) {
+  const record = readHostRecord(stateDir)
+  const token = readPairingToken(stateDir)
+  return record && token ? `${record.origin}/#token=${token}` : undefined
+}
+
 /** Take the Host Record away, if it is still `pid`'s: a newer Host's stays. */
 export function clearHostRecord(stateDir: string, pid: number) {
   if (readHostRecord(stateDir)?.pid === pid)

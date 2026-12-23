@@ -12,6 +12,7 @@
     "dev": "pnpm --filter @workbench/web dev",
     "build": "pnpm --filter @workbench/web build",
     "host": "node apps/host/src/main.ts",
+    "pair": "node apps/host/src/pair.ts",
     "smoke": "node apps/host/smoke.ts",
     "desktop": "pnpm --filter @workbench/desktop start",
     "typecheck": "tsc --build",

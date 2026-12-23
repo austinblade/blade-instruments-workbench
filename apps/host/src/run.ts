@@ -9,8 +9,10 @@
 //                        default. Desktop sets its own (adr/0001).
 //
 // It claims the State Dir first, and refuses to start if a live Host holds
-// it. Once it is serving it writes the Host Record and prints one JSON line:
-// {"listening":"http://127.0.0.1:<port>","workbench":"<paired url>"}. It
+// it. Once it is serving it writes the Host Record and prints one JSON line,
+// {"listening":"http://127.0.0.1:<port>"}: never the Pairing token, which
+// would land in logs (Desktop keeps the Host's output in host.log). `pnpm
+// pair` prints the paired URL when asked (pair.ts). It
 // stops on SIGINT, SIGTERM or the Stop command, and takes its Host Record
 // with it; never because a Client went (adr/0001).
 import { homedir } from "node:os"
@@ -52,9 +54,7 @@ export async function runHost(
     version,
   })
   writeHostRecord(stateDir, { pid: process.pid, origin: host.origin, version })
-  console.log(
-    JSON.stringify({ listening: host.origin, workbench: host.workbenchUrl })
-  )
+  console.log(JSON.stringify({ listening: host.origin }))
 
   const exit = (code: number) => {
     clearHostRecord(stateDir, process.pid)

@@ -8,6 +8,7 @@ import { afterAll, expect, test } from "vitest"
 import {
   clearHostRecord,
   isToken,
+  pairedUrl,
   pairingToken,
   readHostRecord,
   stateDirFrom,
@@ -21,6 +22,22 @@ test("the Pairing token is issued once and kept across restarts", () => {
   const token = pairingToken(dir)
   expect(pairingToken(dir)).toBe(token)
   expect(statSync(join(dir, "pairing.json")).mode & 0o777).toBe(0o600)
+})
+
+test("the paired URL is the running Host's, with its token", () => {
+  const other = mkdtempSync(join(tmpdir(), "workbench-state-"))
+  try {
+    expect(pairedUrl(other)).toBeUndefined()
+    const token = pairingToken(other)
+    writeHostRecord(other, {
+      pid: process.pid,
+      origin: "http://127.0.0.1:4321",
+      version: "1",
+    })
+    expect(pairedUrl(other)).toBe(`http://127.0.0.1:4321/#token=${token}`)
+  } finally {
+    rmSync(other, { recursive: true, force: true })
+  }
 })
 
 test("only the token itself is the token", () => {
