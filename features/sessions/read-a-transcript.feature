@@ -137,6 +137,12 @@ Feature: Read a Transcript
       And it no longer offers "Latest"
 
     @web
+    Scenario: Scrolling back down to the newest no longer offers Latest
+      Given I have scrolled back through a long Transcript
+      When I scroll down to the end of the Transcript
+      Then it no longer offers "Latest"
+
+    @web
     Scenario: Sending a Prompt follows again
       Given I have scrolled back through a long Transcript
       When I send a Prompt

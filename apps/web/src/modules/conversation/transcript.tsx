@@ -91,6 +91,8 @@ export function Transcript({
     },
   })
 
+  const blocks = blocksOf(items)
+
   return (
     <MessageScroller className="flex-1">
       <MessageScrollerViewport className="p-0">
@@ -115,13 +117,17 @@ export function Transcript({
               </div>
             </MessageScrollerItem>
           )}
-          {blocksOf(items).map((block) => (
+          {blocks.map((block, at) => (
             <MessageScrollerItem
               key={block.index}
               // An item's actions show on hover or focus: they take the
-              // gap below it rather than adding to it.
+              // gap below it rather than adding to it. The last keeps its
+              // own room: the scroller measures items to find the end, so
+              // one that overhangs it would leave Latest showing there.
               className={cn(
-                hasActions(block, working, items.length) && "-mb-6"
+                at < blocks.length - 1 &&
+                  hasActions(block, working, items.length) &&
+                  "-mb-6"
               )}
             >
               {block.kind === "run" ? (

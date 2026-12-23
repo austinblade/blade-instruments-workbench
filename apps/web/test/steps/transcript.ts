@@ -150,6 +150,8 @@ export const transcriptSteps: Steps = (step) => {
 
   step("I scroll up the Transcript", () => view().scrollUp())
 
+  step("I scroll down to the end of the Transcript", () => view().scrollDown())
+
   step("I send a Prompt", async () => {
     const { workbench } = world()
     await workbench.write("Now add a --csv flag")

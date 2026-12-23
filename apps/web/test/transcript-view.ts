@@ -189,6 +189,16 @@ export class TranscriptView {
     viewport.dispatchEvent(new Event("scroll"))
   }
 
+  /** Scroll the Transcript to its end, with the wheel, as a person does. */
+  scrollDown() {
+    const viewport = this.viewport!
+    viewport.dispatchEvent(
+      new WheelEvent("wheel", { deltaY: 2000, bubbles: true })
+    )
+    viewport.scrollTop = viewport.scrollHeight
+    viewport.dispatchEvent(new Event("scroll"))
+  }
+
   private get latest() {
     return this.session()?.querySelector<HTMLElement>("[data-latest]")
   }
