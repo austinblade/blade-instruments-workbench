@@ -28,14 +28,17 @@ const STATUS_BADGE: Record<
   untracked: { letter: "?", tone: "text-foreground" },
 }
 
-/** File name first in ink, its folder after it and the first to truncate. */
+/**
+ * File name first in ink, its folder after it. The folder starts from no
+ * width and takes only the room left over, so it truncates first.
+ */
 function FilePath({ path }: { path: string }) {
   const cut = path.lastIndexOf("/")
   if (cut < 0) return <span className="truncate">{path}</span>
   return (
-    <span className="flex min-w-0 items-baseline gap-2">
-      <span className="shrink-0">{path.slice(cut + 1)}</span>
-      <span className="truncate text-muted-foreground">
+    <span className="flex min-w-0 flex-1 items-baseline gap-2">
+      <span className="truncate">{path.slice(cut + 1)}</span>
+      <span className="min-w-0 flex-1 basis-0 truncate text-muted-foreground">
         {path.slice(0, cut)}
       </span>
     </span>

@@ -1,12 +1,6 @@
 import type { BaseBranch } from "@workbench/host-api"
 import { ArrowRightIcon } from "lucide-react"
-import {
-  useEffect,
-  useRef,
-  useState,
-  type FormEvent,
-  type KeyboardEvent,
-} from "react"
+import { useEffect, useRef, useState, type FormEvent } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -28,6 +22,7 @@ export function BaseBranchChip({
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState("")
   const chip = useRef<HTMLButtonElement>(null)
+  const field = useRef<HTMLInputElement>(null)
   const returnFocus = useRef(false)
 
   // Closing the editor gives focus back to the chip that opened it, once
@@ -59,17 +54,27 @@ export function BaseBranchChip({
     void commit(true)
   }
 
-  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Escape") {
+  // Escape cancels the edit and nothing else. A Sheet around the Canvas
+  // listens for Escape on the document in the capture phase, so the field
+  // claims it on the window, the one place that hears it first.
+  useEffect(() => {
+    if (!editing) return
+    const onEscape = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "Escape" || event.target !== field.current) return
       event.preventDefault()
+      event.stopPropagation()
       close(true)
     }
-  }
+    window.addEventListener("keydown", onEscape, { capture: true })
+    return () =>
+      window.removeEventListener("keydown", onEscape, { capture: true })
+  }, [editing])
 
   if (editing) {
     return (
       <form onSubmit={onSubmit} className="inline-flex items-center gap-1">
         <Input
+          ref={field}
           aria-label="Base Branch"
           autoFocus
           value={draft}
@@ -77,7 +82,6 @@ export function BaseBranchChip({
           placeholder="main"
           onChange={(event) => setDraft(event.target.value)}
           onFocus={(event) => event.currentTarget.select()}
-          onKeyDown={onKeyDown}
           onBlur={() => void commit()}
           className="h-7 w-32 px-2 font-mono text-small"
         />
