@@ -5,6 +5,7 @@ import { FolderAgent, NamedAgent } from "./agents.ts"
 import { Attachment, NewAttachment } from "./attachments.ts"
 import { Conversation, Status } from "./conversation-items.ts"
 import { LoggedEvent, Position, SessionId, Waiting } from "./events.ts"
+import { SubagentSummary } from "./subagents.ts"
 import {
   ExtensionCommands,
   ExtensionMessages,
@@ -59,6 +60,12 @@ export const SessionSummary = z.object({
   forkedFrom: SessionId.optional(),
   /** The Named Agent its Agent is, if not the Default Agent. */
   agent: z.string().optional(),
+  /** What it runs on, if anything yet. */
+  model: ModelChoice.optional(),
+  /** A Subagent's: the Session that delegated to it, and its Delegation. */
+  subagent: SubagentSummary.optional(),
+  /** What a Subagent of this Session's asks, if one waits on a Question. */
+  subagentQuestion: z.string().optional(),
 })
 export type SessionSummary = z.infer<typeof SessionSummary>
 

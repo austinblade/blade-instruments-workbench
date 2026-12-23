@@ -27,6 +27,10 @@ const Opened = z.object({
   name: z.string().optional(),
   /** The Named Agent its Agent is, if not the Default Agent. */
   agent: z.string().optional(),
+  /** A Subagent's: the Session whose Agent delegated to it, and in which Delegation. */
+  delegatedBy: z
+    .object({ sessionId: SessionId, delegationId: z.string() })
+    .optional(),
   at: z.number().optional(),
 })
 /**
@@ -138,6 +142,47 @@ const RunSettled = z.object({
   type: z.literal("run_settled"),
   stopped: z.boolean().optional(),
   interrupted: z.boolean().optional(),
+  /** The Host stopped it, a Subagent past its Agent's time limit. */
+  outOfTime: z.boolean().optional(),
+})
+
+/**
+ * Why a Report is partial (contexts/sessions): its Subagent was stopped,
+ * ran out of time, or a restart of the Host interrupted it.
+ */
+export const Partial = z.enum(["stopped", "out_of_time", "interrupted"])
+export type Partial = z.infer<typeof Partial>
+
+/** A Subagent of a Delegation: its Session, its Named Agent and its Brief. */
+export const DelegatedSubagent = z.object({
+  sessionId: SessionId,
+  agent: z.string(),
+  brief: z.string(),
+})
+export type DelegatedSubagent = z.infer<typeof DelegatedSubagent>
+
+/** The Agent delegated: each Subagent's Session opened with its Brief. */
+const Delegated = z.object({
+  type: z.literal("delegated"),
+  delegationId: z.string(),
+  subagents: z.array(DelegatedSubagent),
+  at: z.number().optional(),
+})
+
+/**
+ * Every Subagent of a Delegation settled, and their Reports go to the
+ * Agent as one Prompt: each one's, and why it is partial, if it is.
+ */
+const Reported = z.object({
+  type: z.literal("reported"),
+  delegationId: z.string(),
+  reports: z.array(
+    z.object({
+      sessionId: SessionId,
+      agent: z.string(),
+      partial: Partial.optional(),
+    })
+  ),
 })
 
 /**
@@ -221,6 +266,8 @@ export const Event = z.discriminatedUnion("type", [
   ToolCallOutput,
   ToolCallEnded,
   RunSettled,
+  Delegated,
+  Reported,
   QuestionAsked,
   QuestionAnswered,
   ModelChosen,

@@ -58,7 +58,10 @@ export {
   Waiting,
   YES,
   isProgress,
+  Partial,
+  DelegatedSubagent,
 } from "./events.ts"
+export { SubagentSummary } from "./subagents.ts"
 export {
   Conversation,
   ConversationItem,
