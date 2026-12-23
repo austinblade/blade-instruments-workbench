@@ -32,6 +32,7 @@ export function ThinkingPicker({
           size="sm"
           data-thinking-picker={level}
           title={`Thinking: ${level}`}
+          aria-label={`Thinking: ${level}`}
           className={
             compact
               ? "gap-1 px-2 text-xs font-normal text-muted-foreground hover:text-foreground"

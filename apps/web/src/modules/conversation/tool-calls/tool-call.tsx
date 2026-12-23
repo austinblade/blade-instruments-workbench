@@ -121,7 +121,7 @@ function Target({ text }: { text: string }) {
 function Ends({ call }: { call: ToolCallItem }) {
   if (call.state === "running")
     return (
-      <span aria-label="Running" className="ticker mr-2 shrink-0">
+      <span role="img" aria-label="Running" className="ticker mr-2 shrink-0">
         <span />
         <span />
         <span />
@@ -132,7 +132,7 @@ function Ends({ call }: { call: ToolCallItem }) {
     const { additions, deletions } = readPatch(call.change.patch)
     ends.push(
       <span key="stat" data-stat className="shrink-0">
-        <span className="text-celadon">+{additions}</span>
+        <span className="text-foreground">+{additions}</span>
         {deletions > 0 && (
           <span className="text-destructive"> −{deletions}</span>
         )}
@@ -146,6 +146,8 @@ function Ends({ call }: { call: ToolCallItem }) {
       </span>
     )
   if (call.state === "failed" && call.output)
-    ends.push(<CopyButton key="copy" text={call.output} label="output" />)
+    ends.push(
+      <CopyButton key="copy" text={call.output} label="output" iconOnly />
+    )
   return ends
 }

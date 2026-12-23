@@ -16,7 +16,6 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { cn } from "@/lib/utils"
 
 import {
   byProvider,
@@ -116,6 +115,13 @@ function triggerProps(compact: boolean) {
   }
 }
 
+/** What the trigger calls the current Model: its name, as the menu does. */
+function nameOf(current: ModelChoice | null, models: readonly Model[]) {
+  if (!current) return "Choose a model"
+  const key = choiceKey(current)
+  return models.find((m) => modelKey(m) === key)?.name ?? current.modelId
+}
+
 /**
  * The model picker on the Composer: providers first, each opening onto its
  * Models, or the Models at once with only one provider; a search across
@@ -140,6 +146,7 @@ export function ModelPicker({
     older.has(modelKey(model)) && modelKey(model) !== currentKey
   const groups = byProvider(models)
   const matches = query.trim() ? search(models, query) : undefined
+  const named = nameOf(current, models)
 
   const row = (model: Model) => (
     <DropdownMenuCheckboxItem
@@ -225,9 +232,7 @@ export function ModelPicker({
               <DropdownMenuSubTrigger data-provider={group.providerId}>
                 <Mark name={providerName(group.providerId)} />
                 <span className="flex min-w-0 flex-col">
-                  <span className={cn(selected && "text-vermilion")}>
-                    {providerName(group.providerId)}
-                  </span>
+                  <span>{providerName(group.providerId)}</span>
                   <span className="truncate text-muted-foreground">
                     {selected?.name ??
                       `${group.models.length} ${group.models.length === 1 ? "model" : "models"}`}
@@ -260,12 +265,11 @@ export function ModelPicker({
           size="sm"
           data-model-picker={currentKey ?? ""}
           title={current ? `Model: ${currentKey}` : "Choose a model"}
+          aria-label={current ? `Model: ${named}` : "Choose a model"}
           className={triggerProps(compact).button}
         >
           {current && <Mark name={providerName(current.providerId)} />}
-          <span className="max-w-40 truncate">
-            {current?.modelId ?? "Choose a model"}
-          </span>
+          <span className="max-w-40 truncate">{named}</span>
           <ChevronDownIcon
             aria-hidden="true"
             className={triggerProps(compact).chevron}

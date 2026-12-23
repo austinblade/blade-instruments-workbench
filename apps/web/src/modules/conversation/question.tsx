@@ -80,9 +80,9 @@ function QuestionBody({
   return (
     <form onKeyDown={onKeyDown} onSubmit={onSubmit}>
       <div className="p-4">
-        <h3 className="font-medium">{question.title}</h3>
+        <h3 className="font-medium wrap-anywhere">{question.title}</h3>
         {question.detail && (
-          <p className="mt-1 text-small text-muted-foreground">
+          <p className="mt-1 text-small text-muted-foreground wrap-anywhere">
             {question.detail}
           </p>
         )}
@@ -94,10 +94,10 @@ function QuestionBody({
                   type="button"
                   autoFocus={i === 0}
                   onClick={() => answer(choice)}
-                  className="flex w-full items-center gap-3 px-3 py-2 text-left text-small outline-none hover:bg-paper-well focus-visible:bg-paper-well"
+                  className="flex w-full items-center gap-3 px-3 py-2 text-left text-small outline-none hover:bg-paper-well focus-visible:bg-paper-well focus-visible:outline focus-visible:-outline-offset-1 focus-visible:outline-ring"
                 >
                   {i < 9 && <Kbd>{i + 1}</Kbd>}
-                  {choice}
+                  <span className="min-w-0 wrap-anywhere">{choice}</span>
                 </button>
               </li>
             ))}
@@ -169,7 +169,7 @@ function QuestionBody({
   )
 }
 
-/** How long until a Question answers itself, second by second. */
+/** How long until a Question times out unanswered, second by second. */
 function Countdown({ until }: { until: number }) {
   const [now, setNow] = useState(Date.now)
   useEffect(() => {
@@ -180,7 +180,7 @@ function Countdown({ until }: { until: number }) {
   const shown = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`
   return (
     <span className="text-small text-muted-foreground">
-      Answers itself in {shown}
+      Times out in {shown}
     </span>
   )
 }
