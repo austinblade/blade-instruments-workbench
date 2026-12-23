@@ -3,6 +3,10 @@
 // runs only the check, for `pnpm checks` and the commit hook. The count is
 // Vitest's own: each Scenario a Seam should run is found in its results,
 // passed or failed, and one that didn't run fails the build too.
+//
+// `--project <name>`, as Vitest takes it (`!name` leaves one out), runs
+// only some projects, and counts only their Seams: CI runs `@desktop` on
+// macOS, where Desktop ships (adr/0011), and the rest on Linux.
 
 import { readFileSync, readdirSync, rmSync } from "node:fs"
 import { join, relative } from "node:path"
@@ -147,6 +151,24 @@ if (problems.length > 0) {
 }
 if (process.argv.includes("--catalogue")) process.exit(0)
 
+/** The `--project` filters given, as Vitest reads them. */
+const PROJECTS = process.argv
+  .slice(2)
+  .flatMap((arg, i, args) =>
+    arg === "--project"
+      ? [args[i + 1]]
+      : arg.startsWith("--project=")
+        ? [arg.slice(10)]
+        : []
+  )
+/** Whether the filters run `seam`'s project, which has the Seam's name. */
+function selected(seam) {
+  const include = PROJECTS.filter((p) => !p.startsWith("!"))
+  if (PROJECTS.includes(`!${seam}`)) return false
+  return include.length === 0 || include.includes(seam)
+}
+const COUNTED = SEAMS.filter(selected)
+
 // ---- Every Vitest project, and each Seam counted from its results.
 
 console.log("\n$ vitest run")
@@ -160,6 +182,7 @@ const vitest = spawnSync(
     "--reporter=default",
     "--reporter=json",
     `--outputFile.json=${relative(ROOT, RESULTS)}`,
+    ...PROJECTS.map((p) => `--project=${p}`),
   ],
   { cwd: ROOT, stdio: "inherit" }
 )
@@ -216,7 +239,7 @@ function ran() {
 const results = ran()
 const pending = scenarios.filter((s) => s.tags.includes("pending"))
 let failing = !ok
-const lines = SEAMS.map((seam) => {
+const lines = COUNTED.map((seam) => {
   const expected = scenarios
     .filter((s) => s.seam === seam && !s.tags.includes("pending"))
     .reduce((n, s) => n + s.runs, 0)
@@ -232,11 +255,14 @@ const lines = SEAMS.map((seam) => {
     (unrun < 0 ? `, ${-unrun} more than the catalogue has` : "")
   )
 })
-const passed = SEAMS.reduce(
+const passed = COUNTED.reduce(
   (n, seam) => n + results[seam].filter(Boolean).length,
   0
 )
 console.log(`\nScenarios: ${passed} passed, ${pending.length} pending`)
+const skipped = SEAMS.filter((seam) => !selected(seam))
+if (skipped.length)
+  console.log(`  (not run here: ${skipped.map((s) => `@${s}`).join(", ")})`)
 console.log(lines.join("\n"))
 for (const s of pending) console.log(`  pending  ${s.at}  ${s.name}`)
 if (!ok) console.log("  and Vitest failed (see above)")

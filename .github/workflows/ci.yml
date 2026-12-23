@@ -1,8 +1,9 @@
 name: ci
 
-# Every check and every test, with the catalogue's count (adr/0006). The
-# commit hook runs only the quick checks, so this is where the Scenarios are
-# held. Once they pass on main, Desktop is released (adr/0011).
+# Every check and every test, with the catalogue's count (adr/0006): the
+# `@desktop` Scenarios on macOS, the rest on Linux. The commit hook runs
+# only the quick checks, so this is where the Scenarios are held. Once they
+# pass on main, Desktop is released (adr/0011).
 
 on:
   push:
@@ -19,6 +20,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Everything but Desktop's Scenarios, on Linux.
   verify:
     # Pinned, so an image rollout is a change made on purpose.
     runs-on: ubuntu-26.04
@@ -31,23 +33,17 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-
-      # The `@web` Scenarios run in Chromium, Electron's engine; its
-      # system libraries are Electron's too.
+      # The `@web` Scenarios run in Chromium, Electron's engine.
       - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm checks
+      - run: pnpm test --project '!desktop'
 
-      # The `@desktop` Scenarios launch real Electron, which needs a display
-      # (xvfb) and, on Ubuntu 24.04 and later, user namespaces for its
-      # sandbox, which AppArmor restricts by default.
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends xvfb
-      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-
-      - run: xvfb-run --auto-servernum pnpm verify
-
-  # A pull request proves Desktop still packages, unsigned, before it can
+  # Desktop's Scenarios run where Desktop ships (adr/0011). On Linux a Host
+  # Desktop starts inherits Electron's open descriptors, which macOS's
+  # spawn closes, and Desktop never quits cleanly under test. A pull
+  # request also proves Desktop still packages, unsigned, before it can
   # reach main and be released.
-  package:
-    if: github.event_name == 'pull_request'
+  desktop:
     runs-on: macos-26
     timeout-minutes: 30
     steps:
@@ -58,7 +54,9 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: node apps/desktop/scripts/package.ts
+      - run: pnpm test --project desktop
+      - if: github.event_name == 'pull_request'
+        run: node apps/desktop/scripts/package.ts
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
 
@@ -69,7 +67,7 @@ jobs:
   # restart for it.
   release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: verify
+    needs: [verify, desktop]
     runs-on: macos-26
     timeout-minutes: 45
     permissions:

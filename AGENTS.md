@@ -28,7 +28,9 @@ below.
 - `pnpm checks`: types, lint, formatting, dependency-cruiser and the
   catalogue's tags. The commit hook runs it.
 - `pnpm test`: every Vitest project (unit, `@host`, `@web`, `@desktop`),
-  ending on the Scenario count. `pnpm verify` is both, as CI runs it.
+  ending on the Scenario count; `--project <name>` (or `'!name'`) runs
+  some. `pnpm verify` is both. CI runs `@desktop` on macOS and the rest
+  on Linux, then releases Desktop from main (adr/0011).
   `@desktop` builds the Workbench and launches Electron, with its windows
   hidden; on Linux it needs a display (`xvfb-run`).
 - `pnpm build` builds the Workbench; `pnpm host` serves it;
