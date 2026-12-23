@@ -22,6 +22,10 @@ export async function repository(path: string) {
   const folder = w.project(path)
   const git = (...args: string[]) => runGit(folder, args, w.home)
   await git("init", "--quiet", "-b", "main")
+  // The Host commits a Subagent's Worktree as whoever the repository says;
+  // a CI runner has no identity of its own to fall back on.
+  await git("config", "user.name", "Test")
+  await git("config", "user.email", "test@example.com")
   writeFileSync(join(folder, "README.md"), "# Tally\n")
   await git("add", "README.md")
   await git("commit", "--quiet", "-m", "initial")
