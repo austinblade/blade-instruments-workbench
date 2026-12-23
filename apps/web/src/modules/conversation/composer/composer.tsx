@@ -39,17 +39,20 @@ import { useRecall } from "./use-recall"
  * now); esc stops the Run, and what was waiting comes back here. A Run
  * blocked on a Question is still going: it can be queued, steered and stopped.
  * ↑ in it empty brings back the Session's earlier Prompts, from `items`.
+ * `onSent` hears each Prompt the Host took.
  */
 export function Composer({
   sessionId,
   status,
   model,
   items,
+  onSent,
 }: {
   sessionId: string
   status: Status
   model: ModelChoice | null
   items: readonly ConversationItem[]
+  onSent?: () => void
 }) {
   const host = useHost()
   const field = useRef<HTMLTextAreaElement>(null)
@@ -98,6 +101,7 @@ export function Composer({
       )
       setText("")
       drafts.clear()
+      onSent?.()
     })
   }
 

@@ -12,7 +12,6 @@ import {
   MessageScrollerButton,
   MessageScrollerContent,
   MessageScrollerItem,
-  MessageScrollerProvider,
   MessageScrollerViewport,
 } from "@/components/ui/message-scroller"
 import { cn } from "@/lib/utils"
@@ -89,76 +88,74 @@ export function Transcript({
   })
 
   return (
-    <MessageScrollerProvider autoScroll>
-      <MessageScroller className="flex-1">
-        <MessageScrollerViewport className="p-0">
-          <MessageScrollerContent
-            aria-label="Conversation"
-            className="mx-auto w-full max-w-column px-6 py-8"
-          >
-            {parent && (
-              <MessageScrollerItem>
-                <div
-                  data-lineage
-                  className="flex items-center gap-2 border-b pb-2 text-small text-graphite"
-                >
-                  <GitForkIcon className="size-4 shrink-0" />
-                  <button
-                    type="button"
-                    onClick={() => openSession(parent.id)}
-                    className="truncate text-indigo underline underline-offset-4 hover:text-ink"
-                  >
-                    Forked from {parent.name || "Untitled Session"}
-                  </button>
-                </div>
-              </MessageScrollerItem>
-            )}
-            {blocksOf(items).map((block) => (
-              <MessageScrollerItem
-                key={block.index}
-                // An item's actions show on hover or focus: they take the
-                // gap below it rather than adding to it.
-                className={cn(
-                  hasActions(block, working, items.length) && "-mb-6"
-                )}
+    <MessageScroller className="flex-1">
+      <MessageScrollerViewport className="p-0">
+        <MessageScrollerContent
+          aria-label="Conversation"
+          className="mx-auto w-full max-w-column px-6 py-8"
+        >
+          {parent && (
+            <MessageScrollerItem>
+              <div
+                data-lineage
+                className="flex items-center gap-2 border-b pb-2 text-small text-graphite"
               >
-                {block.kind === "run" ? (
-                  <ToolRun calls={block.calls} going={block.going} />
-                ) : (
-                  <Item
-                    sessionId={sessionId}
-                    item={block.item}
-                    writing={working && block.index === items.length - 1}
-                    promptActions={
-                      block.item.kind === "prompt" && !block.item.steered
-                        ? promptActions(
-                            promptIndexes.get(block.index) ?? 0,
-                            block.item.text,
-                            block.item.attachments
-                          )
-                        : undefined
-                    }
-                  />
-                )}
-              </MessageScrollerItem>
-            ))}
-            {working && (
-              <MessageScrollerItem aria-label="The Agent is working">
-                <span
-                  data-caret
-                  aria-hidden
-                  className="block h-4 w-2 animate-pulse bg-ink"
+                <GitForkIcon className="size-4 shrink-0" />
+                <button
+                  type="button"
+                  onClick={() => openSession(parent.id)}
+                  className="truncate text-indigo underline underline-offset-4 hover:text-ink"
+                >
+                  Forked from {parent.name || "Untitled Session"}
+                </button>
+              </div>
+            </MessageScrollerItem>
+          )}
+          {blocksOf(items).map((block) => (
+            <MessageScrollerItem
+              key={block.index}
+              // An item's actions show on hover or focus: they take the
+              // gap below it rather than adding to it.
+              className={cn(
+                hasActions(block, working, items.length) && "-mb-6"
+              )}
+            >
+              {block.kind === "run" ? (
+                <ToolRun calls={block.calls} going={block.going} />
+              ) : (
+                <Item
+                  sessionId={sessionId}
+                  item={block.item}
+                  writing={working && block.index === items.length - 1}
+                  promptActions={
+                    block.item.kind === "prompt" && !block.item.steered
+                      ? promptActions(
+                          promptIndexes.get(block.index) ?? 0,
+                          block.item.text,
+                          block.item.attachments
+                        )
+                      : undefined
+                  }
                 />
-              </MessageScrollerItem>
-            )}
-          </MessageScrollerContent>
-        </MessageScrollerViewport>
-        <MessageScrollerButton data-latest variant="outline" size="sm">
-          <ArrowDownIcon />
-          Latest
-        </MessageScrollerButton>
-      </MessageScroller>
-    </MessageScrollerProvider>
+              )}
+            </MessageScrollerItem>
+          ))}
+          {working && (
+            <MessageScrollerItem aria-label="The Agent is working">
+              <span
+                data-caret
+                aria-hidden
+                className="block h-4 w-2 animate-pulse bg-ink"
+              />
+            </MessageScrollerItem>
+          )}
+        </MessageScrollerContent>
+      </MessageScrollerViewport>
+      <MessageScrollerButton data-latest variant="outline" size="sm">
+        <ArrowDownIcon />
+        Latest
+      </MessageScrollerButton>
+    </MessageScroller>
   )
 }
 

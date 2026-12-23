@@ -135,3 +135,9 @@ Feature: Read a Transcript
       And the Agent writes more
       Then the newest of the Transcript is in view
       And it no longer offers "Latest"
+
+    @web
+    Scenario: Sending a Prompt follows again
+      Given I have scrolled back through a long Transcript
+      When I send a Prompt
+      Then the Transcript follows the newest again
