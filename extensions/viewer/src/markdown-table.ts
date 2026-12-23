@@ -17,7 +17,8 @@ export const tableNodes = {
     content: "table_row+",
     group: "block",
     isolating: true,
-    toDOM: () => ["table", ["tbody", 0]],
+    // Its own scroller, so a wide table never widens the document.
+    toDOM: () => ["div", { class: "overflow-x-auto" }, ["table", ["tbody", 0]]],
   },
   table_row: {
     content: "(table_header | table_cell)+",

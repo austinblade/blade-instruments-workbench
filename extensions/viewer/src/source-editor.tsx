@@ -24,7 +24,7 @@ const grammar = (kind: ViewerSourceEditorProps["kind"]) =>
   kind === "html" ? html() : markdown({ base: markdownLanguage })
 
 const tone = HighlightStyle.define([
-  { tag: [tags.heading, tags.strong], color: "var(--ink)", fontWeight: "bold" },
+  { tag: [tags.heading, tags.strong], color: "var(--ink)", fontWeight: "500" },
   { tag: tags.emphasis, fontStyle: "italic" },
   { tag: tags.strikethrough, textDecoration: "line-through" },
   {
@@ -47,12 +47,14 @@ const theme = EditorView.theme({
     flex: "1",
     minHeight: "0",
     color: "var(--ink)",
-    fontSize: "var(--text-code)",
+    // The face and size come from the host's utilities: the type tokens are
+    // inlined into them, so there is no `--font-mono` variable to read.
+    fontSize: "inherit",
   },
   "&.cm-focused": { outline: "none" },
   ".cm-scroller": {
-    fontFamily: "var(--font-mono)",
-    lineHeight: "var(--text-code--line-height)",
+    fontFamily: "inherit",
+    lineHeight: "inherit",
     overflow: "auto",
   },
   ".cm-content": {
@@ -66,7 +68,7 @@ const theme = EditorView.theme({
     color: "var(--graphite)",
   },
   ".cm-lineNumbers .cm-gutterElement": { paddingInline: "var(--space-3)" },
-  ".cm-content ::selection": { background: "var(--paper-well)" },
+  ".cm-content ::selection": { background: "var(--highlight)" },
 })
 
 function lineBreak(content: string) {
@@ -178,7 +180,7 @@ export function ViewerSourceEditor({
     <div
       ref={host}
       data-viewer-source
-      className="flex min-h-0 flex-1 bg-well"
+      className="flex min-h-0 flex-1 bg-paper-well font-mono text-code ligatures-none"
     />
   )
 }

@@ -20,6 +20,29 @@ const TOO_LARGE = "This document is larger than 1 MiB."
 
 type Scope = Pick<ExtensionRequestContext, "projectPath" | "artifactsDir">
 
+const SYSTEM_ERRORS: Record<string, string> = {
+  ENOENT: "there's no file at that path",
+  ENOTDIR: "there's no file at that path",
+  EISDIR: "it is a folder, not a file",
+  EACCES: "the Host isn't allowed to read it",
+  EPERM: "the Host isn't allowed to read it",
+  ELOOP: "it is a symbolic link the Viewer won't follow",
+}
+
+/**
+ * The file system's errors name an absolute Host path and an errno. Say
+ * which document, in the words it was asked for, and what is wrong with it.
+ * The Viewer's own refusals are already plain and pass through.
+ */
+export function plainError(requested: string, error: unknown): Error {
+  const code =
+    error instanceof Error && "code" in error ? String(error.code) : undefined
+  const reason = code ? SYSTEM_ERRORS[code] : undefined
+  if (reason) return new Error(`Couldn't open ${requested}: ${reason}.`)
+  if (error instanceof Error && !code) return error
+  return new Error(`Couldn't open ${requested}.`)
+}
+
 export function resolve(scope: Scope, requested: string) {
   return resolveViewerPath(requested, scope.projectPath, scope.artifactsDir)
 }

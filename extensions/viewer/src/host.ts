@@ -1,9 +1,13 @@
 import { watch } from "node:fs"
 import path from "node:path"
 
-import type { ExtensionHostPart } from "@workbench/extension-api"
+import type {
+  ExtensionHostContext,
+  ExtensionHostPart,
+  ExtensionRequestContext,
+} from "@workbench/extension-api"
 
-import { readDocument, resolve, viewerSaves } from "./host-file.ts"
+import { plainError, readDocument, resolve, viewerSaves } from "./host-file.ts"
 import { OPEN_VIEWER_TOOL, VIEWER_VIEW_ID, viewerManifest } from "./manifest.ts"
 
 const WATCH_LIMIT = 32
@@ -51,6 +55,48 @@ export function createViewerHost(): ExtensionHostPart {
     for (const [key, watch] of watches) if (predicate(watch)) stop(key)
   }
 
+  const respond = async (
+    action: string,
+    requested: string,
+    payload: unknown,
+    ctx: ExtensionRequestContext,
+    host: ExtensionHostContext
+  ) => {
+    const { clientId, sessionId } = ctx
+    const key = JSON.stringify([clientId, sessionId, requested])
+    switch (action) {
+      case "read":
+        return readDocument(ctx, requested)
+      case "save":
+        return save(ctx, requested, payload)
+      case "unwatch":
+        stop(key)
+        return {}
+      case "watch": {
+        const file = resolve(ctx, requested)
+        if (watches.has(key)) return { path: file.displayPath }
+        if (
+          [...watches.values()].filter((watch) => watch.clientId === clientId)
+            .length >= WATCH_LIMIT
+        )
+          throw new Error("Too many open Viewer documents.")
+        const changed = () =>
+          host.emit(sessionId, "document_changed", { path: requested })
+        watches.set(key, {
+          clientId,
+          sessionId,
+          stop: watchDocument(file.resolvedPath, changed, () => {
+            stop(key)
+            changed()
+          }),
+        })
+        return { path: file.displayPath }
+      }
+      default:
+        throw new Error("Unknown Viewer action.")
+    }
+  }
+
   return {
     manifest: viewerManifest,
     async callTool(call, host) {
@@ -68,49 +114,17 @@ export function createViewerHost(): ExtensionHostPart {
           details: document,
         }
       } catch (error) {
-        return {
-          text:
-            error instanceof Error
-              ? error.message
-              : "Could not open the document.",
-          isError: true,
-        }
+        const { path } = (call.input ?? {}) as { path?: unknown }
+        const named = typeof path === "string" ? path : "the document"
+        return { text: plainError(named, error).message, isError: true }
       }
     },
     async handleRequest(action, payload, ctx, host) {
       const requested = pathArg(payload)
-      const { clientId, sessionId } = ctx
-      const key = JSON.stringify([clientId, sessionId, requested])
-      switch (action) {
-        case "read":
-          return readDocument(ctx, requested)
-        case "save":
-          return save(ctx, requested, payload)
-        case "unwatch":
-          stop(key)
-          return {}
-        case "watch": {
-          const file = resolve(ctx, requested)
-          if (watches.has(key)) return { path: file.displayPath }
-          if (
-            [...watches.values()].filter((watch) => watch.clientId === clientId)
-              .length >= WATCH_LIMIT
-          )
-            throw new Error("Too many open Viewer documents.")
-          const changed = () =>
-            host.emit(sessionId, "document_changed", { path: requested })
-          watches.set(key, {
-            clientId,
-            sessionId,
-            stop: watchDocument(file.resolvedPath, changed, () => {
-              stop(key)
-              changed()
-            }),
-          })
-          return { path: file.displayPath }
-        }
-        default:
-          throw new Error("Unknown Viewer action.")
+      try {
+        return await respond(action, requested, payload, ctx, host)
+      } catch (error) {
+        throw plainError(requested, error)
       }
     },
     closeSession: (id) => stopWhere((watch) => watch.sessionId === id),
