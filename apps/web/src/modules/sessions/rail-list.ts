@@ -1,4 +1,8 @@
-import type { SessionSummary } from "@workbench/host-api"
+import type {
+  SessionSummary,
+  Status,
+  SubagentSummary,
+} from "@workbench/host-api"
 
 /*
  * What the Rail lists, worked out from the Session list alone: no React,
@@ -97,3 +101,42 @@ export function listing(sessions: SessionSummary[], query: string | null) {
     archived: query === null ? [] : byActivity(found.filter((s) => s.archived)),
   }
 }
+
+/** A Subagent's Session: one whose Agent another Session's delegated to. */
+export type SubagentSession = SessionSummary & { subagent: SubagentSummary }
+
+export const isSubagent = (
+  session: SessionSummary
+): session is SubagentSession => session.subagent !== undefined
+
+/** The Sessions the Rail lists as its own: every one but a Subagent. */
+export const withoutSubagents = (sessions: SessionSummary[]) =>
+  sessions.filter((session) => !isSubagent(session))
+
+/** Each delegating Session's Subagents, by its id, in the order they opened. */
+export function subagentsBySession(sessions: readonly SessionSummary[]) {
+  const by = new Map<string, SubagentSession[]>()
+  for (const session of sessions)
+    if (isSubagent(session))
+      by.set(session.subagent.delegatedBy, [
+        ...(by.get(session.subagent.delegatedBy) ?? []),
+        session,
+      ])
+  return by
+}
+
+/** How a count of Subagents reads: "1 Subagent", "2 Subagents". */
+export const subagentCount = (count: number) =>
+  `${count} Subagent${count === 1 ? "" : "s"}`
+
+/** Whether a Subagent is still working: its Run going, or on a Question. */
+export const works = (session: SessionSummary) => session.status !== "idle"
+
+/**
+ * A Session's Status as the Rail shows it: blocked while one of its
+ * Subagents waits on a Question, as it would be on one of its own.
+ */
+export const railStatus = (session: SessionSummary): Status =>
+  session.subagentQuestion && session.status !== "blocked"
+    ? "blocked"
+    : session.status

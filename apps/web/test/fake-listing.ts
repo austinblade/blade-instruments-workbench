@@ -1,9 +1,16 @@
-import type { Command, Event, SessionSummary } from "@workbench/host-api"
+import type {
+  Command,
+  Conversation,
+  Event,
+  SessionSummary,
+} from "@workbench/host-api"
+
+import { listedSubagent } from "./fake-subagents"
 
 /*
  * How the FakeHost keeps its Sessions as the Rail lists them, as the real
- * Host's sessions context does: names, pins, archives, deletions, and
- * what is unread.
+ * Host's sessions context does: names, pins, archives, deletions, what
+ * is unread, the Model, and a Subagent's link and Report (fake-subagents.ts).
  */
 
 /** What the listing needs of the FakeHost. */
@@ -72,7 +79,13 @@ export function unlisted(id: string, project: string): SessionSummary {
 }
 
 /** What `event` changes in how a Session is listed; `now` is the Host's clock. */
-export function listed(summary: SessionSummary, event: Event, now: number) {
+export function listed(
+  summary: SessionSummary,
+  event: Event,
+  now: number,
+  conversation: Conversation
+) {
+  listedSubagent(summary, event, conversation)
   switch (event.type) {
     case "opened":
       summary.activeAt = now
@@ -85,6 +98,9 @@ export function listed(summary: SessionSummary, event: Event, now: number) {
       return
     case "renamed":
       summary.name = event.name
+      return
+    case "model_chosen":
+      summary.model = event.model
       return
     case "pinned":
       summary.pinned = event.pinned

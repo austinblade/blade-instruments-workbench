@@ -4,6 +4,7 @@ import {
 } from "@/components/ui/message-scroller"
 import { useConversation, useSessions } from "@/modules/connection"
 import { useChangesView } from "@/modules/source-control"
+import { SubagentOf, useSubagentsView } from "@/modules/subagents"
 import { useTerminalView } from "@/modules/terminals"
 
 import { Composer } from "./composer/composer"
@@ -39,6 +40,7 @@ function Document({ sessionId }: { sessionId: string }) {
   const status = conversation?.status ?? "idle"
   useChangesView(project, status)
   useTerminalView(project)
+  useSubagentsView(sessionId)
   return (
     <section
       aria-label="Session"
@@ -47,6 +49,7 @@ function Document({ sessionId }: { sessionId: string }) {
       data-status={conversation ? status : undefined}
       className="flex h-full min-h-0 flex-col"
     >
+      <SubagentOf sessionId={sessionId} />
       {conversation ? (
         <Transcript sessionId={sessionId} conversation={conversation} />
       ) : (

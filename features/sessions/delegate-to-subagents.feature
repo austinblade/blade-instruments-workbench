@@ -1,0 +1,165 @@
+Feature: Delegate to Subagents
+  I want a Session's Agent to hand work to Named Agents as Subagents, each
+  in a Session of its own, so independent pieces run side by side while the
+  Agent keeps working, and I can watch, steer or stop any of them as I would
+  any Session. A Delegation ends when every Subagent has settled, and their
+  Reports go back to the Agent together. A Report is never passed off as
+  finished when its Subagent didn't finish.
+
+  Not checked automatically:
+    How the Subagents view in the Canvas looks, and the Delegation card in
+    the Transcript. Reviewed on the design board ("Subagents — the Canvas
+    view").
+
+  Rule: The Agent can delegate to the Agents offered to delegate to
+    It is offered Delegation only while there is an Agent to delegate to.
+
+    @host
+    Scenario: The Agent is told which Agents it can delegate to
+      Given the Host has the Agent "scout", offered to delegate to
+      And the Host has the Agent "designer", offered to start
+      When I start a Session
+      Then its Agent can delegate to "scout"
+      And it can't delegate to "designer"
+
+    @host
+    Scenario: A Delegation to an Agent that isn't offered is refused
+      Given the Host has the Agent "scout", offered to delegate to
+      And a Session
+      When its Agent delegates to "nobody"
+      Then the Delegation is refused, naming the Agents it can delegate to
+      And no Subagent starts
+
+  Rule: Each Subagent works in a Session of its own, linked to the one that delegated
+
+    @host
+    Scenario: A Delegation starts one Session per Subagent, each with its Brief
+      Given a Session in "tally"
+      When its Agent delegates to "scout" with "map the importer" and to "researcher" with "how does csv-parse handle BOMs"
+      Then two Sessions start in "tally", as "scout" and "researcher"
+      And each one's first Prompt is its Brief
+      And each is linked to the Session that delegated
+
+    @web
+    Scenario: The Rail keeps Subagents under the Session that delegated
+      Given a Session that delegated to "scout" and "researcher"
+      Then its row in the Rail reads "2 Subagents"
+      And the Subagents' Sessions aren't listed beside it
+
+  Rule: The Agent goes on while its Subagents work, and their Reports come back together
+
+    @host
+    Scenario: The Agent isn't held up by a Delegation
+      Given a Session
+      When its Agent delegates to "scout"
+      Then the Agent's Tool Call ends at once, saying the Subagent started
+      And the Agent goes on with its Run
+
+    @host
+    Scenario: The Reports come back as one Prompt when the last Subagent settles
+      Given a Session whose Agent delegated to "scout" and "researcher"
+      When "scout" settles with "the importer is in src/import.ts"
+      Then the Session has no Prompt from the Delegation yet
+      When "researcher" settles with "it strips a BOM by default"
+      Then the Session is prompted once, with both Reports, each under its Subagent's name
+
+    @host
+    Scenario: The Reports wait their turn behind a working Run
+      Given a Session whose Agent delegated to "scout"
+      And the Session is working
+      When "scout" settles
+      Then the Reports are a queued Prompt
+      And they're delivered when the Run settles
+
+  Rule: A Report whose Subagent didn't finish is marked partial
+
+    @host
+    Scenario: A Subagent I stop hands back a partial Report
+      Given a Session whose Agent delegated to "scout"
+      When I stop "scout"
+      Then scout's Report is marked partial, as stopped
+      And it carries what scout had written so far
+
+    @host
+    Scenario: A Subagent that runs past its time limit is stopped
+      Given the Host has the Agent "scout" with a time limit of 10 minutes
+      And a Session whose Agent delegated to "scout"
+      When scout is still working 10 minutes later
+      Then the Host stops scout
+      And its Report is marked partial, as out of time
+
+    @host
+    Scenario: A restart ends a Delegation with partial Reports
+      Given a Session whose Agent delegated to "scout"
+      When the Host restarts while scout is working
+      Then scout's Report is marked partial, as interrupted
+      And the Reports wait as a queued Prompt in the Session that delegated
+
+  Rule: I can read, steer, stop and answer a Subagent as any Session
+
+    @web
+    Scenario: Opening a Subagent shows its Session
+      Given a Session whose Agent delegated to "scout"
+      When I open scout from the Canvas
+      Then I see scout's Transcript, its Brief and its Report so far
+      And I can steer or stop it
+
+    @host
+    Scenario: A Subagent's Question is mine to answer
+      Given a Session whose Agent delegated to "worker"
+      When worker asks "Keep the old flag?"
+      Then the Question waits for me, in worker's Session
+      And the Session that delegated needs me
+
+    @web
+    Scenario: Stop all stops every Subagent of a Delegation
+      Given a Session whose Agent delegated to "scout" and "researcher"
+      When I choose "Stop all" in the Canvas
+      Then scout and researcher are stopped
+      And both Reports are marked partial
+
+  Rule: A Subagent that changes files does it on its own Worktree
+
+    @host
+    Scenario: A Subagent that writes gets a Worktree of its own
+      Given the Host has the Agent "worker", whose tools change files
+      And a Session in the repository "tally"
+      When its Agent delegates to "worker"
+      Then worker's Session runs on a new Worktree of "tally"
+      And the Session that delegated has no change of worker's
+
+    @host
+    Scenario: A Subagent's changes are merged only when asked
+      Given a Session whose Agent delegated to "worker", which settled with changes
+      When the Agent asks to merge worker's changes
+      Then worker's changes are in the Session that delegated's folder
+      And worker's Worktree is removed
+
+    @host
+    Scenario: A Subagent that only reads works in the same folder
+      Given the Host has the Agent "scout", whose tools only read
+      And a Session in "tally"
+      When its Agent delegates to "scout"
+      Then scout's Session runs in "tally" itself
+
+  Rule: The Canvas shows a Session's Subagents and what they're doing
+
+    @web
+    Scenario: The Subagents view lists each Delegation's Subagents
+      Given a Session whose Agent delegated to "scout", "researcher" and "worker"
+      When I open its Subagents in the Canvas
+      Then I see one row per Subagent, under its Delegation
+      And each shows its Agent, its Status, its Model and how long it has run
+
+    @web
+    Scenario: A settled Subagent shows the start of its Report
+      Given a Session whose Agent delegated to "scout", which settled with "the importer is in src/import.ts"
+      When I open its Subagents in the Canvas
+      Then scout's row shows "the importer is in src/import.ts"
+
+  Rule: A Subagent can't delegate
+
+    @host
+    Scenario: A Subagent isn't offered Delegation
+      Given a Session whose Agent delegated to "scout"
+      Then scout can't delegate

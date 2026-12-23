@@ -95,7 +95,8 @@ export class FakeHost implements HostEndpoint {
     path: string,
     model?: ModelChoice,
     forkedFrom?: string,
-    agent?: string
+    agent?: string,
+    delegatedBy?: { sessionId: string; delegationId: string }
   ) {
     const id = `session-${++this.ids}`
     const project = this.resolve(path)
@@ -112,6 +113,7 @@ export class FakeHost implements HostEndpoint {
       project,
       ...(forkedFrom && { forkedFrom }),
       ...(agent && { agent }),
+      ...(delegatedBy && { delegatedBy }),
     })
     const runsOn = this.models.resolve(model)
     if (runsOn) this.record(id, { type: "model_chosen", model: runsOn })
@@ -366,7 +368,7 @@ export class FakeHost implements HostEndpoint {
     }
     kept.log.push(logged)
     kept.conversation = foldEvent(kept.conversation, event)
-    listed(kept.summary, event, ++this.now)
+    listed(kept.summary, event, ++this.now, kept.conversation)
     kept.summary.status = kept.conversation.status
     kept.summary.question = kept.conversation.question?.title ?? null
     for (const send of this.followers.get(sessionId) ?? [])

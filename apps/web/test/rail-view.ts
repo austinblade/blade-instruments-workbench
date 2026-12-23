@@ -121,6 +121,26 @@ export class RailView {
       ?.getAttribute("data-status")
   }
 
+  /** What the Session `name`'s row says of its Subagents: "2 Subagents". */
+  subagentsOf(name: string) {
+    return (
+      this.within()
+        .querySelector(
+          `${RAIL} [data-project] [data-session-row="${CSS.escape(name)}"] [data-subagent-count]`
+        )
+        ?.textContent?.trim() ?? null
+    )
+  }
+
+  /** Whether the Rail has a row of its own for the Session `sessionId`. */
+  lists(sessionId: string) {
+    return (
+      this.within().querySelector(
+        `${RAIL} [data-session="${CSS.escape(sessionId)}"]`
+      ) !== null
+    )
+  }
+
   /** Whether the Session `name`, under its Project, shows it is unread. */
   unread(name: string) {
     const row = this.within().querySelector(

@@ -1,7 +1,17 @@
 import type { SessionSummary } from "@workbench/host-api"
 import { expect, test } from "vitest"
 
-import { byProject, byWorktree, listing, matches, pinned } from "./rail-list"
+import {
+  byProject,
+  byWorktree,
+  listing,
+  matches,
+  pinned,
+  railStatus,
+  subagentCount,
+  subagentsBySession,
+  withoutSubagents,
+} from "./rail-list"
 
 const session = (
   id: string,
@@ -101,4 +111,42 @@ test("filtering matches a Worktree's branch, and its repository's name", () => {
   expect(matches(inWorktree, "quiet")).toBe(true)
   expect(matches(inWorktree, "tally")).toBe(true)
   expect(matches(inWorktree, "csv")).toBe(false)
+})
+
+const subagent = (id: string, delegatedBy: string): SessionSummary =>
+  session(id, "/dev/tally", {
+    subagent: { delegatedBy, delegationId: "d1", brief: id, at: 0 },
+  })
+
+test("a Subagent is listed under the Session that delegated, not beside it", () => {
+  const sessions = [
+    session("parent", "/dev/tally"),
+    subagent("scout", "parent"),
+    subagent("researcher", "parent"),
+    session("other", "/dev/tally"),
+  ]
+  expect(withoutSubagents(sessions).map((s) => s.id)).toEqual([
+    "parent",
+    "other",
+  ])
+  const by = subagentsBySession(sessions)
+  expect(by.get("parent")?.map((s) => s.id)).toEqual(["scout", "researcher"])
+  expect(by.has("other")).toBe(false)
+})
+
+test("a count of Subagents reads as one or many", () => {
+  expect(subagentCount(1)).toBe("1 Subagent")
+  expect(subagentCount(2)).toBe("2 Subagents")
+})
+
+test("a Session needs me while one of its Subagents waits on a Question", () => {
+  expect(railStatus(session("a", "/dev/tally"))).toBe("idle")
+  expect(
+    railStatus(
+      session("a", "/dev/tally", {
+        status: "working",
+        subagentQuestion: "Keep the old flag?",
+      })
+    )
+  ).toBe("blocked")
 })
