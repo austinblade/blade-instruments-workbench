@@ -10,7 +10,8 @@ in code. The workbench owns its words. pi's words stay inside
 ### The core
 
 - [Sessions](contexts/sessions/CONTEXT.md): Session, Pinned Session,
-  Archived Session, Delete, Agent, Prompt, Attachment, Waiting Prompt, Stop, Interrupted, Asleep, Run, Model, Thinking Level, Default
+  Archived Session, Delete, Agent, Subagent, Delegation,
+  Brief, Report, Prompt, Attachment, Waiting Prompt, Stop, Interrupted, Asleep, Run, Model, Thinking Level, Default
   Model, Usage, Message, Thinking, Tool Call, Tool Kind, Progress, Question,
   Event, Event Log,
   Conversation, Status, Unread, Fork, Clone.
@@ -20,7 +21,7 @@ in code. The workbench owns its words. pi's words stay inside
 - [Accounts](contexts/accounts/CONTEXT.md): Model Provider, Account,
   Sign-in, Method, Credential.
 - [Projects](contexts/projects/CONTEXT.md): Project, Project Settings,
-  Project File, Skill.
+  Project File, Skill, Named Agent.
 - [Source control](contexts/source-control/CONTEXT.md): Changes, Commit,
   Worktree, Base Branch.
 - [Terminals](contexts/terminals/CONTEXT.md): Terminal, Run Configuration.

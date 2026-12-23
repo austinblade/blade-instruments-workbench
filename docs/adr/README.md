@@ -28,3 +28,5 @@ stays, with its status pointing at what replaced it. A new one is
   Host keeps their Event Logs, and the Agent resumes
 - [0011](0011-desktop-ships-as-a-signed-dmg-updated-from-github-releases.md):
   Desktop ships as a signed DMG, updated from GitHub Releases (proposed)
+- [0012](0012-a-subagent-is-a-session.md): a Subagent is a Session, and
+  Delegation is core, not an Extension

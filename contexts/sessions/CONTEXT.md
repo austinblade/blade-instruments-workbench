@@ -38,8 +38,35 @@ _Avoid_: remove, close, trash
 The model-driven worker in a Session, as a person meets it. It can use the
 Model Providers the Host has an Account with (contexts/accounts): a
 waiting Agent picks up a new Sign-in at once, and a working one when its
-Run settles, without an Event.
+Run settles, without an Event. A Session's Agent is the **Default Agent**
+or a Named Agent (contexts/projects), such as a reviewer or a designer,
+chosen when the Session starts and kept for its life.
 _Avoid_: pi, bot, assistant
+
+**Subagent**:
+A Named Agent another Session's Agent started through a Delegation,
+working in a Session of its own linked to that parent Session. It is
+not a kind of Agent but the part one plays: the same Named Agent can
+start a Session for a person or be a Subagent. A person can read, steer,
+stop and answer it like any Session.
+_Avoid_: thread, child agent, delegate, worker (as a term)
+
+**Delegation**:
+An Agent handing work to one or more Subagents at once, each with its
+own Brief. It ends when every one of them has settled, and their Reports
+go back to the Agent that delegated, together.
+_Avoid_: batch, lane, fan-out, spawn, task
+
+**Brief**:
+What the delegating Agent asks a Subagent to do: the first Prompt of the
+Subagent's Session.
+_Avoid_: task, instructions, handoff
+
+**Report**:
+What a Subagent hands back when it settles: its last Message. One whose
+Run was stopped, interrupted or cut short is marked partial, never passed
+off as finished.
+_Avoid_: result, summary, output
 
 **Prompt**:
 What a person asks the Agent. Sent while a Run is going, it **steers**

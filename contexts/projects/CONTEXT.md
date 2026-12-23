@@ -30,3 +30,13 @@ name both have, and none from anywhere else. One without a description
 isn't offered. `/name` at the start of a Prompt asks the Agent to follow
 it.
 _Avoid_: command, prompt template, instructions, recipe
+
+**Named Agent**:
+An Agent written down as a folder with an AGENT.md: its name and
+description, how it runs (its Model, Thinking Level, tools and time
+limit), then its instructions. It is kept where a Skill is: the Host's in
+its State Dir's agents folder, a Project's in `.agents/agents`, the
+Project's winning a name both have, and none from anywhere else. Each is
+**offered** to start a Session as, to delegate to, or both. One without a
+description, or with a key a Named Agent doesn't have, isn't offered.
+_Avoid_: agent definition, profile, persona, role, mode
