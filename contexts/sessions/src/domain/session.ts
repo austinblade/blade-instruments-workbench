@@ -173,7 +173,16 @@ export class Session {
           at: report.at ?? at,
         },
       }),
+      ...(this.merged !== undefined && { merged: this.merged }),
     }
+  }
+
+  /** Whether its parent's Agent merged its Worktree, with changes or none. */
+  private get merged() {
+    const merged = this.events.findLast(
+      (e): e is Extract<Event, { type: "merged" }> => e.type === "merged"
+    )
+    return merged?.changes
   }
 
   summary(): SessionSummary {
@@ -193,6 +202,9 @@ export class Session {
       ...(this.agent && { agent: this.agent }),
       ...(this.model && { model: this.model }),
       ...(this.delegatedBy && { subagent: this.subagent() }),
+      ...(Object.keys(this.state.usage).length > 0 && {
+        usage: { ...this.state.usage },
+      }),
       ...this.listing,
     }
   }

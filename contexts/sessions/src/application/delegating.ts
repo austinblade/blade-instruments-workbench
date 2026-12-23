@@ -156,6 +156,11 @@ export function createDelegating(needs: DelegatingNeeds) {
       `${subagent.agent}: ${subagent.name ?? "its Brief"}`
     )
     if (!merged.ok) return refused(merged.error)
+    record(subagent, {
+      type: "merged",
+      changes: merged.merged,
+      at: clock.now(),
+    })
     return {
       text: merged.merged
         ? `Merged ${subagent.agent}'s changes into ${parent.project}, and removed its Worktree.`

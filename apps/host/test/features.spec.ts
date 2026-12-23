@@ -20,6 +20,7 @@ import { sessionSteps } from "./steps/sessions.ts"
 import { skillSteps } from "./steps/skills.ts"
 import { sourceControlSteps } from "./steps/source-control.ts"
 import { steeringSteps } from "./steps/steering.ts"
+import { subagentListingSteps } from "./steps/subagent-listing.ts"
 import { subagentWorktreeSteps } from "./steps/subagent-worktrees.ts"
 import { subagentSteps } from "./steps/subagents.ts"
 import { terminalSteps } from "./steps/terminals.ts"
@@ -55,6 +56,7 @@ for (const path of features)
       agentSteps,
       subagentSteps,
       subagentWorktreeSteps,
+      subagentListingSteps,
       frontDoorSteps,
       reworkSteps,
       sourceControlSteps,

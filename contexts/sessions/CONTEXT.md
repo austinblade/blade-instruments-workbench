@@ -48,7 +48,9 @@ A Named Agent another Session's Agent started through a Delegation,
 working in a Session of its own linked to that parent Session. It is
 not a kind of Agent but the part one plays: the same Named Agent can
 start a Session for a person or be a Subagent. A person can read, steer,
-stop and answer it like any Session.
+stop and answer it like any Session. One whose tools change files works
+on a Subagent Worktree (contexts/source-control); once its parent's Agent
+merges it, it is listed as merged.
 _Avoid_: thread, child agent, delegate, worker (as a term)
 
 **Delegation**:
@@ -130,8 +132,10 @@ _Avoid_: global model, preferred model
 
 **Usage**:
 What a Session has used, as its Agent reports it: how full the Model's
-context is, and what the Session has cost. Unknown is absent, never zero.
-_Avoid_: stats, tokens, spend
+context is, how many tokens its Model has read and written, and what the
+Session has cost. Unknown is absent, never zero. A Session is listed with
+its Usage, so a Subagent's can be totalled without opening it.
+_Avoid_: stats, spend
 
 **Message**:
 A person's or the Agent's contribution to a Session, made of parts (text,

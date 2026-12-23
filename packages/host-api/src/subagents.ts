@@ -19,5 +19,10 @@ export const SubagentSummary = z.object({
       at: z.number(),
     })
     .optional(),
+  /**
+   * Whether its parent's Agent merged its Worktree: true if it had changes
+   * to merge, false if it had none. Absent until then.
+   */
+  merged: z.boolean().optional(),
 })
 export type SubagentSummary = z.infer<typeof SubagentSummary>

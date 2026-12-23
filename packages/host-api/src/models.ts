@@ -40,11 +40,13 @@ export type Model = z.infer<typeof Model>
 
 /**
  * What a Session has used, as far as its Agent has said: how full its
- * context is, in percent, and what it has cost in US dollars. Each is
- * absent until it is known, never zero for unknown.
+ * context is, in percent, how many tokens its Model has read and written,
+ * and what it has cost in US dollars. Each is absent until it is known,
+ * never zero for unknown.
  */
 export const Usage = z.object({
   context: z.number().nonnegative().optional(),
+  tokens: z.number().int().nonnegative().optional(),
   cost: z.number().nonnegative().optional(),
 })
 export type Usage = z.infer<typeof Usage>

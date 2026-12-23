@@ -9,8 +9,8 @@ Feature: Delegate to Subagents
   Not checked automatically:
     How the Subagents view in the Canvas looks, and the Delegation and
     Report cards in the Transcript. Reviewed on the design board
-    ("Subagents — the Canvas view", "Transcript — Delegation and Report
-    cards").
+    ("Subagents — the Canvas view", "Subagents — Canvas extras" and
+    "Transcript — Delegation and Report cards").
 
   Rule: The Agent can delegate to the Agents offered to delegate to
     It is offered Delegation only while there is an Agent to delegate to,
@@ -139,6 +139,7 @@ Feature: Delegate to Subagents
       When the Agent asks to merge "worker"'s changes
       Then "worker"'s changes are in the Session that delegated's folder
       And "worker"'s Worktree is removed
+      And "worker" is listed as merged
 
     @host
     Scenario: A Subagent that only reads works in the same folder
@@ -168,6 +169,52 @@ Feature: Delegate to Subagents
       Given a Session whose Agent delegated to "scout", which settled with "the importer is in src/import.ts"
       When I open its Subagents in the Canvas
       Then scout's row shows "the importer is in src/import.ts"
+
+  Rule: The Canvas totals what a Session's Subagents have used
+    Each Subagent's row says its tokens and cost, and the top of the view
+    sums them. What isn't known yet isn't counted as zero.
+
+    @host
+    Scenario: A Session is listed with what it has used
+      Given a Session whose Agent delegated to "scout"
+      When "scout"'s Agent says it has used 38000 tokens, costing $0.03
+      Then "scout" is listed as having used 38000 tokens, costing $0.03
+
+    @web
+    Scenario: The Subagents View totals its Subagents' Usage
+      Given a Session whose Subagents "scout" and "worker" have used 38000 and 102000 tokens, costing $0.03 and $0.27
+      When I open its Subagents in the Canvas
+      Then the totals read "2 Subagents", "140k tokens" and "$0.30"
+      And scout's row reads "38k tok · $0.03"
+
+  Rule: A writer's Worktree shows in its row, and whether it was merged
+
+    @web
+    Scenario: A writer's row shows its branch, then whether it was merged
+      Given a Session whose Agent delegated to "worker", on the branch "subagent/worker-0ozp"
+      When I open its Subagents in the Canvas
+      Then worker's row shows the branch "subagent/worker-0ozp"
+      And it reads "not merged" once worker settles
+      And it reads "merged" once the Agent merges it
+
+  Rule: I can answer a Subagent's Question from the Canvas
+    Its Question shows in its row, as it does in its own Session, and
+    answering it there doesn't take me away from the Session I'm in.
+
+    @web
+    Scenario: A Subagent's Question is answered in its row
+      Given a Session whose Subagent "researcher" asks "Should quoted newlines be allowed?"
+      When I open its Subagents in the Canvas
+      And I answer "Yes" in researcher's row
+      Then researcher's Agent gets "Yes"
+      And the Session that delegated is still open
+
+    @web
+    Scenario: A written answer has the row's width
+      Given a Session whose Subagent "researcher" asks for a written answer
+      When I open its Subagents in the Canvas
+      And I write "only the fixtures" in researcher's row, and answer
+      Then researcher's Agent gets "only the fixtures"
 
   Rule: The Transcript shows a Delegation as a card of its Subagents
     The card stands where the Agent delegated, and its rows stay live.

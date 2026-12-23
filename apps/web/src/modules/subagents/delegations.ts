@@ -59,3 +59,28 @@ const PARTIAL: Record<Partial, string> = {
 
 /** Why a Report is partial, in words: "partial · out of time". */
 export const partialText = (partial: Partial) => `partial · ${PARTIAL[partial]}`
+
+/** Many tokens, as a row has room for: 950, 38k, 1.2M. */
+export function tokensText(tokens: number) {
+  if (tokens < 1000) return `${tokens}`
+  if (tokens < 1_000_000) return `${Math.round(tokens / 1000)}k`
+  return `${(tokens / 1_000_000).toFixed(1)}M`
+}
+
+/** A cost in US dollars, to the cent. */
+export const costText = (cost: number) => `$${cost.toFixed(2)}`
+
+/**
+ * What Subagents have used, summed: their tokens and cost, each from those
+ * whose Agent has said, and absent if none has. Unknown is never zero.
+ */
+export function usageOf(subagents: readonly SessionSummary[]) {
+  const sum = (part: "tokens" | "cost") => {
+    const known = subagents.flatMap((s) => {
+      const value = s.usage?.[part]
+      return value === undefined ? [] : [value]
+    })
+    return known.length > 0 ? known.reduce((a, b) => a + b, 0) : undefined
+  }
+  return { tokens: sum("tokens"), cost: sum("cost") }
+}

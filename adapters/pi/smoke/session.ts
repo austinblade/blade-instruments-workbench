@@ -277,7 +277,7 @@ export async function smoke(runner: ProcessRunner, capture = false) {
       ["fake-thinking", "fake"]
     )
     await until(() =>
-      reported.some((event) => event.type === "usage" && event.usage.cost === 0)
+      reported.some((e) => e.type === "usage" && e.usage.tokens! > 0)
     )
 
     scenario = "think"

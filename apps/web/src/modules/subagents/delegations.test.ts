@@ -1,7 +1,14 @@
 import type { SessionSummary, SubagentSummary } from "@workbench/host-api"
 import { expect, test } from "vitest"
 
-import { delegationsOf, partialText, ranFor } from "./delegations"
+import {
+  costText,
+  delegationsOf,
+  partialText,
+  ranFor,
+  tokensText,
+  usageOf,
+} from "./delegations"
 
 const subagent = (
   id: string,
@@ -56,4 +63,30 @@ test("a Subagent has run until its Report, or until now", () => {
 test("a partial Report says why", () => {
   expect(partialText("out_of_time")).toBe("partial · out of time")
   expect(partialText("stopped")).toBe("partial · stopped")
+})
+
+test("tokens read as a row has room for them", () => {
+  expect([950, 38_400, 140_000, 1_240_000].map(tokensText)).toEqual([
+    "950",
+    "38k",
+    "140k",
+    "1.2M",
+  ])
+  expect(costText(0.3)).toBe("$0.30")
+})
+
+test("Usage is summed from what is known, and unknown is never zero", () => {
+  const used = (tokens?: number, cost?: number) => ({
+    ...subagent("s", "d", 0),
+    ...((tokens !== undefined || cost !== undefined) && {
+      usage: {
+        ...(tokens !== undefined && { tokens }),
+        ...(cost !== undefined && { cost }),
+      },
+    }),
+  })
+  const total = usageOf([used(38_000, 0.03), used(102_000, 0.27), used()])
+  expect(total.tokens).toBe(140_000)
+  expect(total.cost).toBeCloseTo(0.3)
+  expect(usageOf([used(), used(5)])).toEqual({ tokens: 5, cost: undefined })
 })

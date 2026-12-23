@@ -38,6 +38,8 @@ export type Delegate = {
   agent: string
   reply?: string
   sofar?: string
+  /** The branch of its Worktree, if its tools change files. */
+  branch?: string
 }
 
 /** The Model each Named Agent runs on, as a Scenario's Host has it. */
@@ -65,8 +67,9 @@ export function delegate(host: Host, sessionId: string, delegates: Delegate[]) {
     brief: briefFor(agent),
   }))
   host.happen(sessionId, { type: "delegated", delegationId, subagents })
-  for (const [i, { reply, sofar }] of delegates.entries()) {
+  for (const [i, { reply, sofar, branch }] of delegates.entries()) {
     const { sessionId: id, brief } = subagents[i]!
+    if (branch) host.summary(id)!.worktree = { repository: project, branch }
     host.happen(id, { type: "model_chosen", model: SUBAGENT_MODEL })
     if (reply !== undefined) host.willReply([reply])
     else if (sofar !== undefined) host.willReply([sofar, "Done."], "between")
@@ -152,6 +155,8 @@ export function listedSubagent(
   if (!subagent) return
   if (event.type === "prompted" && !subagent.brief)
     summary.subagent = { ...subagent, brief: event.text }
+  if (event.type === "merged")
+    summary.subagent = { ...subagent, merged: event.changes }
   if (event.type === "run_settled" && !subagent.report) {
     const partial = partialOf(event)
     const excerpt = lastMessage(conversation).slice(0, 200)

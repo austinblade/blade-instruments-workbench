@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router"
 import type { Model } from "@workbench/host-api"
-import { useEffect, useState } from "react"
+import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -13,15 +13,21 @@ import {
   ranFor,
   type Delegation,
 } from "./delegations"
+import { SubagentQuestion } from "./subagent-question"
+import { SubagentTotals } from "./subagent-totals"
+import { SubagentUsage, Worktree } from "./subagent-usage"
+import { useNow } from "./use-now"
 
 const LABEL = "font-pixel text-pixel-label uppercase"
 
 /**
  * The Subagents View, in the Canvas: the open Session's Subagents under
  * each Delegation, the first first. Each row says its Agent, its Status,
- * its Brief, its Model and how long it has run, and, once it settles, the
- * start of its Report; it opens the Subagent's Session. A Delegation can
- * be stopped whole while any of its Subagents works.
+ * its Brief, its Worktree, its Model, its Usage and how long it has run,
+ * and, once it settles, the start of its Report; it opens the Subagent's
+ * Session. A Subagent's Question is answered in its row, and the top of
+ * the view totals them all. A Delegation can be stopped whole while any of
+ * its Subagents works.
  */
 export function SubagentsView({ sessionId }: { sessionId: string }) {
   const delegations = delegationsOf(useSessions(), sessionId)
@@ -29,6 +35,7 @@ export function SubagentsView({ sessionId }: { sessionId: string }) {
   const models = useModels().catalog?.models
   return (
     <div data-subagents-view className="flex h-full min-h-0 flex-col">
+      <SubagentTotals delegations={delegations} />
       <div className="min-h-0 flex-1 overflow-auto pb-4">
         {delegations.map((delegation) => (
           <DelegationGroup
@@ -149,7 +156,9 @@ function SubagentRow({
           </span>
         </span>
         <span className="ml-6 flex flex-wrap items-center gap-2 text-small text-muted-foreground">
+          <Worktree subagent={subagent} />
           {model && <span data-model-name={model}>{model}</span>}
+          <SubagentUsage usage={subagent.usage} />
           {report?.partial && (
             <span className="text-vermilion">
               {partialText(report.partial)}
@@ -168,6 +177,9 @@ function SubagentRow({
           </span>
         )}
       </Link>
+      {subagent.status === "blocked" && (
+        <SubagentQuestion sessionId={subagent.id} now={now} />
+      )}
     </li>
   )
 }
@@ -189,15 +201,3 @@ const modelName = (
 /** When a Delegation started, as a clock reads it. */
 const clock = (at: number) =>
   new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-
-/** The time now, ticking each second while `ticking`. */
-export function useNow(ticking: boolean) {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    if (!ticking) return
-    setNow(Date.now())
-    const timer = setInterval(() => setNow(Date.now()), 1000)
-    return () => clearInterval(timer)
-  }, [ticking])
-  return now
-}

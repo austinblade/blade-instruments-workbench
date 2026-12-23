@@ -11,7 +11,7 @@ import {
   ExtensionMessages,
   ExtensionResults,
 } from "./extensions.ts"
-import { Model, ModelChoice } from "./models.ts"
+import { Model, ModelChoice, Usage } from "./models.ts"
 import { FolderSkill, Skill } from "./skills.ts"
 import {
   SourceControlCommands,
@@ -64,6 +64,8 @@ export const SessionSummary = z.object({
   model: ModelChoice.optional(),
   /** A Subagent's: the Session that delegated to it, and its Delegation. */
   subagent: SubagentSummary.optional(),
+  /** What it has used, as its Agent last said, if it has said. */
+  usage: Usage.optional(),
   /** What a Subagent of this Session's asks, if one waits on a Question. */
   subagentQuestion: z.string().optional(),
 })

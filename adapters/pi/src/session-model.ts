@@ -56,10 +56,12 @@ export async function usageOf(connection: RpcConnection): Promise<Usage> {
   const stats = await connection.send({ type: "get_session_stats" })
   if (stats.command !== "get_session_stats")
     throw new Error("pi answered oddly")
-  const { cost, contextUsage } = stats.data
+  const { cost, contextUsage, tokens } = stats.data
   const context = contextUsage?.percent
+  const total = tokens?.total
   return {
     ...(typeof context === "number" ? { context } : {}),
+    ...(typeof total === "number" ? { tokens: total } : {}),
     ...(typeof cost === "number" ? { cost } : {}),
   }
 }

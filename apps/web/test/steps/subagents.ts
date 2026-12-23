@@ -28,7 +28,7 @@ const SOFAR = "Reading src/import.ts first."
 
 /** Each Scenario's Subagents' Sessions, by their Agent. */
 const subagents = new WeakMap<World, Map<string, string>>()
-const subagentId = (agent: string) => {
+export const subagentId = (agent: string) => {
   const id = subagents.get(world())?.get(agent)
   if (!id) throw new Error(`Nothing delegated to ${agent}`)
   return id
@@ -37,7 +37,7 @@ const subagentId = (agent: string) => {
 const view = new SubagentsView()
 
 /** A Session whose Agent delegated to `delegates`, open in the Workbench. */
-async function delegated(...delegates: Delegate[]) {
+export async function delegated(...delegates: Delegate[]) {
   const w = world()
   w.sessionId = w.host.namedSession("~/dev/tally", DELEGATING)
   await poll(() => w.host.summary(w.sessionId!)?.status).toBe("idle")

@@ -47,6 +47,7 @@ import { skillNamed } from "./skills.ts"
  * a working Agent's Run settles.
  */
 
+type AgentUsage = Extract<AgentEvent, { type: "usage" }>["usage"]
 type Kept = RuntimeSession & {
   model: ModelChoice | null
   listeners: Set<(event: AgentEvent) => void>
@@ -130,8 +131,8 @@ export class FakeRuntime implements AgentRuntime {
     this.catalog.offers(providerId, models)
   }
 
-  /** The Agent says what a Session has used. */
-  reportUsage(sessionId: string, usage: { context?: number; cost?: number }) {
+  /** The Agent says what a Session has used: its Usage (host-api). */
+  reportUsage(sessionId: string, usage: AgentUsage) {
     this.emit(this.find(sessionId), { type: "usage", usage })
   }
 

@@ -205,6 +205,16 @@ const Reported = z.object({
 })
 
 /**
+ * In a Subagent's Session: its parent's Agent merged its Worktree, which
+ * had `changes` to merge or none, and the Worktree is gone.
+ */
+const Merged = z.object({
+  type: z.literal("merged"),
+  changes: z.boolean(),
+  at: z.number().optional(),
+})
+
+/**
  * A Question (contexts/sessions): the Agent asks the person something and
  * waits. It asks them to choose one of `choices`, to say yes or no to
  * `title` (with `detail`), or to write text, on one line or `long`er.
@@ -287,6 +297,7 @@ export const Event = z.discriminatedUnion("type", [
   RunSettled,
   Delegated,
   Reported,
+  Merged,
   QuestionAsked,
   QuestionAnswered,
   ModelChosen,

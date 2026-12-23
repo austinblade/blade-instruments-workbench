@@ -102,6 +102,9 @@ export function listed(
     case "model_chosen":
       summary.model = event.model
       return
+    case "usage":
+      summary.usage = event.usage
+      return
     case "pinned":
       summary.pinned = event.pinned
       return
