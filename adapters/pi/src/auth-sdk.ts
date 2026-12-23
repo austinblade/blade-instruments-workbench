@@ -10,6 +10,7 @@ import type {
 } from "@workbench/agent-runtime"
 
 import { runtimeModel, type PiModel } from "./catalog.ts"
+import { claudeCodeModels } from "./claude-code.ts"
 import {
   authLines,
   type AuthInput,
@@ -34,6 +35,8 @@ export type AuthSdk = Pick<
 > & {
   /** The models a signed-in provider offers. */
   getAvailable(): Promise<readonly PiModel[]>
+  /** Every model of `provider` in pi's catalogue, signed in or not. */
+  getModels(provider: string): readonly PiModel[]
   getProviders(): readonly Provider[]
   login(...input: Parameters<ModelRuntime["login"]>): Promise<unknown>
 }
@@ -310,7 +313,11 @@ async function execute(
   if (command.type === "models")
     return {
       type: "success",
-      models: (await sdk.getAvailable()).map(runtimeModel),
+      // Claude Code's models, which only its own login gates (adr/0012).
+      models: [
+        ...(await sdk.getAvailable()),
+        ...claudeCodeModels(sdk.getModels("anthropic")),
+      ].map(runtimeModel),
     }
   try {
     const { provider } = command

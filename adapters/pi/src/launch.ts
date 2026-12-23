@@ -7,6 +7,8 @@ import type { RuntimeAgent, RuntimeSkill } from "@workbench/agent-runtime"
 
 import { builtInsOf } from "./tools.ts"
 
+import { claudeCodeDir, prepareClaudeCode } from "./claude-code.ts"
+
 /*
  * How a pi child starts (adr/0004): the pinned package's `./rpc-entry`,
  * under the Host's own Node, with a private agent dir in the State Dir, an
@@ -84,16 +86,26 @@ export function piPaths(stateDir: string): PiPaths {
   }
 }
 
-/** Make the folders, private to this user, and write the models file. */
-export function prepare(paths: PiPaths, localModel?: LocalModel) {
+/**
+ * Make the folders, private to this user, and write the models file and
+ * the claude bridge's. The installed `claude`, or null if there is none
+ * and pi shouldn't be given the bridge (adr/0012).
+ */
+export function prepare(
+  paths: PiPaths,
+  localModel?: LocalModel,
+  from: Record<string, string | undefined> = process.env
+) {
   mkdirSync(paths.agentDir, { recursive: true, mode: 0o700 })
   mkdirSync(paths.sessionDir, { recursive: true, mode: 0o700 })
+  const claude = prepareClaudeCode(paths.agentDir, from)
   if (localModel)
     writeFileSync(
       join(paths.agentDir, "models.json"),
       JSON.stringify(modelsFile(localModel), null, 2),
       { mode: 0o600 }
     )
+  return claude
 }
 
 /** pi's models.json, naming one local OpenAI-compatible model. */
@@ -141,6 +153,8 @@ export function environment(
     PI_CODING_AGENT_DIR: paths.agentDir,
     PI_CODING_AGENT_SESSION_DIR: paths.sessionDir,
     PI_OFFLINE: "1",
+    // The workbench's own Claude Code login, never ~/.claude (adr/0012).
+    CLAUDE_CONFIG_DIR: claudeCodeDir(paths.agentDir),
   }
 }
 

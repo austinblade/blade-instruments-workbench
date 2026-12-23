@@ -10,7 +10,7 @@ import type {
 
 /*
  * The fake Host's Accounts (fake-host.ts): as many Model Providers as a real
- * catalogue has, the popular five first, and Sign-ins scripted as the Fake
+ * catalogue has, the popular six first, and Sign-ins scripted as the Fake
  * Runtime scripts its own. An API key signs in at once; the browser opens a
  * page and signs in on a pasted code; a device code shows "WDJB-MJHT" and
  * waits. The Host starts signed in to Anthropic, as a Host that was set up.
@@ -22,6 +22,7 @@ const POPULAR: [string, SignInMethod[]][] = [
   ["GitHub Copilot", ["device_code"]],
   ["Google", ["api_key", "browser"]],
   ["OpenRouter", ["api_key"]],
+  ["Claude Code", ["browser"]],
 ]
 
 const REST = `AI21 Labs, Alibaba Cloud, Amazon Bedrock, Azure OpenAI, Baseten,
@@ -77,6 +78,14 @@ export class FakeAccounts {
   /** Signed out of every Model Provider. */
   signOutAll() {
     this.providers = this.providers.map((p) => ({ ...p, account: null }))
+    this.broadcast()
+  }
+
+  /** The Model Provider named `name` needs `app`, which isn't installed. */
+  missingApp(name: string, app: string) {
+    const provider = this.named(name)
+    provider.account = null
+    provider.missingApp = app
     this.broadcast()
   }
 

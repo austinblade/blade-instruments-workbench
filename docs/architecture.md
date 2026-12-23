@@ -53,7 +53,8 @@ flowchart LR
   doesn't offer the Views that need one.
 - **Agents**: one child process of the Host per open Session. Each is
   started through the Process Runner, so a sandbox can wrap it later
-  (adr/0004, 0008).
+  (adr/0004, 0008). On a Claude Code model, the Agent's pi runs the
+  person's Claude Code as its own child (adr/0012).
 
 Continuous sessions come from the Host owning them: closing a window
 detaches it. Remote sessions come from the Host API being the only seam: a

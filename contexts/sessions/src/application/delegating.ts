@@ -74,7 +74,7 @@ const reported = (session: Session, delegationId: string) =>
   )
 
 /**
- * Delegation (adr/0012): a Session's Agent starts Subagents, each a Session
+ * Delegation (adr/0013): a Session's Agent starts Subagents, each a Session
  * of its own with its Brief as its first Prompt, and goes on. Once the
  * last of them settles, their Reports reach it together as one Prompt,
  * queued if it is working. All of it is worked out again from the

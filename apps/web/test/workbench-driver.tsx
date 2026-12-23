@@ -3,7 +3,7 @@ import type { HostClient } from "@workbench/host-client"
 // `pure`: vitest-cucumber runs each step as a test, and the main entry
 // unmounts between tests. A Scenario's Workbench lives until `stop`.
 import { render, type RenderResult } from "vitest-browser-react/pure"
-import { page, userEvent } from "vitest/browser"
+import { userEvent } from "vitest/browser"
 
 import { HostProvider } from "@/modules/connection"
 
@@ -12,6 +12,7 @@ import {
   FixtureCanvas,
   createTestApp,
 } from "./canvas-fixtures"
+import { AccountsView } from "./accounts-view"
 import { ComposerView } from "./composer-view"
 import { QuestionCard } from "./question-card"
 import { RailView } from "./rail-view"
@@ -207,6 +208,17 @@ export class WorkbenchDriver {
     ].map((row) => row.dataset.provider)
   }
 
+  /** The names the model menu gives the providers it lists. */
+  get providerNamesListed() {
+    return [
+      ...document.querySelectorAll<HTMLElement>(
+        "[data-model-menu] [data-provider]"
+      ),
+    ].map((row) =>
+      row.querySelector(":scope > span > span:first-child")?.textContent?.trim()
+    )
+  }
+
   /** Search the open model menu. */
   async searchModels(query: string) {
     await userEvent.fill(
@@ -311,73 +323,6 @@ export class WorkbenchDriver {
       ?.dataset.settings
   }
 
-  /** The Model Providers a group of Accounts lists, in order. */
-  providersIn(group: "signed-in" | "popular" | "found") {
-    return [
-      ...document.querySelectorAll(
-        `[data-accounts-group=${group}] [data-provider-name]`
-      ),
-    ].map((row) => row.getAttribute("data-provider-name"))
-  }
-
-  /** Whether `first`'s group comes before `then`'s in Accounts. */
-  groupBefore(first: string, then: string) {
-    const a = document.querySelector(`[data-accounts-group=${first}]`)
-    const b = document.querySelector(`[data-accounts-group=${then}]`)
-    if (!a || !b) return false
-    return (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) > 0
-  }
-
-  /** Look past the popular providers for one by name. */
-  async findProvider(name: string) {
-    await userEvent.click(
-      this.screen!.getByRole("button", { name: /^Find another provider/ })
-    )
-    await userEvent.fill(
-      this.screen!.getByRole("searchbox", { name: "Find a provider" }),
-      name
-    )
-  }
-
-  /** Press a Model Provider's button in Accounts: "API key" or "Sign in". */
-  async pressFor(provider: string, button: "API key" | "Sign in") {
-    const row = page.getByRole("listitem").filter({
-      has: page.getByText(provider, { exact: true }),
-    })
-    await userEvent.click(row.getByRole("button", { name: button }))
-  }
-
-  /** The open sign-in dialog's title, if one is open. */
-  get signInTitle() {
-    return document
-      .querySelector("[data-sign-in] [data-slot=dialog-title]")
-      ?.textContent?.trim()
-  }
-
-  /** Paste a code from the provider's page into the browser sign-in. */
-  async pasteCode(code: string) {
-    await userEvent.click(
-      this.screen!.getByRole("button", {
-        name: "It didn’t open, or asked for a code",
-      })
-    )
-    await userEvent.fill(
-      this.screen!.getByRole("textbox", { name: "Paste the code" }),
-      code
-    )
-    await userEvent.click(
-      this.screen!.getByRole("button", { name: "Continue" })
-    )
-  }
-
-  /** The device code the sign-in dialog shows, and where it says to enter it. */
-  get deviceCode() {
-    const shown = document.querySelector("[data-sign-in] [data-device-code]")
-    return (
-      shown && {
-        code: shown.textContent?.trim(),
-        site: shown.getAttribute("data-site"),
-      }
-    )
-  }
+  /** Accounts in Settings, and the sign-in dialogs. */
+  readonly accounts = new AccountsView()
 }

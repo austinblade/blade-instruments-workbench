@@ -1,6 +1,7 @@
 import { join } from "node:path"
 
 import { createPiAuth } from "./auth.ts"
+import { createClaudeCode, withClaudeCode } from "./claude-code.ts"
 import { piPaths, prepare } from "./launch.ts"
 import { PiRuntime, type PiRuntimeOptions } from "./runtime.ts"
 
@@ -10,26 +11,36 @@ export type AdapterOptions = Omit<PiRuntimeOptions, "accounts">
 export function createPiRuntime(options: AdapterOptions) {
   const stateDir = join(options.stateDir, "pi")
   const paths = piPaths(stateDir)
-  prepare(paths, options.localModel)
-  const auth = createPiAuth({
+  prepare(paths, options.localModel, options.environment)
+  const refreshSessions = () => runtime.refreshModels()
+  const pi = createPiAuth({
     runner: options.runner,
     node: options.node,
     environment: options.environment,
     agentDir: paths.agentDir,
-    refreshSessions: () => runtime.refreshModels(),
+    refreshSessions,
+  })
+  const claudeCode = createClaudeCode({
+    runner: options.runner,
+    agentDir: paths.agentDir,
+    environment: options.environment,
   })
   const runtime: PiRuntime = new (class extends PiRuntime {
     override async close() {
-      const [exits] = await Promise.all([super.close(), auth.close()])
+      const [exits] = await Promise.all([super.close(), pi.close()])
       return exits
     }
   })({
     ...options,
     stateDir,
-    accounts: {
-      ...auth,
-      usableBy: (sessionId) => runtime.availableProviders(sessionId),
-    },
+    accounts: withClaudeCode(
+      {
+        ...pi,
+        usableBy: (sessionId) => runtime.availableProviders(sessionId),
+      },
+      claudeCode,
+      refreshSessions
+    ),
   })
   return runtime
 }

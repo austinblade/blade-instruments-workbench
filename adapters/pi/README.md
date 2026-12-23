@@ -50,7 +50,9 @@ the person wrote. A Model sees images when pi's `input` names them.
   a Prompt and a steer, one in the synthetic HOME's `~/.agents/skills`
   reaching the model nowhere, and `/usr/bin …` sent as written),
   resuming a Session on a new runtime with its memory, forgetting a Session (its child and file gone), API-key sign-in and
-  sign-out, refresh, and shutdown.
+  sign-out, refresh, Claude Code (the pinned claude bridge loaded, and a
+  fake `claude` from `smoke/fake-claude/` signing in and out, adr/0012),
+  and shutdown.
   The Node smoke's guard checks
   that its client connects only to the local model; it is not a sandbox.
 - The recorded replies have no thinking, so the stand-in streams it as

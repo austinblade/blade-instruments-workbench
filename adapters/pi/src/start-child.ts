@@ -1,5 +1,6 @@
 import { branchChild, type Branch } from "./branch.ts"
 import { within } from "./child.ts"
+import { bridgeExtension } from "./claude-code.ts"
 import type {
   RuntimeAgent,
   RuntimeSessionTools,
@@ -83,7 +84,8 @@ export async function startChild(
   }
 ) {
   const paths = piPaths(options.stateDir)
-  prepare(paths, options.localModel)
+  const from = options.environment ?? process.env
+  const claude = prepare(paths, options.localModel, from)
   const child = options.runner.start({
     project: directory,
     purpose: "agent",
@@ -91,13 +93,16 @@ export async function startChild(
     args: piArgs(options.entry ?? rpcEntry(), {
       localModel: options.localModel,
       sessionId,
-      extensions: extensionsWithTools(options.extensions, tools),
+      extensions: [
+        ...(claude ? [bridgeExtension()] : []),
+        ...(extensionsWithTools(options.extensions, tools) ?? []),
+      ],
       skills,
       agent,
       agentTools: tools?.tools.map((tool) => tool.name),
     }),
     cwd: directory,
-    env: environment(options.environment ?? process.env, paths),
+    env: environment(from, paths),
   })
   const connection = new RpcConnection(child, {
     hear: (record) => listener.hear(record),

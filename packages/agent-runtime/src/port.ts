@@ -144,6 +144,8 @@ export type RuntimeModelProvider = {
   readonly popular: boolean
   /** The Method its Account was signed in by, or null with no Account. */
   readonly signedIn: SignInMethod | null
+  /** The app it needs that isn't installed on the Host, by name. */
+  readonly missingApp?: string
 }
 
 /**

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest"
 
-import { PI_FLAGS, piArgs } from "./launch.ts"
+import { environment, PI_FLAGS, piArgs, piPaths } from "./launch.ts"
 
 const skills = [
   { name: "tdd", path: "/state/skills/tdd/SKILL.md" },
@@ -57,4 +57,23 @@ test("the Default Agent passes pi no instructions and no tool limits", () => {
   const args = piArgs("/pi/rpc-entry.js")
   expect(args).not.toContain("--append-system-prompt")
   expect(args).not.toContain("--tools")
+})
+
+test("pi's Claude Code keeps its login in pi's agent dir, not the person's", () => {
+  const paths = piPaths("/state/pi")
+  const env = environment(
+    { HOME: "/home/me", CLAUDE_CONFIG_DIR: "/home/me/.claude" },
+    paths
+  )
+  expect(env.CLAUDE_CONFIG_DIR).toBe("/state/pi/agent/claude-code")
+})
+
+test("the claude bridge reaches pi by -e, after the adapter's own extension", () => {
+  const args = piArgs("/pi/rpc-entry.js", {
+    extensions: ["/bridge/index.ts"],
+  })
+  expect(args.slice(args.indexOf("/bridge/index.ts") - 1)).toEqual([
+    "-e",
+    "/bridge/index.ts",
+  ])
 })

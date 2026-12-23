@@ -43,6 +43,7 @@ async function main() {
     {
       getProviders: () => sdk.getProviders(),
       getAvailable: () => sdk.getAvailable(),
+      getModels: (provider) => sdk.getModels(provider),
       listCredentials: () => sdk.listCredentials(),
       settleCredentialWrites: () => sdk.settleCredentialWrites(),
       login: (...args) => committed(() => sdk.login(...args)),

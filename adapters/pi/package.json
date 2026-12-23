@@ -16,7 +16,8 @@
   "dependencies": {
     "@earendil-works/pi-coding-agent": "1.11.0",
     "@workbench/agent-runtime": "workspace:*",
-    "@workbench/sandbox": "workspace:*"
+    "@workbench/sandbox": "workspace:*",
+    "pi-claude-bridge": "0.13.4"
   },
   "devDependencies": {
     "@types/node": "24.19.5",

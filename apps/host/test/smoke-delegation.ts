@@ -13,13 +13,17 @@ import { foldEvents } from "@workbench/host-api"
 import { HostClient, webSocketTransport } from "@workbench/host-client"
 import { createPiRuntime } from "@workbench/pi"
 import { startFakeModel } from "@workbench/pi/fake-model"
-import { assertStayedOffline, guarded } from "@workbench/pi/offline"
+import {
+  assertStayedOffline,
+  guarded,
+  withFakeClaude,
+} from "@workbench/pi/offline"
 import type { ProcessRunner } from "@workbench/sandbox"
 
 import { startHost } from "../src/start.ts"
 
 /*
- * Delegation on real pi (adr/0012): a Host whose Agents are the pinned pi
+ * Delegation on real pi (adr/0013): a Host whose Agents are the pinned pi
  * on a local fake model. A Session's Agent calls the Delegation tool, as
  * pi offers it; the Subagent opens in a Session of its own, isn't offered
  * Delegation, and settles; and its Report comes back to the Agent as a
@@ -67,7 +71,7 @@ export async function delegation(runner: ProcessRunner) {
       HOME: home,
       USERPROFILE: home,
       TMPDIR: root,
-      PATH: process.env.PATH,
+      PATH: withFakeClaude(process.env.PATH),
     },
   })
   const host = await startHost({

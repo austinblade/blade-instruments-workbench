@@ -64,3 +64,35 @@ test("a cancelled Sign-in ends cancelled, and signs nothing in", async () => {
   const list = await accounts.list()
   expect(list.find((p) => p.id === "github-copilot")?.account).toBeNull()
 })
+
+test("a Model Provider's missing app reaches the list, and nothing else does", async () => {
+  const runtime = new FakeRuntime()
+  const accounts = createAccounts({
+    providers: {
+      ...runtime,
+      signIn: runtime.signIn.bind(runtime),
+      signOut: runtime.signOut.bind(runtime),
+      providers: async () => [
+        {
+          id: "claude-code",
+          name: "Claude Code",
+          methods: ["browser"],
+          popular: true,
+          signedIn: null,
+          missingApp: "Claude Code",
+          ...{ path: "/usr/local/bin/claude" },
+        },
+      ],
+    },
+  })
+  expect(await accounts.list()).toEqual([
+    {
+      id: "claude-code",
+      name: "Claude Code",
+      methods: ["browser"],
+      popular: true,
+      account: null,
+      missingApp: "Claude Code",
+    },
+  ])
+})

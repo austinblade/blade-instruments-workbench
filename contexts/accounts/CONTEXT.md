@@ -11,6 +11,20 @@ GitHub Copilot. The Agent Runtime says which it knows, how each is signed
 in to, and which are **popular** (offered before the rest).
 _Avoid_: vendor, backend, provider (alone), model (the provider's product)
 
+**Missing app**:
+An app on the Host a Model Provider needs, which isn't installed: Claude
+Code for the Claude Code provider. Until it is installed, the Model
+Provider can't be signed in to, and Accounts says what to install.
+_Avoid_: dependency, requirement, unavailable
+
+**Claude Code**:
+The Model Provider whose models run through Anthropic's Claude Code on
+the person's Claude subscription (adr/0012). It is signed in to through
+Claude Code's own login, kept for the Host alone, and needs Claude Code
+installed.
+_Avoid_: claude bridge (pi's package for it), Claude subscription
+(that's what it bills)
+
 **Account**:
 A Model Provider the Host is signed in to, and the Method it was signed in
 by. There is at most one per Model Provider. Signing out removes it.

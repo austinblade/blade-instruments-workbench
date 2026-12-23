@@ -67,6 +67,13 @@ export const modelSteps: Steps = (step) => {
   )
 
   step(
+    "{string} and {string} are signed in, each offering {string}",
+    (first: string, second: string, model: string) => {
+      signedIn({ [first]: [{ name: model }], [second]: [{ name: model }] })
+    }
+  )
+
+  step(
     "{string} offers newer and older versions of a model",
     (name: string) => {
       signedIn({
@@ -167,6 +174,20 @@ export const modelSteps: Steps = (step) => {
       ],
     })
   })
+
+  step(
+    "{string} is offered under {string} and under {string}",
+    async (model: string, first: string, second: string) => {
+      const { workbench } = world()
+      await poll(() => workbench.providerNamesListed).toEqual(
+        expect.arrayContaining([first, second])
+      )
+      for (const provider of [first, second]) {
+        await workbench.openProvider(providerId(provider))
+        await poll(() => workbench.modelsListed).toContain(key(provider, model))
+      }
+    }
+  )
 
   step("the older versions stay hidden except for my current model", () => {
     const provider = world().scenario!.provider

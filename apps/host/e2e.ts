@@ -13,7 +13,11 @@ import { fileURLToPath } from "node:url"
 
 import { createPiRuntime } from "@workbench/pi"
 import { startFakeModel } from "@workbench/pi/fake-model"
-import { assertStayedOffline, guarded } from "@workbench/pi/offline"
+import {
+  assertStayedOffline,
+  guarded,
+  withFakeClaude,
+} from "@workbench/pi/offline"
 import { createProcessRunner } from "@workbench/processes-node"
 import { chromium, type Page } from "playwright"
 
@@ -60,7 +64,7 @@ async function startPiHost(port?: number) {
       HOME: home,
       USERPROFILE: home,
       TMPDIR: root,
-      PATH: process.env.PATH,
+      PATH: withFakeClaude(process.env.PATH),
     },
   })
   return startHost({

@@ -46,6 +46,7 @@ async function setup(use: (sdk: AuthSdk, path: string) => Promise<void>) {
       },
     ],
     listCredentials: async () => [],
+    getModels: () => [],
     getAvailable: async () => [
       {
         provider: "anthropic",
@@ -94,6 +95,38 @@ test("lists the models signed-in providers offer, with the Thinking Levels each 
             name: "claude-haiku-3",
             thinking: ["off"],
             images: false,
+          },
+        ],
+      },
+    ])
+  }))
+
+test("lists Claude Code's models, from Anthropic's catalogue, after the signed-in providers' models", () =>
+  setup(async (sdk, path) => {
+    sdk.getAvailable = async () => []
+    sdk.getModels = (provider) =>
+      provider === "anthropic"
+        ? [
+            {
+              provider: "anthropic",
+              id: "claude-sonnet-5-5",
+              name: "Claude Sonnet 5.5",
+              input: ["text", "image"],
+            },
+          ]
+        : []
+    const { out, run } = await connect(sdk, path, { type: "models" })
+    await run
+    expect(out).toEqual([
+      {
+        type: "success",
+        models: [
+          {
+            providerId: "claude-bridge",
+            id: "claude-sonnet-5-5",
+            name: "Claude Sonnet 5.5",
+            thinking: ["off"],
+            images: true,
           },
         ],
       },

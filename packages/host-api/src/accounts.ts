@@ -24,6 +24,11 @@ export const ModelProvider = z.strictObject({
   popular: z.boolean(),
   /** The Account: only how it was signed in to. Null when signed out. */
   account: z.strictObject({ method: SignInMethod }).nullable(),
+  /**
+   * The app it needs that isn't installed on the Host, by name. It can't
+   * be signed in to until it is.
+   */
+  missingApp: z.string().min(1).optional(),
 })
 export type ModelProvider = z.infer<typeof ModelProvider>
 

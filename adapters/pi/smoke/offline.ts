@@ -1,5 +1,6 @@
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
+import { delimiter, join } from "node:path"
 import { fileURLToPath } from "node:url"
 
 import type { ProcessRunner } from "@workbench/sandbox"
@@ -13,11 +14,23 @@ import type { ProcessRunner } from "@workbench/sandbox"
 
 const GUARD = fileURLToPath(new URL("./net-guard.mjs", import.meta.url))
 
-/** `runner`, with every child it starts guarded and logged to `log`. */
+/** The checks' own Claude Code, which only signs in and out (adr/0012). */
+const FAKE_CLAUDE = fileURLToPath(new URL("./fake-claude", import.meta.url))
+
+/** `path` with the checks' fake Claude Code ahead of any installed one. */
+export const withFakeClaude = (path = "") =>
+  [FAKE_CLAUDE, path].filter(Boolean).join(delimiter)
+
+/**
+ * `runner`, with every child it starts guarded and logged to `log`. The
+ * fake Claude Code is the one child that isn't Node, so it runs as it is.
+ */
 export function guarded(runner: ProcessRunner, log: string) {
   const children = new Set<number>()
   const guardedRunner: ProcessRunner = {
     start(spec) {
+      if (spec.command === join(FAKE_CLAUDE, "claude"))
+        return runner.start(spec)
       const child = runner.start({
         ...spec,
         args: ["--import", GUARD, ...spec.args],

@@ -1,0 +1,20 @@
+#!/bin/sh
+# The smoke's and the end-to-end check's Claude Code: its login, scripted,
+# kept in CLAUDE_CONFIG_DIR, and nothing else. It never reaches a network.
+signed="$CLAUDE_CONFIG_DIR/fake-signed-in"
+case "$1 $2" in
+  "auth status")
+    if [ -f "$signed" ]; then echo '{"loggedIn": true}'; exit 0; fi
+    echo '{"loggedIn": false}'; exit 1 ;;
+  "auth login")
+    url="https://claude.example.com/oauth/authorize?fake"
+    printf "If the browser didn't open, visit:\n\033]8;;%s\007%s\033]8;;\007\n" "$url" "$url"
+    printf "Paste code here if prompted > "
+    read -r code
+    [ -n "$code" ] || exit 1
+    : > "$signed"; exit 0 ;;
+  "auth logout")
+    rm -f "$signed"; exit 0 ;;
+esac
+echo "The fake Claude Code only signs in and out." >&2
+exit 1
