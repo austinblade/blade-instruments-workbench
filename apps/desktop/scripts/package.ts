@@ -127,6 +127,7 @@ const shipped = await bundleHost(join(STAGE, "host"))
 for (const name of shipped)
   ship(name, packageDir(name, OUTSIDE.get(name)!)!, join(STAGE, "host"))
 makeExecutablesExecutable(join(STAGE, "host/node_modules"))
+assertShipped(join(STAGE, "host"))
 
 step("Packaging Workbench.app")
 await build({
@@ -268,6 +269,26 @@ async function bundleHost(outdir: string) {
     })
   }
   return kept
+}
+
+/**
+ * Every adapter's outside dependency is in the Host's node_modules. One
+ * the bundle didn't keep is one the Host reaches some way esbuild can't
+ * see, and the installed app fails without it; CI packages each pull
+ * request, so this fails there first.
+ */
+function assertShipped(host: string) {
+  const missing = [...OUTSIDE].filter(
+    ([name]) => !existsSync(join(host, "node_modules", name, "package.json"))
+  )
+  if (missing.length === 0) return
+  const list = missing
+    .map(([name, dir]) => `${name} (${relative(ROOT, dir)})`)
+    .join(", ")
+  throw new Error(
+    `The Host would ship without ${list}. The bundle never saw it used: ` +
+      `teach bundleHost how the Host reaches it, or drop the dependency.`
+  )
 }
 
 /** Every adapter's outside dependencies: what isn't the workspace's. */
