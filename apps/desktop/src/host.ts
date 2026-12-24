@@ -24,6 +24,11 @@ export type LocalHostOptions = {
   entry: string
   /** The built Workbench the Host serves; the Host's own default if unset. */
   webDir?: string
+  /**
+   * The PATH a Host it starts runs with; Desktop's own if unset or if it
+   * says none. Asked only when a Host is started, not when one is adopted.
+   */
+  path?: () => Promise<string | undefined>
 }
 
 export type LocalHost = {
@@ -98,6 +103,7 @@ async function stopHost(stateDir: string, host: Running) {
  */
 async function startHost(options: LocalHostOptions): Promise<Running> {
   mkdirSync(options.stateDir, { recursive: true, mode: 0o700 })
+  const path = await options.path?.()
   const log = openSync(join(options.stateDir, "host.log"), "a", 0o600)
   const child = spawn(options.execPath, [options.entry], {
     detached: true,
@@ -105,6 +111,7 @@ async function startHost(options: LocalHostOptions): Promise<Running> {
     stdio: ["ignore", log, log],
     env: {
       ...process.env,
+      ...(path ? { PATH: path } : {}),
       ELECTRON_RUN_AS_NODE: "1",
       WORKBENCH_STATE_DIR: options.stateDir,
       WORKBENCH_VERSION: options.version,

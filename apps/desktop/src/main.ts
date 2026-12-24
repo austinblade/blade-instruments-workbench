@@ -19,6 +19,7 @@ import { githubUpdates } from "./github-updates.ts"
 import { openLocalHost } from "./host.ts"
 import { automaticStore, feedUpdates, noUpdates } from "./local-updates.ts"
 import { lockTo } from "./lockdown.ts"
+import { loginShellPath } from "./login-path.ts"
 import { watchForAttention } from "./notifying.ts"
 import { desktopPaths } from "./paths.ts"
 import { DesktopUpdates, CHECK_EVERY_MS } from "./updates.ts"
@@ -58,6 +59,7 @@ app.whenReady().then(async () => {
     execPath: process.execPath,
     entry: PATHS.hostEntry,
     webDir: PATHS.webDir,
+    path: hostPath,
   })
   console.log(
     `${host.adopted ? "Adopted" : "Started"} the Host at ${host.origin} (pid ${host.pid})`
@@ -106,6 +108,19 @@ app.whenReady().then(async () => {
 }, fail)
 
 app.on("window-all-closed", () => app.quit())
+
+/**
+ * The PATH a Host Desktop starts gets. Installed on macOS, Desktop is
+ * opened from Finder or the Dock with launchd's PATH, so it asks the login
+ * shell for the person's (login-path.ts). From source it was started from
+ * a terminal and already has the shell's PATH, so it keeps its own: asking
+ * again would only slow every `pnpm desktop` and `@desktop` Scenario.
+ * Asked only when a Host is started; bounded at 5s, and it never fails.
+ */
+async function hostPath() {
+  if (process.platform !== "darwin" || !app.isPackaged) return undefined
+  return loginShellPath()
+}
 
 /** Quit, and open again: on the new version, once one is installed. */
 function relaunch() {
