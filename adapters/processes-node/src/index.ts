@@ -12,6 +12,11 @@ import { startPty } from "./pty.ts"
 
 /** How long a child may take to exit after its stdin closes, by default. */
 const GRACE_MS = 5_000
+/**
+ * How long its exit waits on output still in its pipes. They close once
+ * read, except when a grandchild that inherited them keeps them open.
+ */
+const DRAIN_MS = 1_000
 
 /**
  * Starts each process as it is asked, with no sandbox: the Project and
@@ -31,7 +36,11 @@ function start({ command, args, cwd, env }: ProcessStart): RunningProcess {
     stdio: ["pipe", "pipe", "pipe"],
   })
   const exited = new Promise<ProcessExit>((done) => {
-    child.once("exit", (code, signal) => done({ code, signal }))
+    // `exit` can come before the last of its output: `close` comes after.
+    child.once("close", (code, signal) => done({ code, signal }))
+    child.once("exit", (code, signal) => {
+      setTimeout(() => done({ code, signal }), DRAIN_MS).unref()
+    })
     // It never started (no such command, no such folder): no exit follows.
     child.once("error", (error) => {
       if (child.pid === undefined) {

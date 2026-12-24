@@ -44,6 +44,26 @@ test("a child gets only the environment it is given, in its folder", async () =>
   vi.unstubAllEnvs()
 })
 
+test("it exits only once all its output has been heard", async () => {
+  // Output still in its pipes as it exits, as a busy machine leaves it: a
+  // grandchild holds stdout and writes after the child has gone.
+  const child = node(
+    `require("node:child_process").spawn(process.execPath, ["-e", "setTimeout(() => console.log('late'), 100)"], { stdio: "inherit" }).unref(); console.log("early")`
+  )
+  const out = collect(child.onStdout)
+  expect(await child.exited).toEqual({ code: 0, signal: null })
+  expect(out()).toBe("early\nlate\n")
+})
+
+test("a grandchild that keeps its pipes open doesn't hold up its exit", async () => {
+  const child = node(
+    `require("node:child_process").spawn(process.execPath, ["-e", "setTimeout(() => {}, 10000)"], { stdio: "inherit" }).unref()`
+  )
+  const started = Date.now()
+  expect(await child.exited).toEqual({ code: 0, signal: null })
+  expect(Date.now() - started).toBeLessThan(3000)
+})
+
 test("it talks over stdin and stdout, and stops when its stdin closes", async () => {
   const child = node(
     "process.stdin.on('data', (c) => process.stdout.write('heard ' + c)); process.stdin.on('end', () => process.exit(7))"
