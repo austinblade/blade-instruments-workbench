@@ -162,6 +162,14 @@ for it. The summary keeps every Prompt word for word, and the Event Log
 keeps everything it replaced.
 _Avoid_: summarisation, condensing, context reset
 
+**Workbench Command**:
+A `/name` at the start of a Prompt that the Host carries out itself,
+rather than sending to the Agent: `/compact`, which compacts now, its
+summary keeping what follows it. The Agent never reads one, and the
+Session doesn't keep it as a Prompt. The `/` list offers it among the
+Skills, and a Skill can't take its name.
+_Avoid_: slash command, built-in skill
+
 **Message**:
 A person's or the Agent's contribution to a Session, made of parts (text,
 reasoning, images). The Agent's is markdown.

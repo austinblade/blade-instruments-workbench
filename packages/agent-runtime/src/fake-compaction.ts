@@ -25,6 +25,8 @@ export type Compaction = {
   after: number
   kept: RuntimeKept
   summary: string
+  /** What a person said the summary should keep, if they did. */
+  instructions?: string
 }
 
 /** What the Fake Runtime tells compaction of a Session. */
@@ -45,7 +47,8 @@ export class FakeCompaction {
   /** Every Compaction every Session's Agent made, in order. */
   readonly compactions: Compaction[] = []
   private readonly tokens = new Map<string, number>()
-  private readonly asked = new Set<string>()
+  /** A person asked: with what the summary should keep, if they said. */
+  private readonly asked = new Map<string, string | undefined>()
   private readonly compacting = new Set<string>()
   /** How much of `received` each Session's last summary covered. */
   private readonly summarisedTo = new Map<string, number>()
@@ -65,11 +68,11 @@ export class FakeCompaction {
   }
 
   /** A person asked: now, or once the current turn ends. */
-  async now(sessionId: string) {
+  async now(sessionId: string, instructions?: string) {
     if (this.compacting.has(sessionId))
       throw new Error("The Agent is compacting already")
-    if (this.of.run(sessionId)) this.asked.add(sessionId)
-    else void this.compact(sessionId, "asked")
+    if (this.of.run(sessionId)) this.asked.set(sessionId, instructions)
+    else void this.compact(sessionId, "asked", instructions)
   }
 
   /** A turn took the context to `part.context` tokens. */
@@ -90,8 +93,11 @@ export class FakeCompaction {
 
   /** A turn ended: compact if asked, or past the budget. */
   async afterTurn(sessionId: string) {
-    if (this.asked.delete(sessionId))
-      return void (await this.compact(sessionId, "asked"))
+    if (this.asked.has(sessionId)) {
+      const instructions = this.asked.get(sessionId)
+      this.asked.delete(sessionId)
+      return void (await this.compact(sessionId, "asked", instructions))
+    }
     const budget = this.budgets.get(sessionId)
     const tokens = this.tokens.get(sessionId) ?? 0
     if (budget != null && tokens > budget)
@@ -107,7 +113,11 @@ export class FakeCompaction {
     return true
   }
 
-  async compact(sessionId: string, reason: CompactionReason) {
+  async compact(
+    sessionId: string,
+    reason: CompactionReason,
+    instructions?: string
+  ) {
     const before = this.tokens.get(sessionId) ?? 0
     this.compacting.add(sessionId)
     this.of.emit(sessionId, { type: "compacting", reason })
@@ -118,7 +128,15 @@ export class FakeCompaction {
     const delay = this.of.delay()
     if (delay) await sleep(delay)
     this.tokens.set(sessionId, after)
-    this.compactions.push({ sessionId, reason, before, after, kept, summary })
+    this.compactions.push({
+      sessionId,
+      reason,
+      before,
+      after,
+      kept,
+      summary,
+      ...(instructions && { instructions }),
+    })
     this.compacting.delete(sessionId)
     this.of.emit(sessionId, {
       type: "compacted",

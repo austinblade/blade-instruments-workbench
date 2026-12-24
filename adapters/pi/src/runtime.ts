@@ -200,7 +200,8 @@ export class PiRuntime implements AgentRuntime {
 
   compactAt = (sessionId: string, tokens: number | null) =>
     compactAt(this.live(sessionId), tokens, this.budgetNeeds)
-  compact = (sessionId: string) => compactNow(this.live(sessionId), this.log)
+  compact = (sessionId: string, instructions?: string) =>
+    compactNow(this.live(sessionId), this.log, instructions)
   /** What the Host keeps as a Session compacts (keep-wire.ts). */
   private keep?: RuntimeKeep
   keepWith = (keep: RuntimeKeep) => void (this.keep = keep)

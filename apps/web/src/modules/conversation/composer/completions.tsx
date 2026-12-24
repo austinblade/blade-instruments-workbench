@@ -23,12 +23,15 @@ export function useCompletions({
   text,
   caret,
   write,
+  compactable,
 }: {
   sessionId?: string
   project: string | undefined
   text: string
   caret: number
   write: Write
+  /** Whether the Session has a context /compact could compact now. */
+  compactable?: boolean
 }) {
   /** Finish the mention I am writing as the file at `path`. */
   const mentionFile = (path: string) => {
@@ -47,6 +50,7 @@ export function useCompletions({
     text,
     caret,
     choose: chooseSkill,
+    compactable,
   })
   const listing = skills.open
     ? { id: "composer-skills", option: skillOptionId(skills.highlighted) }
@@ -82,6 +86,7 @@ export function Completions({
     return (
       <SkillsList
         skills={skills.skills}
+        noSkills={skills.noSkills}
         project={project?.split("/").filter(Boolean).pop() ?? ""}
         highlighted={skills.highlighted}
         highlight={skills.highlight}

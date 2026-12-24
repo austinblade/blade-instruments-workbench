@@ -31,6 +31,12 @@ What is still unknown or waiting on the person.
 ## Next step
 What the Agent was about to do.`
 
+/** What the summariser is told: ours, and what a person asked it to keep. */
+export const summaryInstructions = (focus?: string) =>
+  focus
+    ? `${SUMMARY_INSTRUCTIONS}\n\nThe person asked that the summary keep this: ${focus}`
+    : SUMMARY_INSTRUCTIONS
+
 /** The context a Compaction leaves: what was kept, and its own `summary`. */
 export function keptContext(kept: RuntimeKept, summary: string): string {
   const summaries = [...kept.summaries, summary]

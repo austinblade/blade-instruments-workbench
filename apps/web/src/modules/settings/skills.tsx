@@ -13,8 +13,13 @@ import { Code, Group, HostFolder } from "./host-folder"
  */
 
 /** Why a Skill isn't offered, in a few words. */
-const NOT_OFFERED: Record<NonNullable<FolderSkill["problem"]>, string> = {
-  no_description: "Not offered: its SKILL.md has no description.",
+const NOT_OFFERED: Record<
+  NonNullable<FolderSkill["problem"]>,
+  (name: string) => string
+> = {
+  no_description: () => "Not offered: its SKILL.md has no description.",
+  workbench_command: (name) =>
+    `Not offered: the Workbench's /${name} has its name.`,
 }
 
 type HostSkills = { folder: string; skills: FolderSkill[] }
@@ -69,7 +74,7 @@ export function SkillsSection() {
 }
 
 function SkillRow({ skill }: { skill: FolderSkill }) {
-  const problem = skill.problem && NOT_OFFERED[skill.problem]
+  const problem = skill.problem && NOT_OFFERED[skill.problem](skill.name)
   return (
     <li
       data-skill={skill.name}

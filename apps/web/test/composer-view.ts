@@ -123,6 +123,9 @@ export class ComposerView {
     return [...skills.querySelectorAll<HTMLElement>("[role=option]")].map(
       (option) => ({
         name: option.dataset.skill,
+        /** A Workbench Command, offered with the Skills. */
+        command: option.dataset.command !== undefined,
+        unavailable: option.getAttribute("aria-disabled") === "true",
         from: option.querySelector("[data-skill-from]")?.textContent,
         description: option.querySelector("[data-skill-description]")
           ?.textContent,

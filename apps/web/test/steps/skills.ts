@@ -88,19 +88,29 @@ export const skillSteps: Steps = (step) => {
       await poll(() =>
         composer().skillsOffered?.map(({ name, from }) => ({ name, from }))
       ).toEqual(expect.arrayContaining(shown))
-      expect(composer().skillsOffered).toHaveLength(shown.length)
+      // /compact is offered too, unless a Scenario says it is (its Rule).
+      const named = (name?: string) => shown.some((s) => s.name === name)
+      expect(
+        composer().skillsOffered?.filter((s) => !s.command || named(s.name))
+      ).toHaveLength(shown.length)
     }
   )
 
   step("each shows its description", () => {
-    for (const { name, description } of composer().skillsOffered ?? [])
-      expect(description).toBe(way(name!))
+    for (const { name, description, command } of composer().skillsOffered ?? [])
+      if (!command) expect(description).toBe(way(name!))
   })
 
   step("the Skills list shows {string}", async (name: string) => {
     await poll(() => composer().skillsOffered?.map((s) => s.name)).toEqual([
       name,
     ])
+  })
+
+  step("{string} is unavailable in the Skills list", async (name: string) => {
+    await poll(() =>
+      composer().skillsOffered?.find((s) => s.name === name)
+    ).toMatchObject({ unavailable: true })
   })
 
   step("the Skills list is open", async () => {

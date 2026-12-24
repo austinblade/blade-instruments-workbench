@@ -10,6 +10,7 @@ import {
 import { keptOf, type Session } from "../domain/index.ts"
 import { Compacting, OverWindow } from "./errors.ts"
 import type { Agents, ContextStore } from "./ports/index.ts"
+import { commanding, type Prompt } from "./workbench-commands.ts"
 
 /*
  * Where each Session's Agent compacts (adr/0014): at the Host's Context
@@ -98,9 +99,23 @@ export function createContextBudget(needs: ContextNeeds) {
     },
   })
 
+  /**
+   * Compact a Session's context now, or once its current turn ends; its
+   * summary keeping what `instructions` say, if any.
+   */
+  const compact = async (id: string, instructions?: string) => {
+    const session = find(id)
+    if (session.compacting) throw new Compacting()
+    await needs.awake(session)
+    await agents.compact(id, instructions)
+  }
+
   return {
     budgeted,
     budgetFor,
+    /** A person's Prompt, unless it is /compact (workbench-commands.ts). */
+    commanding: <Rest extends unknown[]>(prompt: Prompt<Rest>) =>
+      commanding(prompt, compact),
 
     /** Whether new Sessions compact automatically. */
     compactsAutomatically: () => store.read().compactsAutomatically,
@@ -156,13 +171,7 @@ export function createContextBudget(needs: ContextNeeds) {
         await tell(id, session.model)
       },
 
-      /** Compact a Session's context now, or once its current turn ends. */
-      async compact(id: string) {
-        const session = find(id)
-        if (session.compacting) throw new Compacting()
-        await needs.awake(session)
-        await agents.compact(id)
-      },
+      compact,
     },
   }
 }

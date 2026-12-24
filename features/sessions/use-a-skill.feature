@@ -69,6 +69,44 @@ Feature: Use a skill
       When I choose "Add one in Settings"
       Then Settings is open at "Skills"
 
+  Rule: The / list offers /compact among the skills, from the Workbench
+    /compact isn't a skill but a Workbench Command (See the context). It
+    can't be chosen while there is nothing it could compact.
+
+    @web
+    Scenario: Typing / offers /compact with the skills
+      Given the Host has the skill "tdd"
+      And a Session
+      When I type "/" in the Composer
+      Then the Skills list shows "compact" from "Workbench" and "tdd" from "Workbench"
+
+    @web
+    Scenario: /compact is unavailable before the Session has a context
+      Given the Host has the skill "tdd"
+      And a Session
+      When I type "/co" in the Composer
+      Then "compact" is unavailable in the Skills list
+
+    @web
+    Scenario: /compact is unavailable while the Agent is compacting
+      Given the Agent is compacting
+      When I type "/co" in the Composer
+      Then "compact" is unavailable in the Skills list
+
+  Rule: A skill named compact isn't offered, and Settings says why
+
+    @host
+    Scenario: The Workbench's /compact wins over a skill of that name
+      Given the Host has the skill "compact"
+      When I start a Session
+      Then the Session doesn't offer "compact"
+
+    @web
+    Scenario: Settings says why a skill named compact isn't offered
+      Given the Host has the skill "compact"
+      When I open Settings at "Skills"
+      Then "compact" says "Not offered: the Workbench's /compact has its name."
+
   Rule: A Prompt that starts with a skill asks the Agent to follow it
 
     @host

@@ -48,12 +48,15 @@ export function Composer({
   suggested,
   onSent,
   aside,
+  compactable,
 }: {
   sessionId: string
   status: Status
   model: ModelChoice | null
   items: readonly ConversationItem[]
   suggested?: string
+  /** Whether the Session has a context /compact could compact now. */
+  compactable?: boolean
   onSent?: () => void
   aside?: ReactNode
 }) {
@@ -182,6 +185,7 @@ export function Composer({
     // A Prompt as it came back opens no list: I'm not writing it.
     caret: recall.recalling ? 0 : caret,
     write,
+    compactable,
   })
 
   const onSubmit = (event: FormEvent) => {

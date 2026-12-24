@@ -1,4 +1,8 @@
-import type { SkillProblem, SkillSource } from "@workbench/host-api"
+import {
+  WORKBENCH_COMMANDS,
+  type SkillProblem,
+  type SkillSource,
+} from "@workbench/host-api"
 
 /** A skills folder's SKILL.md, as read: the folder it's in, and its text. */
 export type SkillFile = {
@@ -54,16 +58,27 @@ export function frontmatter(text: string): Record<string, string> {
 
 const base = (folder: string) => folder.split(/[\\/]/).filter(Boolean).pop()!
 
-/** The Skill a SKILL.md says: named for its folder unless it names itself. */
+/** Why a Skill named `name` with `description` isn't offered, if not. */
+const problemOf = (
+  name: string,
+  description: string
+): SkillProblem | undefined =>
+  !description
+    ? "no_description"
+    : WORKBENCH_COMMANDS.includes(name)
+      ? "workbench_command"
+      : undefined
+
+/**
+ * The Skill a SKILL.md says: named for its folder unless it names itself.
+ * One named for a Workbench Command isn't offered: the command wins.
+ */
 export function readSkill(file: SkillFile): FoundSkill {
   const fields = frontmatter(file.text)
   const description = fields["description"]?.trim() ?? ""
-  return {
-    name: fields["name"]?.trim() || base(file.folder),
-    description,
-    path: file.path,
-    ...(description ? {} : { problem: "no_description" as const }),
-  }
+  const name = fields["name"]?.trim() || base(file.folder)
+  const problem = problemOf(name, description)
+  return { name, description, path: file.path, ...(problem && { problem }) }
 }
 
 const byName = (a: { name: string }, b: { name: string }) =>

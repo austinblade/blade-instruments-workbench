@@ -7,7 +7,7 @@ import {
 } from "@earendil-works/pi-coding-agent"
 import type { RuntimeKept } from "@workbench/agent-runtime"
 
-import { keptContext, SUMMARY_INSTRUCTIONS } from "./kept-context.ts"
+import { keptContext, summaryInstructions } from "./kept-context.ts"
 
 /*
  * The adapter's private extension for Keep the person's words (adr/0014).
@@ -40,11 +40,15 @@ async function kept(ctx: ExtensionContext): Promise<RuntimeKept> {
   return JSON.parse(wire) as RuntimeKept
 }
 
-/** The Session's Model summarises `messages`, and only them. */
+/**
+ * The Session's Model summarises `messages`, and only them, keeping what
+ * a person said to (`focus`), if they did.
+ */
 async function summarise(
   ctx: ExtensionContext,
   messages: Messages,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  focus?: string
 ) {
   const model = ctx.model
   if (!model) throw new Error("The Session has no Model")
@@ -58,7 +62,7 @@ async function summarise(
           content: [
             {
               type: "text",
-              text: `${SUMMARY_INSTRUCTIONS}\n\n<conversation>\n${conversation}\n</conversation>`,
+              text: `${summaryInstructions(focus)}\n\n<conversation>\n${conversation}\n</conversation>`,
             },
           ],
           timestamp: Date.now(),
@@ -79,16 +83,18 @@ const tokensOf = (messages: Messages) =>
   messages.reduce((sum, message) => sum + estimateTokens(message), 0)
 
 export default function (pi: ExtensionAPI) {
-  let asked = false
+  /** A person asked to compact at the end of the turn: with what to keep. */
+  let asked: { focus?: string } | undefined
 
   pi.on("session_before_compact", async (event, ctx) => {
-    const { preparation, signal } = event
+    const { preparation, signal, customInstructions } = event
     try {
       const keep = await kept(ctx)
       const { summary, usage } = await summarise(
         ctx,
         [...preparation.messagesToSummarize, ...preparation.turnPrefixMessages],
-        signal
+        signal,
+        customInstructions
       )
       const details: KeepDetails = { workbench: summary }
       return {
@@ -110,19 +116,20 @@ export default function (pi: ExtensionAPI) {
 
   pi.registerCommand(COMPACT_AT_TURN_END, {
     description: "Compact at the end of the current turn",
-    async handler() {
-      asked = true
+    async handler(args) {
+      asked = { ...(args.trim() && { focus: args.trim() }) }
     },
   })
   pi.on("agent_settled", () => {
     // The adapter compacts a Run that ended first, itself.
-    asked = false
+    asked = undefined
   })
 
   pi.on("turn_end", async (event, ctx) => {
     if (!asked || event.outcome !== "completed" || !event.toolResults.length)
       return
-    asked = false
+    const { focus } = asked
+    asked = undefined
     const tell = (said: Record<string, unknown>) =>
       ctx.ui.notify(COMPACTION + JSON.stringify(said), "info")
     const messages = event.context.contextMessages
@@ -135,7 +142,7 @@ export default function (pi: ExtensionAPI) {
     tell({ type: "compacting", reason: "asked" })
     try {
       const keep = await kept(ctx)
-      const { summary, usage } = await summarise(ctx, span, ctx.signal)
+      const { summary, usage } = await summarise(ctx, span, ctx.signal, focus)
       const context = keptContext(keep, summary)
       const before = tokensOf(messages)
       const after = Math.ceil(context.length / 4) + tokensOf(messages.slice(at))

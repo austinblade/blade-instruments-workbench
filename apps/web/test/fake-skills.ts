@@ -1,4 +1,8 @@
-import type { FolderSkill, Skill } from "@workbench/host-api"
+import {
+  WORKBENCH_COMMANDS,
+  type FolderSkill,
+  type Skill,
+} from "@workbench/host-api"
 
 /*
  * The fake Host's Skills (fake-host.ts): its own, in its skills folder, and
@@ -14,10 +18,15 @@ export class FakeSkills {
 
   /** The Host has the Skill `name`; with no description, it isn't offered. */
   hostHas(name: string, description?: string) {
+    const problem = !description
+      ? ("no_description" as const)
+      : WORKBENCH_COMMANDS.includes(name)
+        ? ("workbench_command" as const)
+        : undefined
     this.host.set(name, {
       name,
       description: description ?? "",
-      ...(description ? {} : { problem: "no_description" as const }),
+      ...(problem && { problem }),
     })
   }
 

@@ -21,7 +21,13 @@ export {
   BrowserPicture,
   BrowserReading,
 } from "./browser.ts"
-export { FolderSkill, Skill, SkillProblem, SkillSource } from "./skills.ts"
+export {
+  FolderSkill,
+  Skill,
+  SkillProblem,
+  SkillSource,
+  WORKBENCH_COMMANDS,
+} from "./skills.ts"
 export {
   BaseBranch,
   BaseBranchSource,

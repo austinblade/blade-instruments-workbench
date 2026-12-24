@@ -10,6 +10,7 @@ import { SubagentOf, useSubagentsView } from "@/modules/subagents"
 import { useTerminalView } from "@/modules/terminals"
 
 import { Composer } from "./composer/composer"
+import { compactable } from "./context-reading"
 import { QuestionCard } from "./question"
 import { SessionMenu } from "./session-menu"
 import { Transcript } from "./transcript"
@@ -92,6 +93,7 @@ function Foot({
         model={conversation?.model ?? null}
         items={conversation?.items ?? NONE}
         suggested={conversation?.suggested}
+        compactable={compactable(conversation)}
         onSent={() => scrollToEnd()}
         aside={
           <>

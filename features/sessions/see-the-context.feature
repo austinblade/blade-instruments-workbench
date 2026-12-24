@@ -114,6 +114,34 @@ Feature: See the context
       When I open the context meter
       Then Compact now is unavailable
 
+  Rule: /compact compacts the Session now, and isn't a Prompt
+    A Workbench Command, as in pi and Claude Code: the Agent never reads
+    it, and the Session doesn't keep it as a Prompt.
+
+    @host
+    Scenario: Sending /compact compacts an idle Session
+      Given a Session is idle with 236k tokens of context
+      When I prompt "/compact"
+      Then the Agent compacts, giving "you asked" as the reason
+      And the Session keeps no Prompt "/compact"
+
+    @host
+    Scenario: Sending /compact during a Run compacts between turns
+      Given a Session is working
+      When I prompt "/compact"
+      Then the Agent compacts when its current turn ends
+      And the same Run carries on after the Compaction
+      And nothing waits to be sent
+
+  Rule: Text after /compact says what the summary should keep
+
+    @host
+    Scenario: /compact with instructions
+      Given a Session is idle with 236k tokens of context
+      When I prompt "/compact keep the API decisions"
+      Then the Agent compacts, summarising with "keep the API decisions"
+      And the Session keeps no Prompt "/compact keep the API decisions"
+
   Rule: I can stop the Agent compacting, for one Session or for every Session
     A Session that doesn't compact fails when its context outgrows the window.
 

@@ -244,8 +244,8 @@ export class FakeRuntime implements AgentRuntime {
 
   compactAt = async (sessionId: string, tokens: number | null) =>
     this.compaction.at(this.find(sessionId).id, tokens)
-  compact = async (sessionId: string) =>
-    this.compaction.now(this.find(sessionId).id)
+  compact = async (sessionId: string, instructions?: string) =>
+    this.compaction.now(this.find(sessionId).id, instructions)
   keepWith: AgentRuntime["keepWith"] = (keep) => this.compaction.keepWith(keep)
 
   async prompt(

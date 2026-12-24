@@ -11,6 +11,7 @@ import { attentionSteps } from "./steps/attention.ts"
 import { browserSteps } from "./steps/browser.ts"
 import { designBoardSteps } from "./steps/design-board.ts"
 import { contextSteps } from "./steps/context.ts"
+import { compactCommandSteps } from "./steps/compact-command.ts"
 import { personsWordsSteps } from "./steps/persons-words.ts"
 import { extensionSteps } from "./steps/extensions.ts"
 import { frontDoorSteps } from "./steps/front-door.ts"
@@ -76,6 +77,7 @@ for (const path of features)
       worktreeSteps,
       contextSteps,
       personsWordsSteps,
+      compactCommandSteps,
       subagentCompactionSteps,
     ])
   )

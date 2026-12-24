@@ -339,9 +339,10 @@ export interface AgentRuntime {
   /**
    * Compact a Session's context now, as a person asked: at once if its
    * Agent is idle, or once its current turn ends, and its Run carries on;
-   * if the Run ends first, once it settles (adr/0014).
+   * if the Run ends first, once it settles (adr/0014). `instructions`
+   * say what its summary should keep.
    */
-  compact(sessionId: string): Promise<void>
+  compact(sessionId: string, instructions?: string): Promise<void>
   /**
    * Ask `keep`, as a Session's Agent compacts, what it keeps word for
    * word. Each Compaction keeps that, and a summary of only the span it

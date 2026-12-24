@@ -334,7 +334,7 @@ export function createSessions({
       return (await open(project, { model, agent: namedAgent })).summary()
     },
 
-    prompt: prompting.prompt,
+    prompt: budget.commanding(prompting.prompt),
     removePrompt: prompting.removePrompt,
     stopRun: (id: string) => prompting.stopRun(id),
     readAttachment: prompting.readAttachment,

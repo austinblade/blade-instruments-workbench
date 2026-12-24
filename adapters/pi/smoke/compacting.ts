@@ -16,8 +16,18 @@ import type { FakeModel } from "./fake-model.ts"
  * Each Compaction keeps what the Host says word for word, and asks the
  * Model to summarise only the span it removes (Keep the person's words).
  * Compact now during a Run compacts at the end of the turn, and the Run
- * carries on.
+ * carries on. What a person said to keep (/compact's instructions) reaches
+ * the summariser, idle or between turns.
  */
+
+/** Whether a request asked the Model to summarise, keeping `focus`. */
+const summarisedKeeping = (
+  requests: { messages: unknown[] }[],
+  focus: string
+) =>
+  requests.some((r) =>
+    sent(r).includes(`The person asked that the summary keep this: ${focus}`)
+  )
 
 /** What the Host would keep: these Prompts, and the files. */
 const KEPT = {
@@ -111,8 +121,12 @@ export async function compacting(
     })
   })
   model.next({ text: "The person asked what this project is: tally." })
-  await runtime.compact(session.id)
+  await runtime.compact(session.id, "what tally is")
   await done
+  assert.ok(
+    summarisedKeeping(model.requests, "what tally is"),
+    "the summary wasn't asked to keep what the person said, idle"
+  )
   assert.deepEqual(asked.at(-1), {
     ...asked.at(-1),
     type: "compacted",
@@ -135,8 +149,12 @@ export async function compacting(
   })
   await runtime.prompt(session.id, "Run a slow command")
   await running
-  await runtime.compact(session.id)
+  await runtime.compact(session.id, "the slow command")
   const midRun = await during.settled
+  assert.ok(
+    summarisedKeeping(model.requests, "the slow command"),
+    "the summary wasn't asked to keep what the person said, mid-Run"
+  )
   const between = types(midRun).indexOf("compacted")
   assert.ok(between > -1, `it didn't compact mid-Run: ${types(midRun)}`)
   assert.deepEqual(midRun[between], {

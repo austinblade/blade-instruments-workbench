@@ -18,8 +18,18 @@ export const Skill = z.object({
 })
 export type Skill = z.infer<typeof Skill>
 
-/** Why a Skill in a skills folder isn't offered. */
-export const SkillProblem = z.enum(["no_description"])
+/**
+ * The Workbench Commands (contexts/sessions/CONTEXT.md): `/name` at the
+ * start of a Prompt that the Host carries out, rather than sending to the
+ * Agent. A Skill can't take one's name.
+ */
+export const WORKBENCH_COMMANDS: readonly string[] = ["compact"]
+
+/**
+ * Why a Skill in a skills folder isn't offered: it has no description, or
+ * a Workbench Command has its name.
+ */
+export const SkillProblem = z.enum(["no_description", "workbench_command"])
 export type SkillProblem = z.infer<typeof SkillProblem>
 
 /** A Skill in the Host's skills folder, offered unless it has a `problem`. */

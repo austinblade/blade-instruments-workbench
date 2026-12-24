@@ -70,3 +70,11 @@ export function readingText(
       : `${reading.percent}%`
   return reading.wontCompact ? `${used} · won't compact` : used
 }
+
+/** Whether there is a context to compact now: there is one, not compacting. */
+export function compactable(
+  conversation: Parameters<typeof readContext>[0] | undefined
+) {
+  const reading = conversation && readContext(conversation)
+  return reading !== undefined && reading.kind !== "compacting"
+}

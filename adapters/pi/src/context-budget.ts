@@ -38,6 +38,8 @@ export type Budgeted = {
   reloadPending?: boolean
   /** A person asked it to compact, and it hasn't yet. */
   compactAsked?: boolean
+  /** What they said its summary should keep, if they did. */
+  compactInstructions?: string
 }
 
 export type BudgetNeeds = {
@@ -108,19 +110,21 @@ async function reload(session: Budgeted) {
 /** Compact now if idle; or at the end of the turn, or once the Run settles. */
 export async function compactNow(
   session: Budgeted,
-  log: (line: string) => void
+  log: (line: string) => void,
+  instructions?: string
 ) {
   if (!idle(session)) {
     session.compactAsked = true
+    session.compactInstructions = instructions
     // An extension command runs at once, even during a Run.
     await session.connection.send({
       type: "prompt",
-      message: `/${COMPACT_AT_TURN_END}`,
+      message: `/${COMPACT_AT_TURN_END} ${instructions ?? ""}`.trim(),
     })
     return
   }
   void session.connection
-    .send({ type: "compact" })
+    .send({ type: "compact", customInstructions: instructions })
     .catch((error) => log(`Session ${session.id}: didn't compact: ${error}`))
 }
 
@@ -135,7 +139,7 @@ export async function settled(session: Budgeted, needs: BudgetNeeds) {
   }
   if (session.compactAsked) {
     session.compactAsked = false
-    await compactNow(session, needs.log)
+    await compactNow(session, needs.log, session.compactInstructions)
   }
 }
 

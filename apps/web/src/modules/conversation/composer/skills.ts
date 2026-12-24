@@ -21,8 +21,27 @@ export function nameSkill(text: string, caret: number, name: string) {
   return { text: written + text.slice(caret), caret: written.length }
 }
 
+/**
+ * What the / list offers: a Skill, or a Workbench Command, which the Host
+ * carries out itself (/compact). A command can be unavailable.
+ */
+export type Offered =
+  | (Skill & { command?: undefined })
+  | { name: string; description: string; command: true; unavailable: boolean }
+
+/** /compact, as the / list offers it. */
+export const compactCommand = (available: boolean): Offered => ({
+  name: "compact",
+  description: "Compact the context now. Say after it what to keep.",
+  command: true,
+  unavailable: !available,
+})
+
 /** The Skills named like `query`: names starting with it first, by name. */
-export function skillsLike(skills: readonly Skill[], query: string) {
+export function skillsLike<T extends { name: string }>(
+  skills: readonly T[],
+  query: string
+) {
   const q = query.toLowerCase()
   const starts = skills.filter((s) => s.name.toLowerCase().startsWith(q))
   const within = skills.filter(

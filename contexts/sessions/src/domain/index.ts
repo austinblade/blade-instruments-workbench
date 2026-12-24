@@ -3,4 +3,5 @@
 export { EventLog } from "./event-log.ts"
 export { Session } from "./session.ts"
 export { keptOf, type Kept } from "./kept.ts"
+export { workbenchCommand, type WorkbenchCommand } from "./workbench-command.ts"
 export { partialOf, reportOf, type Report } from "./report.ts"
