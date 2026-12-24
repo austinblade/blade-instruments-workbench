@@ -1,18 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-  <!-- Workbench's icon: a bench with a vise, in driver's black and cream. -->
+  <!-- Workbench's icon: a bare bench, in driver's black and cream. -->
   <rect x="100" y="100" width="824" height="824" rx="185" fill="#141414"/>
-  <g fill="#F8F6EF">
-    <!-- the vise on the bench's left end -->
-    <rect x="262" y="318" width="64" height="150" rx="14"/>
-    <rect x="342" y="318" width="64" height="150" rx="14"/>
-    <rect x="214" y="370" width="260" height="34" rx="17"/>
-    <!-- the top -->
-    <rect x="212" y="472" width="600" height="84" rx="22"/>
-    <!-- legs and stretcher -->
-    <path d="M268 556 h76 l-26 236 a20 20 0 0 1 -20 18 h-24 a20 20 0 0 1 -20 -22 z"/>
-    <path d="M680 556 h76 l14 232 a20 20 0 0 1 -20 22 h-24 a20 20 0 0 1 -20 -18 z"/>
-    <rect x="300" y="672" width="424" height="40" rx="20"/>
-    <!-- a block on the bench -->
-    <rect x="560" y="388" width="160" height="84" rx="16"/>
-  </g>
+  <path fill="#F8F6EF" d="M218 326H806a26 26 0 0 1 26 26V404a26 26 0 0 1-26 26H744.9L771.9 687A10 10 0 0 1 762 698H710A10 10 0 0 1 700.1 689.5L661.1 430H362.9L323.9 689.5A10 10 0 0 1 314 698H262A10 10 0 0 1 252.1 687L279.1 430H218a26 26 0 0 1-26-26V352a26 26 0 0 1 26-26z"/>
 </svg>
