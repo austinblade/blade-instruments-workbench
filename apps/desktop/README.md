@@ -24,9 +24,10 @@ The Electron app around the Workbench (adr/0002). Its words are in
     `APPLE_KEYCHAIN_PROFILE`, or `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`
     and `APPLE_TEAM_ID`. The hardened runtime's exceptions are in
     `build/entitlements.mac.plist`, each with its reason.
-- CI releases it: each push to main that passes `verify` is signed,
-  notarized and published to GitHub Releases as `0.1.<run>`, by the
-  `release` job in `.github/workflows/ci.yml` (adr/0011). Its secrets are
+- CI releases it: each push to main that passes is signed and notarized
+  by the `desktop` job in `.github/workflows/ci.yml` and published to
+  GitHub Releases as `0.1.<run>` by its `publish` job (adr/0011). A job
+  GitHub gives no Mac is re-run by `retry-runnerless.yml`. The secrets are
   `MAC_CERT_P12_BASE64` and `MAC_CERT_PASSWORD` (the Developer ID
   Application certificate and its key, exported as a .p12), and
   `APPLE_API_KEY_P8`, `APPLE_API_KEY_ID` and `APPLE_API_ISSUER` (an App

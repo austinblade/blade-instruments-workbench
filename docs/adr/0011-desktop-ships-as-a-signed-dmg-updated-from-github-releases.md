@@ -31,10 +31,10 @@ wherever it is put, that macOS will open, and that can update itself.
   installed app reads a public repository's releases with no token; a
   private one would need a token inside every copy. Published releases
   only, never drafts or prereleases.
-- **Every push to main that passes CI is a release.** CI's `release` job
-  (`.github/workflows/ci.yml`) runs once `verify` passes: it signs,
-  notarizes, uploads to a draft, and publishes the draft once every file
-  is on it, so no installed copy reads a feed naming a file not there
+- **Every push to main that passes CI is a release.** CI's `desktop` job
+  (`.github/workflows/ci.yml`) signs and notarizes it, and its `publish`
+  job, once `verify` and `desktop` pass, uploads to a draft and publishes
+  the draft once every file is on it, so no installed copy reads a feed naming a file not there
   yet. Its version is major.minor from Desktop's `package.json` and the
   run number as patch, always higher than the last. A push that changes
   only docs, specs or spikes releases nothing, so installed copies aren't
