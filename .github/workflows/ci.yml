@@ -45,9 +45,9 @@ jobs:
   #
   # A pull request then proves Desktop still packages, unsigned. A push to
   # main is packaged, signed and notarized here, and `publish` releases it
-  # once verify has passed too. A push that changes only docs, specs or
-  # spikes ships nothing, so installed copies aren't asked to restart for
-  # it.
+  # once verify has passed too. A push that changes only docs, specs,
+  # spikes or CI ships nothing, so installed copies aren't asked to
+  # restart for it.
   desktop:
     # GitHub is short of arm64 Macs (actions/runner-images#15291): a job
     # may wait 15 minutes for none, and retry-runnerless.yml re-runs it.
@@ -81,11 +81,11 @@ jobs:
             echo "ship=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
           shipped=$(git diff --name-only "$BEFORE" "$GITHUB_SHA" |
-            grep -vE '^(docs|features|spikes|\.walkthroughs)/|\.md$' || true)
+            grep -vE '^(docs|features|spikes|\.walkthroughs|\.github)/|\.md$' || true)
           if [ -n "$shipped" ]; then
             echo "ship=true" >> "$GITHUB_OUTPUT"
           else
-            echo "Only docs, specs or spikes changed: nothing to release."
+            echo "Only docs, specs, spikes or CI changed: nothing to release."
             echo "ship=false" >> "$GITHUB_OUTPUT"
           fi
 

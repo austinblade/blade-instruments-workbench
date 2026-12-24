@@ -33,13 +33,14 @@ wherever it is put, that macOS will open, and that can update itself.
   only, never drafts or prereleases.
 - **Every push to main that passes CI is a release.** CI's `desktop` job
   (`.github/workflows/ci.yml`) signs and notarizes it, and its `publish`
-  job, once `verify` and `desktop` pass, uploads to a draft and publishes
-  the draft once every file is on it, so no installed copy reads a feed naming a file not there
-  yet. Its version is major.minor from Desktop's `package.json` and the
-  run number as patch, always higher than the last. A push that changes
-  only docs, specs or spikes releases nothing, so installed copies aren't
-  asked to restart for it. `package.ts` itself never publishes, and a
-  local build needs no credentials.
+  job, once `verify` and `desktop` pass, uploads to a draft and
+  publishes the draft once every file is on it, so no installed copy
+  reads a feed naming a file not there yet. Its version is major.minor
+  from Desktop's `package.json` and the run number as patch, always
+  higher than the last. A push that changes only docs, specs, spikes or
+  CI releases nothing, so installed copies aren't asked to restart for
+  it. `package.ts` itself never publishes, and a local build needs no
+  credentials.
 - **electron-builder packages, electron-updater updates.** One project
   for both halves, so the feed the build writes is the one the updater
   reads (`app-update.yml` in the app).
