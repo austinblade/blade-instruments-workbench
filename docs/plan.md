@@ -139,6 +139,18 @@ green.
     further: a web page in the Canvas that the person and the Agent share.
     The Agent opens, reads, clicks and types, in the background too, and
     asks once per Session before acting on any site but localhost.
+15. **The Agent's context** (adr/0016), in two Features:
+    - **Built:** See the context: the context meter in the footer, the
+      Context Budget (by default the smaller of 400k and 80% of the
+      window, set per Model in Settings › Context), Compact now, and a
+      Compaction marked in the Transcript. A Run doesn't stop to compact.
+    - **Built:** Keep the person's words: a Compaction keeps every Prompt
+      word for word (clipped past 2k tokens, at most a quarter of the
+      budget), the earlier summaries and the files read and changed, and
+      summarises only the span it removes. On pi, Compact now during a
+      Run compacts between turns.
+    - Next, before anything more: measure how often Sessions compact,
+      what a Compaction costs, and whether the Agent forgets after one.
 
 Not now: web search and fetch (pi has none of its own, so the Agent works
 without the web), checkpoints and rewinding code, and driver's other
