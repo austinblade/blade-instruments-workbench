@@ -127,6 +127,7 @@ const shipped = await bundleHost(join(STAGE, "host"))
 for (const name of shipped)
   ship(name, packageDir(name, OUTSIDE.get(name)!)!, join(STAGE, "host"))
 makeExecutablesExecutable(join(STAGE, "host/node_modules"))
+assertShipped(join(STAGE, "host"))
 
 step("Packaging Workbench.app")
 await build({
@@ -214,7 +215,9 @@ function common() {
  * Bundle the Host into `outdir`, with every workspace package and every
  * third-party one inside it, except an adapter's outside dependency: that
  * is the outside world itself (a native module, an Agent Runtime started
- * by path), so it ships as its own package. A file the code runs by path,
+ * by path), so it ships as its own package, whether imported or only
+ * found with `import.meta.resolve("<package>/...")`, which esbuild leaves
+ * alone and so never sees. A file the code runs by path,
  * `new URL("./<file>.ts", import.meta.url)`, is bundled beside it as
  * `<file>.mjs`. Returns the packages left outside.
  */
@@ -232,7 +235,14 @@ async function bundleHost(outdir: string) {
       })
       on.onLoad({ filter: /\.ts$/ }, ({ path }) => {
         if (path.includes("/node_modules/")) return undefined
-        const source = readFileSync(path, "utf8").replace(
+        const code = readFileSync(path, "utf8")
+        for (const [, specifier] of code.matchAll(
+          /import\.meta\.resolve\(\s*"([^".][^"]*)"/g
+        )) {
+          const name = packageName(specifier!)
+          if (OUTSIDE.has(name)) kept.add(name)
+        }
+        const source = code.replace(
           /new URL\(\s*"\.\/([\w.-]+)\.ts"\s*,\s*import\.meta\.url\s*\)/g,
           (_, file: string) => {
             entries.add(join(dirname(path), `${file}.ts`))
@@ -259,6 +269,26 @@ async function bundleHost(outdir: string) {
     })
   }
   return kept
+}
+
+/**
+ * Every adapter's outside dependency is in the Host's node_modules. One
+ * the bundle didn't keep is one the Host reaches some way esbuild can't
+ * see, and the installed app fails without it; CI packages each pull
+ * request, so this fails there first.
+ */
+function assertShipped(host: string) {
+  const missing = [...OUTSIDE].filter(
+    ([name]) => !existsSync(join(host, "node_modules", name, "package.json"))
+  )
+  if (missing.length === 0) return
+  const list = missing
+    .map(([name, dir]) => `${name} (${relative(ROOT, dir)})`)
+    .join(", ")
+  throw new Error(
+    `The Host would ship without ${list}. The bundle never saw it used: ` +
+      `teach bundleHost how the Host reaches it, or drop the dependency.`
+  )
 }
 
 /** Every adapter's outside dependencies: what isn't the workspace's. */
