@@ -142,10 +142,25 @@ _Avoid_: global model, preferred model
 
 **Usage**:
 What a Session has used, as its Agent reports it: how full the Model's
-context is, how many tokens its Model has read and written, and what the
-Session has cost. Unknown is absent, never zero. A Session is listed with
-its Usage, so a Subagent's can be totalled without opening it.
+context is, in tokens, against its window and its Context Budget; how
+many tokens its Model has read, written and taken from the cache; and
+what the Session has cost. Unknown is absent, never zero. A Session is
+listed with its Usage, so a Subagent's can be totalled without opening it.
 _Avoid_: stats, spend
+
+**Context Budget**:
+The most context, in tokens, a Session carries before it compacts. It is
+set in tokens, never as a share of the window, and is never more than the
+window allows. One for the Host, with an override per Model (adr/0014).
+_Avoid_: threshold, limit, reserve
+
+**Compaction**:
+The Agent replacing the older part of its context with a summary, so a
+Session can go on. It happens at the Context Budget, when the provider
+says the context is too long, or when a person asks. A Run doesn't stop
+for it. The summary keeps every Prompt word for word, and the Event Log
+keeps everything it replaced.
+_Avoid_: summarisation, condensing, context reset
 
 **Message**:
 A person's or the Agent's contribution to a Session, made of parts (text,
