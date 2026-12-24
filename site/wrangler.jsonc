@@ -1,0 +1,17 @@
+// workbench.bladeinstruments.com: the page that offers the right download.
+// A Worker serving public/ as static assets; the custom domain makes
+// Cloudflare create its DNS record and certificate. Deployed by
+// .github/workflows/site.yml, or by hand with `npx wrangler@4 deploy` here.
+{
+  "$schema": "https://unpkg.com/wrangler@4/config-schema.json",
+  "name": "workbench-site",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "html_handling": "auto-trailing-slash",
+  },
+  "workers_dev": false,
+  "routes": [
+    { "pattern": "workbench.bladeinstruments.com", "custom_domain": true },
+  ],
+}

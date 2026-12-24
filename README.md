@@ -50,10 +50,10 @@ the pinned adapter against a local model with no real credentials, and
 
 Workbench for macOS on Apple Silicon is at
 [workbench.bladeinstruments.com](https://workbench.bladeinstruments.com):
-download the DMG and drag Workbench to Applications. The page is `site/`,
-served by GitHub Pages. It is signed and
+download the DMG and drag Workbench to Applications. It is signed and
 notarized, and updates itself: a new version downloads in the background
-and installs when you choose Restart to update in Settings.
+and installs when you choose Restart to update in Settings. The page is
+`site/`, a Cloudflare Worker.
 
 ## License
 
