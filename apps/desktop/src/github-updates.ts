@@ -34,9 +34,21 @@ export function githubUpdates(
         updater.off("download-progress", progress)
       }
     },
-    install() {
-      // Not silent, and open again once installed.
-      updater.quitAndInstall(false, true)
+    install(failed) {
+      // On macOS the install happens after this returns: Squirrel fetches
+      // the ZIP from electron-updater's local proxy, checks it and only
+      // then quits. What stops it arrives as an `error`, so hear the first.
+      const heard = (error: Error) => {
+        updater.off("error", heard)
+        failed(error.message)
+      }
+      updater.on("error", heard)
+      try {
+        // Not silent, and open again once installed.
+        updater.quitAndInstall(false, true)
+      } catch (error) {
+        heard(error instanceof Error ? error : new Error(String(error)))
+      }
     },
   }
 }

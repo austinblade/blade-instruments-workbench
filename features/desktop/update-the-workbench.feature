@@ -3,7 +3,8 @@ Feature: Update the Workbench
   quietly and installs one only when I restart it from Settings.
 
   Reviewed on the design board ("Desktop — install and update",
-  "Updates — Settings → General").
+  "Updates — Settings → General" and "Restart to update — installing and
+  failing").
 
   Not checked automatically:
     Fetching from GitHub Releases, signature checks, and an installed
@@ -63,6 +64,24 @@ Feature: Update the Workbench
       When I choose "Restart to update"
       Then Desktop shows the Workbench from a Host of the new version
       And the Rail lists a Session under "tally"
+
+    @web
+    Scenario: Restarting shows the install under way
+      Given Desktop has downloaded version "0.1.1"
+      And I open Settings
+      When I choose "Restart to update"
+      Then General says "Installing Workbench 0.1.1"
+      And General offers no "Restart to update"
+      And the Rail's foot says "Installing…"
+
+    @web
+    Scenario: An install that fails says so plainly and can be tried again
+      Given Desktop couldn't install version "0.1.1": "The command is disabled and cannot be executed"
+      When I open Settings
+      Then General says "Couldn’t install Workbench 0.1.1"
+      And General doesn't show "The command is disabled" until I open "Details"
+      And General offers "Try again"
+      And the Rail's foot says "Update failed"
 
   Rule: I can't restart while an Agent is working or waiting on me
 

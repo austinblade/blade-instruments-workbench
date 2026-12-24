@@ -29,10 +29,10 @@ import { useProviders } from "@/modules/connection"
 import { AccountsSection } from "./accounts"
 import { AppearanceSection, ThemeProvider } from "./appearance"
 import { ExtensionsSection } from "./extensions"
-import { GeneralSection } from "./general"
+import { GeneralSection, Mark } from "./general"
 import { AgentsSection } from "./agents"
 import { SkillsSection } from "./skills"
-import { updateReady, useUpdates } from "./updates"
+import { updateNotice, updateReady, useUpdates } from "./updates"
 
 /*
  * Settings (apps/web/CONTEXT.md): a large modal over the Document, its
@@ -173,12 +173,14 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 }
 
 /**
- * Beside the gear, only once an Update is fetched: says so, quietly, and
- * opens Settings at General, where I choose when to restart.
+ * Beside the gear, once an Update is fetched, installing or failed to:
+ * says so, quietly, and opens Settings at General, where I choose when to
+ * restart.
  */
 export function UpdateNotice() {
   const openSettings = useOpenSettings()
-  if (!updateReady(useUpdates())) return null
+  const notice = updateNotice(useUpdates())
+  if (!notice) return null
   return (
     <Button
       variant="ghost"
@@ -186,8 +188,8 @@ export function UpdateNotice() {
       className="h-7 gap-2 px-2 text-xs text-muted-foreground hover:text-foreground"
       onClick={() => openSettings("general")}
     >
-      <span aria-hidden className="size-2 bg-celadon" />
-      Update ready
+      <Mark mark={notice.mark} />
+      {notice.says}
     </Button>
   )
 }

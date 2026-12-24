@@ -9,6 +9,8 @@ function source(version?: string, fails: "check" | "download" | false = false) {
   const made = {
     installed: false,
     checks: 0,
+    /** Fail the install under way, saying `reason`. */
+    fail: (_reason: string) => {},
     check: async () => {
       made.checks++
       if (fails === "check") throw new Error("offline")
@@ -19,7 +21,10 @@ function source(version?: string, fails: "check" | "download" | false = false) {
       if (fails === "download") throw new Error("offline")
       progress(100)
     },
-    install: () => void (made.installed = true),
+    install: (failed: (reason: string) => void) => {
+      made.installed = true
+      made.fail = failed
+    },
   }
   return made satisfies UpdateSource
 }
@@ -134,4 +139,61 @@ test("a Session whose Agent works or asks holds the restart", async () => {
   await desktop.check()
   expect(desktop.restart()).toBe(false)
   expect(found.installed).toBe(false)
+})
+
+test("restarting says it is installing, and a second restart does nothing", async () => {
+  const found = source("0.1.1")
+  const { desktop } = updates(found)
+  await desktop.check()
+  expect(desktop.restart()).toBe(true)
+  expect(desktop.updates.state).toEqual({
+    kind: "installing",
+    version: "0.1.1",
+  })
+  found.installed = false
+  expect(desktop.restart()).toBe(false)
+  expect(found.installed).toBe(false)
+})
+
+test("an install that fails says why, and can be tried again", async () => {
+  const found = source("0.1.1")
+  const { desktop } = updates(found)
+  await desktop.check()
+  desktop.restart()
+  found.fail("Error: The command is disabled and cannot be executed")
+  expect(desktop.updates.state).toEqual({
+    kind: "failed",
+    during: "install",
+    version: "0.1.1",
+    reason: "The command is disabled and cannot be executed",
+  })
+  found.installed = false
+  expect(desktop.restart()).toBe(true)
+  expect(found.installed).toBe(true)
+  expect(desktop.updates.state.kind).toBe("installing")
+})
+
+test("an install that throws at once fails the same way", async () => {
+  const found = source("0.1.1")
+  found.install = () => {
+    throw new Error("Not writable")
+  }
+  const { desktop } = updates(found)
+  await desktop.check()
+  expect(desktop.restart()).toBe(true)
+  expect(desktop.updates.state).toMatchObject({
+    kind: "failed",
+    during: "install",
+    reason: "Not writable",
+  })
+})
+
+test("a check after an install failed doesn't forget the fetched version", async () => {
+  const found = source("0.1.1")
+  const { desktop } = updates(found)
+  await desktop.check()
+  desktop.restart()
+  found.fail("nope")
+  await desktop.check()
+  expect(found.checks).toBe(1)
 })

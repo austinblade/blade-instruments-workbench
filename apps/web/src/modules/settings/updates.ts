@@ -17,6 +17,21 @@ export function useUpdates() {
   return updates
 }
 
+/**
+ * What the Rail's foot says of an Update, if anything: once it is fetched,
+ * while it installs, and when its install failed.
+ */
+export function updateNotice(updates: Updates | undefined) {
+  const state = updates?.state
+  if (state?.kind === "ready")
+    return { mark: "ready", says: "Update ready" } as const
+  if (state?.kind === "installing")
+    return { mark: "installing", says: "Installing…" } as const
+  if (state?.kind === "failed" && state.during === "install")
+    return { mark: "failed", says: "Update failed" } as const
+  return undefined
+}
+
 /** Whether an Update is fetched and waits for a restart. */
 export const updateReady = (updates: Updates | undefined) =>
   updates?.state.kind === "ready"

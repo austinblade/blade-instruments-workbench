@@ -19,13 +19,20 @@ export type UpdateState =
   /** `version` is fetched and installs when Desktop restarts. */
   | { readonly kind: "ready"; readonly version: string; readonly notes: string }
   /**
-   * The last check failed, or the download of `version` did. A Desktop
-   * that doesn't say which (older than this) leaves both undefined.
+   * Restarting onto `version`: Desktop quits and opens again on its own
+   * once it is installed, which can take a minute.
+   */
+  | { readonly kind: "installing"; readonly version: string }
+  /**
+   * The last check failed, or the download or install of `version` did. A
+   * Desktop that doesn't say which (older than this) leaves both undefined.
+   * `reason` is what the install's failure said, for a bug report.
    */
   | {
       readonly kind: "failed"
-      readonly during?: "check" | "download"
+      readonly during?: "check" | "download" | "install"
       readonly version?: string
+      readonly reason?: string
     }
 
 /** Desktop's Updates, as the Workbench shows them in Settings. */
@@ -53,7 +60,10 @@ export type DesktopBridge = {
     check(): Promise<void>
     /** Turn background downloads on or off; kept across restarts. */
     setAutomatic(on: boolean): Promise<void>
-    /** Quit and open again on the fetched version, if one is ready. */
+    /**
+     * Quit and open again on the fetched version, if one is ready or its
+     * install failed; ignored while one installs.
+     */
     restart(): Promise<void>
   }
 }

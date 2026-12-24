@@ -45,6 +45,14 @@ export const updateSteps: Steps = (step) => {
     await opened()
   })
 
+  step(
+    "Desktop couldn't install version {string}: {string}",
+    async (version: string, reason: string) => {
+      world().inDesktop().couldNotInstall(version, reason)
+      await opened()
+    }
+  )
+
   step("Desktop is downloading version {string}", (version: string) => {
     world().inDesktop().downloading(version)
   })
@@ -127,6 +135,20 @@ export const updateSteps: Steps = (step) => {
       )
     }
   )
+
+  step(
+    "General doesn't show {string} until I open {string}",
+    async (text: string, details: string) => {
+      await poll(() => settings().generalText).toBeDefined()
+      expect(settings().generalText).not.toContain(text)
+      expect(await settings().choose(details)).toBe(true)
+      await poll(() => settings().generalText).toContain(text)
+    }
+  )
+
+  step("General offers {string}", async (text: string) => {
+    await poll(async () => await button(text)).toBeDefined()
+  })
 
   step("General offers no {string}", async (text: string) => {
     expect(await button(text)).toBeUndefined()

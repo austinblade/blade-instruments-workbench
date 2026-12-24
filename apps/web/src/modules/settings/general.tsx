@@ -1,9 +1,14 @@
 import type { UpdateState, Updates } from "@workbench/desktop-bridge"
 import type { SessionSummary } from "@workbench/host-api"
-import { RotateCwIcon } from "lucide-react"
-import type { CSSProperties, ReactNode } from "react"
+import { LoaderCircleIcon, RotateCwIcon } from "lucide-react"
+import { useState, type CSSProperties, type ReactNode } from "react"
 
 import { Button } from "@/components/ui/button"
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible"
 import { Switch } from "@/components/ui/switch"
 import { desktop } from "@/lib/desktop"
 import { WORKBENCH_VERSION } from "@/lib/version"
@@ -44,7 +49,7 @@ function VersionRow({ updates }: { updates: Updates }) {
   if (state.kind === "ready")
     return (
       <Row
-        mark
+        mark="ready"
         live
         title={`Workbench ${state.version} is ready`}
         says={holding ? heldBy(holding) : RESTART}
@@ -72,6 +77,51 @@ function VersionRow({ updates }: { updates: Updates }) {
           </Button>
         }
       />
+    )
+  if (state.kind === "installing")
+    return (
+      <Row
+        mark="installing"
+        live
+        title={`Installing Workbench ${state.version}`}
+        says="Workbench quits and opens again on its own when it’s done. This can take a minute."
+        meta={`Running ${running}`}
+        action={
+          <Button size="sm" disabled>
+            <LoaderCircleIcon className="animate-spin" />
+            Installing…
+          </Button>
+        }
+      >
+        <Sweep />
+      </Row>
+    )
+  if (state.kind === "failed" && state.during === "install")
+    return (
+      <Row
+        mark="failed"
+        live
+        title={`Couldn’t install Workbench ${state.version ?? "the update"}`}
+        says={
+          holding
+            ? heldBy(holding)
+            : `Workbench is still on ${running}, and your Sessions are as they were. Try again, or download it from workbench.bladeinstruments.com.`
+        }
+        meta={`Running ${running}`}
+        action={
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={holding !== undefined}
+            onClick={() => void desktop()?.updates.restart()}
+          >
+            <RotateCwIcon />
+            Try again
+          </Button>
+        }
+      >
+        {state.reason && <Details reason={state.reason} />}
+      </Row>
     )
   if (state.kind === "downloading")
     return (
@@ -172,6 +222,39 @@ function AskDiscardRow() {
   )
 }
 
+/**
+ * What stopped an install, as it was said: folded away, since it is for a
+ * bug report rather than for me, and names none of the updater's parts.
+ */
+function Details({ reason }: { reason: string }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <Collapsible open={open} onOpenChange={setOpen}>
+      <CollapsibleTrigger className="text-xs text-muted-foreground underline decoration-1 underline-offset-4 hover:text-foreground">
+        Details
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <p className="mt-2 bg-muted px-2 py-2 font-mono text-xs text-muted-foreground select-text">
+          {reason}
+        </p>
+      </CollapsibleContent>
+    </Collapsible>
+  )
+}
+
+/** A hairline swept while an Update installs: there is no progress to tell. */
+function Sweep() {
+  return (
+    <div
+      role="progressbar"
+      aria-label="Installing"
+      className="my-1 h-px w-56 max-w-full overflow-hidden bg-rule"
+    >
+      <div className="h-px w-1/3 animate-pulse bg-foreground" />
+    </div>
+  )
+}
+
 /** A hairline that fills as an Update downloads. */
 function Progress({ percent }: { percent: number }) {
   return (
@@ -199,7 +282,7 @@ function Row({
   titleId,
   says,
   meta,
-  mark = false,
+  mark,
   live = false,
   action,
   children,
@@ -208,7 +291,8 @@ function Row({
   titleId?: string
   says: string
   meta?: ReactNode
-  mark?: boolean
+  /** The square before the title: an Update ready, installing or failed. */
+  mark?: UpdateMark
   /** Whether what it says changes as an Update goes. */
   live?: boolean
   action?: ReactNode
@@ -222,7 +306,7 @@ function Row({
           data-update-title
           className="flex items-center gap-2 text-body font-medium text-foreground"
         >
-          {mark && <span aria-hidden className="size-2 shrink-0 bg-celadon" />}
+          {mark && <Mark mark={mark} />}
           {title}
         </p>
         <p
@@ -240,4 +324,16 @@ function Row({
       {action}
     </div>
   )
+}
+
+export type UpdateMark = "ready" | "installing" | "failed"
+
+/** An Update's square: filled when ready, hollow installing, red failed. */
+export function Mark({ mark }: { mark: UpdateMark }) {
+  const look = {
+    ready: "bg-celadon",
+    installing: "border border-celadon",
+    failed: "bg-vermilion",
+  }[mark]
+  return <span aria-hidden className={`size-2 shrink-0 ${look}`} />
 }

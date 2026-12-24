@@ -70,8 +70,8 @@ export class DesktopUpdates {
 
   /** Look for a newer version now, and fetch it if there is one. */
   async check() {
-    const busy = ["checking", "downloading", "ready"]
-    if (busy.includes(this.state.kind)) return
+    const busy = ["checking", "downloading", "ready", "installing"]
+    if (busy.includes(this.state.kind) || this.installFailed()) return
     this.change({ kind: "checking" })
     let fetching: string | undefined
     try {
@@ -104,11 +104,36 @@ export class DesktopUpdates {
     if (automatic) await this.check()
   }
 
-  /** Install the fetched version and open on it; whether it did. */
+  /**
+   * Install the fetched version and open on it; whether it began. Says it
+   * is installing at once, since the install can take a minute, and a
+   * second restart meanwhile does nothing. If it fails, says why, and it
+   * can be tried again.
+   */
   restart() {
-    if (this.state.kind !== "ready" || this.holds()) return false
-    this.source.install()
+    const { state } = this
+    if (state.kind !== "ready" && !this.installFailed()) return false
+    if (this.holds() || !("version" in state) || !state.version) return false
+    const { version } = state
+    const failed = (reason: string) =>
+      this.change({
+        kind: "failed",
+        during: "install",
+        version,
+        reason: reason.replace(/^(Error: )+/, ""),
+      })
+    this.change({ kind: "installing", version })
+    try {
+      this.source.install(failed)
+    } catch (error) {
+      failed(error instanceof Error ? error.message : String(error))
+    }
     return true
+  }
+
+  /** Whether the fetched version's install failed: it stays fetched. */
+  private installFailed() {
+    return this.state.kind === "failed" && this.state.during === "install"
   }
 
   private change(state: UpdateState) {

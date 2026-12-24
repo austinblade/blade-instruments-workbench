@@ -57,6 +57,26 @@ test("a download reports its progress from 0 to 100, then stops listening", asyn
 
 test("installing quits, installs and opens again", () => {
   const updater = new FakeUpdater()
-  source(updater).install()
+  source(updater).install(() => {})
   expect(updater.installed).toEqual([[false, true]])
+})
+
+test("an install's error is reported once, then no longer heard", () => {
+  const updater = new FakeUpdater()
+  const reasons: string[] = []
+  source(updater).install((reason) => reasons.push(reason))
+  updater.emit("error", new Error("The command is disabled"))
+  expect(reasons).toEqual(["The command is disabled"])
+  expect(updater.listenerCount("error")).toBe(0)
+})
+
+test("an install that throws is reported too", () => {
+  const updater = new FakeUpdater()
+  updater.quitAndInstall = () => {
+    throw new Error("Not writable")
+  }
+  const reasons: string[] = []
+  source(updater).install((reason) => reasons.push(reason))
+  expect(reasons).toEqual(["Not writable"])
+  expect(updater.listenerCount("error")).toBe(0)
 })

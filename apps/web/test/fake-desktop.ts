@@ -12,7 +12,7 @@ import {
 export class FakeDesktop {
   /** What a check would find: a newer version, or none. */
   private published: string | undefined
-  /** Whether a restart was asked for. */
+  /** Whether a restart was asked for: then it installs until told otherwise. */
   restarted = false
   private updates: Updates = {
     running: "0.1.0",
@@ -40,7 +40,15 @@ export class FakeDesktop {
       },
       setAutomatic: async (automatic) => this.change({ automatic }),
       restart: async () => {
-        if (this.updates.state.kind === "ready") this.restarted = true
+        const { state } = this.updates
+        const version =
+          state.kind === "ready" ||
+          (state.kind === "failed" && state.during === "install")
+            ? state.version
+            : undefined
+        if (!version) return
+        this.restarted = true
+        this.change({ state: { kind: "installing", version } })
       },
     },
   }
@@ -71,6 +79,13 @@ export class FakeDesktop {
         version,
         notes: `https://example.com/releases/${version}`,
       },
+    })
+  }
+
+  /** Installing `version` failed, for `reason`. */
+  couldNotInstall(version: string, reason: string) {
+    this.change({
+      state: { kind: "failed", during: "install", version, reason },
     })
   }
 
