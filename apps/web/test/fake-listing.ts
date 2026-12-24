@@ -95,6 +95,14 @@ function listedStatus(summary: SessionSummary, conversation: Conversation) {
  * What `event` changes in how a Session is listed, its Status and Question
  * from its `conversation` as `event` left it; `now` is the Host's clock.
  */
+/** How many times the Session's Agent compacted, once it has. */
+function listedCompactions(
+  summary: SessionSummary,
+  { compactions }: Conversation
+) {
+  if (compactions) summary.compactions = compactions
+}
+
 export function listed(
   summary: SessionSummary,
   event: Event,
@@ -104,6 +112,7 @@ export function listed(
   listedSubagent(summary, event, conversation)
   listedStatus(summary, conversation)
   listedName(summary, event)
+  listedCompactions(summary, conversation)
   switch (event.type) {
     case "opened":
       summary.activeAt = now

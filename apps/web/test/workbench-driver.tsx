@@ -318,6 +318,25 @@ export class WorkbenchDriver {
     }
   }
 
+  /** Open the context meter's popover, below the Composer. */
+  async openContextMeter() {
+    await this.click("[data-usage] [data-context]")
+  }
+
+  /** The context meter's open popover, as it reads; undefined if shut. */
+  get contextMeter() {
+    const popover = document.querySelector<HTMLElement>("[data-context-meter]")
+    if (!popover) return undefined
+    const compactNow =
+      popover.querySelector<HTMLButtonElement>("[data-compact-now]")
+    return {
+      tokens:
+        popover.querySelector("[data-context-tokens]")?.textContent?.trim() ??
+        undefined,
+      compactNow: compactNow ? !compactNow.disabled : undefined,
+    }
+  }
+
   // ---- Settings -------------------------------------------------------------
 
   /** Open Settings from the Set up page. */

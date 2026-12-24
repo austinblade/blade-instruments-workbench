@@ -263,6 +263,40 @@ Feature: Delegate to Subagents
       Then the Report of "scout" is marked "partial · stopped"
       And "Show as sent" shows the Prompt the Agent read
 
+  Rule: The Agent is told to size each Brief so its Subagent finishes without compacting
+    A Brief that fits in one context does better than any summary, so the
+    Agent is told each Subagent's Context Budget, and to split work across
+    more Subagents rather than give one a long task (adr/0014).
+
+    @host
+    Scenario: The Agent is told where each Agent it can delegate to compacts
+      Given the Host has the Agent "scout", offered to delegate to, on a Model that compacts at 160k
+      When I start a Session
+      Then its Agent is told "scout" compacts at 160k
+      And it is told to split work across more Subagents rather than give one a long task
+
+  Rule: A Subagent that compacted says so, in its Report and its row
+    It still compacts at its budget, without stopping, and its Brief is kept
+    word for word.
+
+    @host
+    Scenario: A Report counts its Subagent's Compactions
+      Given a Session whose Agent delegated to "scout"
+      When "scout" compacts twice and settles
+      Then "scout"'s Report says it compacted twice
+
+    @host
+    Scenario: A Subagent's Brief survives its Compaction
+      Given a Session whose Agent delegated to "scout" with "map the importer"
+      When "scout" compacts
+      Then "scout"'s context still holds "map the importer", word for word
+
+    @web
+    Scenario: A Subagent that compacted is marked in its row
+      Given a Session whose Subagent "scout" compacted twice
+      When I open its Subagents in the Canvas
+      Then scout's row is marked "compacted 2×"
+
   Rule: A Subagent can't delegate
 
     @host

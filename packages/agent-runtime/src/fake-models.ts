@@ -19,6 +19,7 @@ export type FakeModel = {
   name: string
   thinking?: ThinkingLevel[]
   images?: boolean
+  window?: number
 }
 
 export class FakeModels {
@@ -28,14 +29,25 @@ export class FakeModels {
   offers(providerId: string, models: FakeModel[]) {
     this.offered.set(
       providerId,
-      models.map(({ id, name, thinking = ALL, images = true }) => ({
+      models.map(({ id, name, thinking = ALL, images = true, window }) => ({
         providerId,
         id,
         name,
         thinking,
         images,
+        ...(window !== undefined && { window }),
       }))
     )
+  }
+
+  /** The window of the Model `choice` names, if it is offered and known. */
+  window(choice: ModelChoice | null | undefined) {
+    if (!choice) return undefined
+    return [...this.offered.values()]
+      .flat()
+      .find(
+        (m) => m.providerId === choice.providerId && m.id === choice.modelId
+      )?.window
   }
 
   /** Every Model the signed-in providers offer. */

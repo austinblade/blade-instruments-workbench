@@ -8,6 +8,8 @@ import type {
   SuggestingStore,
   SkillCatalog,
   AgentCatalog,
+  ContextStore,
+  ContextChoices,
 } from "./index.ts"
 
 // The ports kept in memory, for this run of the Host only: what the use
@@ -35,6 +37,11 @@ export const memorySuggesting = (): SuggestingStore => memorySwitch()
 
 /** Name Sessions automatically, for this run of the Host only. */
 export const memoryNaming = (): NamingStore => memorySwitch()
+/** The Context Budget kept for this run of the Host only. */
+export function memoryContext(): ContextStore {
+  let choices: ContextChoices = { models: [], compactsAutomatically: true }
+  return { read: () => choices, save: (chosen) => void (choices = chosen) }
+}
 
 /** Attachments kept for this run of the Host only. */
 export function memoryAttachments(): AttachmentStore {

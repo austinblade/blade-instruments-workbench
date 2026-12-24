@@ -5,6 +5,7 @@ import {
   type ConversationItem,
   type WaitingPrompt,
 } from "./conversation-items.ts"
+import { CONTEXT_EVENTS, foldContext } from "./conversation-context.ts"
 import { DELEGATE_TOOL, Unanswered, type Event } from "./events.ts"
 
 /*
@@ -45,6 +46,7 @@ export function foldEvent(
   }
   if (event.type === "delegated" || event.type === "reported")
     return foldDelegation(conversation, event)
+  if (CONTEXT_EVENTS.has(event.type)) return foldContext(conversation, event)
   return PROMPT_EVENTS.has(event.type)
     ? foldPrompt(conversation, event)
     : foldWork(conversation, event)
@@ -118,8 +120,6 @@ function foldWork(conversation: Conversation, event: Event): Conversation {
       return { ...conversation, status: "working" }
     case "model_chosen":
       return { ...conversation, model: event.model }
-    case "usage":
-      return { ...conversation, usage: event.usage }
     case "run_settled":
       return settled(closed(conversation, { unanswered: "ended" }), event)
     case "question_asked":

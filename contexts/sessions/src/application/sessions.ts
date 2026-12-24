@@ -14,6 +14,7 @@ import type {
   Agents,
   AttachmentStore,
   Clock,
+  ContextStore,
   DefaultModelStore,
   FolderCatalog,
   NamingStore,
@@ -28,6 +29,7 @@ import type {
 import {
   forgetful,
   memoryAttachments,
+  memoryContext,
   memoryDefaults,
   memoryNaming,
   memorySuggesting,
@@ -37,6 +39,7 @@ import {
 import { UnknownSession } from "./errors.ts"
 import { createChoosing } from "./choosing.ts"
 import { LISTED, TIMED } from "./event-kinds.ts"
+import { createContextBudget } from "./context-budget.ts"
 import { createDelegating } from "./delegating.ts"
 import { createListing } from "./listing.ts"
 import { createNamedAgents } from "./named-agents.ts"
@@ -60,6 +63,8 @@ export type SessionsOptions = {
   suggesting?: SuggestingStore
   /** Name Sessions automatically; on, for this Host only, if absent. */
   naming?: NamingStore
+  /** The Context Budget; the default, for this Host only, if absent. */
+  context?: ContextStore
   /** Where Sessions are kept between Hosts; for this Host only if absent. */
   store?: SessionStore
   /** Where what Prompts carry is kept; for this Host only if absent. */
@@ -105,11 +110,12 @@ export type Hold = {
  * (adr/0010).
  */
 export function createSessions({
-  agents,
+  agents: runtime,
   clock,
   defaults = memoryDefaults(),
   suggesting: suggestingSetting = memorySuggesting(),
   naming: namingSetting = memoryNaming(),
+  context = memoryContext(),
   store = forgetful(),
   attachments = memoryAttachments(),
   skills = noSkills(),
@@ -160,6 +166,16 @@ export function createSessions({
     for (const event of session.progress) record(session, event, true)
   }
 
+  // Every Agent is told where it compacts (context-budget.ts).
+  const budget = createContextBudget({
+    agents: runtime,
+    store: context,
+    get: (id) => sessions.get(id),
+    find,
+    awake: (session) => awake(session),
+    record,
+  })
+  const agents = budget.budgeted
   const questions = createQuestions(agents, record, clock)
   const placing = createPlacing({ worktrees, folders }, notify)
 
@@ -191,6 +207,11 @@ export function createSessions({
     report: (id, text, reports) => prompting.report(id, text, reports),
     stop: (id, why) => prompting.stopRun(id, why),
     worktrees: subagentWorktrees,
+    compactsAt: ({ model }) =>
+      budget.budgetFor(
+        undefined,
+        model ? { ...model, thinking: "off" } : defaults.read()
+      ),
   })
   const tools = delegating.tools(extensionTools)
   const waking = createWaking({
@@ -263,6 +284,7 @@ export function createSessions({
     listen,
     placed: placing.placed,
     notify,
+    compactsAutomatically: budget.compactsAutomatically,
   })
 
   /** A Session leaves the Host for good, and its Agent with it. */
@@ -324,6 +346,7 @@ export function createSessions({
 
     ...suggesting.setting,
     ...naming.setting,
+    ...budget.context,
 
     ...createListing({
       find,

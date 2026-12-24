@@ -9,13 +9,21 @@ import type {
   RuntimeSession,
   RuntimeSessionTools,
   RuntimeSkill,
-  SignInRequest,
-  SignInStep,
   Unsubscribe,
 } from "@workbench/agent-runtime"
 import type { ProcessExit } from "@workbench/sandbox"
 
 import { type Branch } from "./branch.ts"
+import { reserves } from "./compaction.ts"
+import {
+  cacheOf,
+  compactAt,
+  compactNow,
+  settled as budgetSettled,
+  type Budgeted,
+  type BudgetNeeds,
+} from "./context-budget.ts"
+import { piPaths } from "./launch.ts"
 import { REFRESH_COMMAND, REFRESHED_ENTRY } from "./model-refresh.ts"
 import { scheduleRefresh, waitRefresh } from "./refresh.ts"
 import type { PiRecord, RpcConnection } from "./rpc.ts"
@@ -43,7 +51,8 @@ export type PiRuntimeOptions = ChildOptions & {
 type Skills = readonly RuntimeSkill[]
 
 type Kept = RuntimeSession &
-  Asides & {
+  Asides &
+  Budgeted & {
     connection: RpcConnection
     /** The Skills its Agent is offered: pi's child has each by `--skill`. */
     skills: Skills
@@ -59,6 +68,8 @@ type Kept = RuntimeSession &
     refreshPending: boolean
     refreshing?: Promise<void>
     refreshAcknowledged: boolean
+    /** What its last model request read from and wrote to the cache. */
+    cache?: { read: number; write: number }
   }
 
 /** The adapter's own commands, which no Prompt may run. */
@@ -125,6 +136,8 @@ export class PiRuntime implements AgentRuntime {
   ) {
     if (this.closed) throw new Error("The Agent Runtime is closed")
     const revision = this.modelRevision
+    // The reserves the child reads as it starts (context-budget.ts).
+    const loaded = reserves(this.budgetNeeds.agentDir)
     let kept: Kept | undefined
     const { connection, id } = await startChild(
       this.options,
@@ -161,6 +174,7 @@ export class PiRuntime implements AgentRuntime {
       prompting: 0,
       refreshPending: revision !== this.modelRevision,
       refreshAcknowledged: false,
+      reserves: loaded,
     })
     this.sessions.set(id, session)
     void connection.exited.then((exit) => this.ended(session, exit))
@@ -180,6 +194,22 @@ export class PiRuntime implements AgentRuntime {
 
   models() {
     return this.options.accounts.models()
+  }
+
+  async compactAt(sessionId: string, tokens: number | null) {
+    await compactAt(this.live(sessionId), tokens, this.budgetNeeds)
+  }
+
+  async compact(sessionId: string) {
+    compactNow(this.live(sessionId), this.log)
+  }
+
+  private get budgetNeeds(): BudgetNeeds {
+    return {
+      agentDir: piPaths(this.options.stateDir).agentDir,
+      models: () => this.models(),
+      log: this.log,
+    }
   }
 
   async prompt(
@@ -279,25 +309,11 @@ export class PiRuntime implements AgentRuntime {
     }))
   }
 
-  providers() {
-    return this.options.accounts.providers()
-  }
-
-  signIn(
-    providerId: string,
-    request: SignInRequest,
-    step: (step: SignInStep) => void
-  ) {
-    return this.options.accounts.signIn(providerId, request, step)
-  }
-
-  signOut(providerId: string) {
-    return this.options.accounts.signOut(providerId)
-  }
-
-  usableBy(sessionId: string) {
-    return this.options.accounts.usableBy(sessionId)
-  }
+  providers = () => this.options.accounts.providers()
+  signIn: AgentRuntime["signIn"] = (...asked) =>
+    this.options.accounts.signIn(...asked)
+  signOut = (id: string) => this.options.accounts.signOut(id)
+  usableBy = (id: string) => this.options.accounts.usableBy(id)
 
   /** The live child's model snapshot, for composition to supply via usableBy. */
   availableProviders(sessionId: string): Promise<string[]> {
@@ -348,8 +364,13 @@ export class PiRuntime implements AgentRuntime {
       return
     }
     const events = session.translation.read(record)
-    if (record.type === "agent_settled")
+    if (record.type === "turn_end") session.cache = cacheOf(record.message)
+    if (record.type === "agent_settled") {
       void this.logRefreshFailure(session, this.tryRefresh(session))
+      void budgetSettled(session, this.budgetNeeds).catch((error) =>
+        this.log(`Session ${session.id}: ${String(error)}`)
+      )
+    }
     this.emit(session, events)
     if (record.type === "turn_end" || record.type === "agent_settled")
       void reportUsage(

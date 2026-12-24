@@ -11,12 +11,15 @@ import type { AddressInfo } from "node:net"
  *   model.next({ tool: "read", args: { path: "x" } })  a tool call
  *   model.next({ stall: true })                        streams, then waits
  *                                                      until the caller gives up
+ *
+ * A text or tool turn says it read `promptTokens` of context, 12 if not.
  */
 
-export type Turn =
+export type Turn = (
   | { text: string; think?: string; wordDelay?: number }
   | { tool: string; args: Record<string, unknown> }
   | { stall: true }
+) & { promptTokens?: number }
 
 export type ModelRequest = {
   path: string
@@ -87,7 +90,7 @@ export async function startFakeModel() {
             },
           ],
         })
-        finish(res, chunk, id, body.model, "tool_calls")
+        finish(res, chunk, id, body.model, "tool_calls", turn.promptTokens)
         return
       }
       for (const word of turn.think?.match(/\S+\s*/g) ?? []) {
@@ -98,7 +101,7 @@ export async function startFakeModel() {
         chunk({ content: word })
         await sleep(turn.wordDelay ?? 5)
       }
-      finish(res, chunk, id, body.model, "stop")
+      finish(res, chunk, id, body.model, "stop", turn.promptTokens)
     })().catch((error: unknown) => {
       res.writeHead(500).end(String(error))
     })
@@ -128,7 +131,8 @@ function finish(
   chunk: (delta: object, finish?: string | null) => void,
   id: string,
   model: string,
-  reason: string
+  reason: string,
+  prompt = 12
 ) {
   chunk({}, reason)
   res.write(
@@ -138,7 +142,11 @@ function finish(
       created: 1_766_000_000,
       model,
       choices: [],
-      usage: { prompt_tokens: 12, completion_tokens: 3, total_tokens: 15 },
+      usage: {
+        prompt_tokens: prompt,
+        completion_tokens: 3,
+        total_tokens: prompt + 3,
+      },
     })}\n\n`
   )
   res.end("data: [DONE]\n\n")

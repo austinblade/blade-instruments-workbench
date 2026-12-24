@@ -1,4 +1,4 @@
-import type { Conversation } from "@workbench/host-api"
+import { emptyConversation, type Conversation } from "@workbench/host-api"
 
 import {
   MessageScrollerProvider,
@@ -95,7 +95,10 @@ function Foot({
         onSent={() => scrollToEnd()}
         aside={
           <>
-            <UsageReadout usage={conversation?.usage ?? {}} />
+            <UsageReadout
+              sessionId={sessionId}
+              conversation={conversation ?? emptyConversation}
+            />
             <SessionMenu sessionId={sessionId} status={status} />
           </>
         }

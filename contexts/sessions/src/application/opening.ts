@@ -36,6 +36,8 @@ export type OpeningNeeds = {
   /** Once the Session's folder is placed (placing.ts). */
   placed(id: string): Promise<void>
   notify(): void
+  /** Whether a new Session compacts automatically (context-budget.ts). */
+  compactsAutomatically(): boolean
 }
 
 /** How a Session opens: the Model chosen, its Named Agent, and who delegated. */
@@ -105,6 +107,8 @@ export function createOpening(needs: OpeningNeeds) {
     })
     if (opened.model)
       record(session, { type: "model_chosen", model: opened.model })
+    if (!needs.compactsAutomatically())
+      record(session, { type: "compacts_automatically", on: false })
     needs.listen(session)
     await needs.placed(session.id)
     needs.notify()

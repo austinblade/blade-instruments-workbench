@@ -10,6 +10,7 @@ import { attachmentSteps } from "./steps/attachments.ts"
 import { attentionSteps } from "./steps/attention.ts"
 import { browserSteps } from "./steps/browser.ts"
 import { designBoardSteps } from "./steps/design-board.ts"
+import { contextSteps } from "./steps/context.ts"
 import { extensionSteps } from "./steps/extensions.ts"
 import { frontDoorSteps } from "./steps/front-door.ts"
 import { keepingSteps } from "./steps/keeping.ts"
@@ -23,6 +24,7 @@ import { sessionSteps } from "./steps/sessions.ts"
 import { skillSteps } from "./steps/skills.ts"
 import { sourceControlSteps } from "./steps/source-control.ts"
 import { steeringSteps } from "./steps/steering.ts"
+import { subagentCompactionSteps } from "./steps/subagent-compaction.ts"
 import { subagentListingSteps } from "./steps/subagent-listing.ts"
 import { subagentWorktreeSteps } from "./steps/subagent-worktrees.ts"
 import { subagentSteps } from "./steps/subagents.ts"
@@ -71,6 +73,8 @@ for (const path of features)
       designBoardSteps,
       browserSteps,
       worktreeSteps,
+      contextSteps,
+      subagentCompactionSteps,
     ])
   )
     any = true

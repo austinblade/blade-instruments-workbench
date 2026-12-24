@@ -291,6 +291,35 @@ const Titled = z.object({
   title: z.string().min(1),
   at: z.number().optional(),
 })
+/**
+ * Why the Agent compacted (contexts/sessions, Compaction): its context
+ * reached its Context Budget, it was too long for its Model, or a person
+ * asked. Kept, but not shown.
+ */
+export const CompactionReason = z.enum(["budget", "too_long", "asked"])
+export type CompactionReason = z.infer<typeof CompactionReason>
+/** The Agent began compacting its context, between turns of a Run or none. */
+const Compacting = z.object({
+  type: z.literal("compacting"),
+  reason: CompactionReason,
+})
+/**
+ * The Agent compacted its context from `before` tokens to about `after`;
+ * or it couldn't (`failed`), and its context is as it was.
+ */
+const Compacted = z.object({
+  type: z.literal("compacted"),
+  reason: CompactionReason,
+  before: z.number().int().nonnegative().optional(),
+  after: z.number().int().nonnegative().optional(),
+  failed: z.boolean().optional(),
+})
+/** A person stopped the Session compacting automatically, or started it. */
+const CompactsAutomatically = z.object({
+  type: z.literal("compacts_automatically"),
+  on: z.boolean(),
+})
+
 /** A person named the Session: its name from now on, whatever its Title. */
 const Renamed = z.object({ type: z.literal("renamed"), name: z.string() })
 /** A person pinned the Session, or unpinned it. */
@@ -330,6 +359,9 @@ export const Event = z.discriminatedUnion("type", [
   ModelChosen,
   UsageReported,
   Titled,
+  Compacting,
+  Compacted,
+  CompactsAutomatically,
   Renamed,
   Pinned,
   Archived,

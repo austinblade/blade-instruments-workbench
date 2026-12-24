@@ -1,4 +1,5 @@
 import { FakeAccounts } from "./fake-accounts.ts"
+import { FakeCompaction } from "./fake-compaction.ts"
 import { FakeGuesses } from "./fake-guesses.ts"
 import { FakeModels, type FakeModel } from "./fake-models.ts"
 import { replying, type FakeRuntimeOptions } from "./fake-options.ts"
@@ -40,6 +41,9 @@ import { skillNamed } from "./skills.ts"
  * Each step of a Run is a model request, on whatever the Session runs on
  * at that moment: `requests` lists them. `offers` scripts a provider's
  * Models (fake-models.ts), and `reportUsage` what a Session has used.
+ * Its Agent compacts as fake-compaction.ts says: `compaction.budgets` is
+ * where the Host told each Session to compact, and `compaction.compactions`
+ * what it compacted.
  *
  * It resumes any Session by id unless `resumes` is false. `offered` records
  * Skills, `offeredTools` the Extension tools each Session received, and
@@ -108,6 +112,13 @@ export class FakeRuntime implements AgentRuntime {
   private readonly options: ReturnType<typeof replying>
   private readonly accounts: FakeAccounts
   private ids = 0
+  readonly compaction = new FakeCompaction({
+    emit: (id, event) => this.emit(this.find(id), event),
+    window: (id) => this.catalog.window(this.sessions.get(id)?.model),
+    received: this.received,
+    run: (id) => this.sessions.get(id)?.run,
+    delay: () => this.options.compactionDelay,
+  })
   constructor(options: FakeRuntimeOptions = {}) {
     this.options = replying(options)
     // A waiting Agent takes up the Accounts as they change; a working one
@@ -119,9 +130,7 @@ export class FakeRuntime implements AgentRuntime {
   }
 
   /** Every browser or device code Sign-in waiting on the person finishes. */
-  finishOnProvidersSite() {
-    this.accounts.finishOnProvidersSite()
-  }
+  finishOnProvidersSite = () => this.accounts.finishOnProvidersSite()
 
   /** `providerId` offers `models` once it is signed in to. */
   offers(providerId: string, models: FakeModel[]) {
@@ -129,9 +138,8 @@ export class FakeRuntime implements AgentRuntime {
   }
 
   /** The Agent says what a Session has used: its Usage (host-api). */
-  reportUsage(sessionId: string, usage: AgentUsage) {
+  reportUsage = (sessionId: string, usage: AgentUsage) =>
     this.emit(this.find(sessionId), { type: "usage", usage })
-  }
 
   /** The Agent's reply to the next Prompt. Scripts queue, in order. */
   willReply(parts: ReplyPart[], { pause = "none" }: { pause?: Pause } = {}) {
@@ -152,22 +160,18 @@ export class FakeRuntime implements AgentRuntime {
    * in `sessionId`'s; with `then` as the rest of its reply, if given.
    */
   letReply(then?: ReplyPart[], sessionId?: string) {
-    for (const session of this.sessions.values()) {
-      const run = session.run
-      if (sessionId && session.id !== sessionId) continue
-      if (run?.release) {
-        const release = run.release
-        run.release = undefined
-        if (then) run.rest = [...then]
-        release()
-      }
+    for (const { id, run } of this.sessions.values()) {
+      const release = run?.release
+      if ((sessionId && id !== sessionId) || !release) continue
+      run.release = undefined
+      if (then) run.rest = [...then]
+      release()
     }
   }
 
   /** The tool an Agent holds in, in any Session, prints `line`. */
-  print(line: string) {
-    for (const session of this.sessions.values()) session.run?.print?.(line)
-  }
+  print = (line: string) =>
+    [...this.sessions.values()].forEach((s) => s.run?.print?.(line))
 
   /** Whether an Agent is waiting to be let reply. */
   get waiting() {
@@ -239,6 +243,11 @@ export class FakeRuntime implements AgentRuntime {
     return this.catalog.available(this.accounts.signedIn)
   }
 
+  compactAt = async (sessionId: string, tokens: number | null) =>
+    this.compaction.at(this.find(sessionId).id, tokens)
+  compact = async (sessionId: string) =>
+    this.compaction.now(this.find(sessionId).id)
+
   async prompt(
     sessionId: string,
     text: string,
@@ -288,6 +297,7 @@ export class FakeRuntime implements AgentRuntime {
     this.sessions.delete(sessionId)
     this.agents.delete(sessionId)
     this.tools.forget(sessionId)
+    this.compaction.forget(sessionId)
     session?.listeners.clear()
     const run = session?.run
     if (!run) return
@@ -348,6 +358,9 @@ export class FakeRuntime implements AgentRuntime {
         nextId: (of) => `${session.id}-${this.instance}-${of}-${++this.ids}`,
         onStep: () =>
           this.requests.push({ sessionId: session.id, model: session.model }),
+        afterTurn: () => this.compaction.afterTurn(session.id),
+        onContext: (part) => this.compaction.turn(session.id, part),
+        onTooLong: () => this.compaction.tooLong(session.id),
         onSteer: (text, attachments) => {
           this.read(session.id, text, attachments, "steer")
           this.emit(session, { type: "steered", text })

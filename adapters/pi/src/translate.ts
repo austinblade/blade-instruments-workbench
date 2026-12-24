@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto"
 import type { JsonAgentSessionEvent } from "@earendil-works/pi-coding-agent"
 import type { AgentEvent } from "@workbench/agent-runtime"
 
+import { compactionEvent } from "./compaction.ts"
 import { changeOf, exitCodeOf, kindOf } from "./tools.ts"
 
 /*
@@ -150,6 +151,9 @@ export class Translation {
       }
       case "tool_execution_end":
         return [this.toolEnded(event)]
+      case "compaction_start":
+      case "compaction_end":
+        return [compactionEvent(event)]
       default:
         return this.drop(event.type)
     }

@@ -231,8 +231,19 @@ export class Session {
       ...(Object.keys(this.state.usage).length > 0 && {
         usage: { ...this.state.usage },
       }),
+      ...(this.state.compactions && { compactions: this.state.compactions }),
       ...this.listing,
     }
+  }
+
+  /** Whether its Agent compacts automatically: unless a person stopped it. */
+  get compactsAutomatically() {
+    return this.state.compactsAutomatically !== false
+  }
+
+  /** Whether its Agent is compacting its context now. */
+  get compacting() {
+    return this.state.compaction?.state === "compacting"
   }
 
   /** Whether it is in `project`'s folder, or in a Worktree of it. */

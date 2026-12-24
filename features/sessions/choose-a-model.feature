@@ -81,16 +81,15 @@ Feature: Choose a model
       Then a new Session starts with "Claude Opus" and "high" thinking
       And the other open Session still uses "Claude Sonnet"
 
-  Rule: The readout shows this Session's context use and reported cost
+  Rule: The readout shows this Session's reported cost
+    How full its context is belongs to "See the context".
 
     @web
     Scenario: The readout updates as the Session works
-      Given the Session has used 42 percent of its context and cost $0.18
-      Then I see "42%" and "$0.18" below the Composer
-      When the Session's context use reaches 86 percent
-      Then "86%" is shown as a warning
+      Given the Session has cost $0.18
+      Then I see "$0.18" below the Composer
 
     @web
-    Scenario: Unavailable usage is not shown as zero
-      Given the Host has not reported usage for the Session
-      Then the usage readout is absent
+    Scenario: Unavailable cost is not shown as zero
+      Given the Host has not reported a cost for the Session
+      Then the cost is absent

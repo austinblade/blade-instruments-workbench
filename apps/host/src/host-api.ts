@@ -33,6 +33,7 @@ import {
 import type { HostBrowsers } from "./browsers.ts"
 import type { HostAgents } from "./agents.ts"
 import type { HostSkills } from "./skills.ts"
+import { MODEL_COMMANDS, runModels } from "./models-api.ts"
 import { runSourceControl } from "./source-control-api.ts"
 import { runTerminals, TERMINAL_COMMANDS } from "./terminals-api.ts"
 
@@ -166,6 +167,8 @@ function run(command: Command, context: Context) {
       context.resolveProject
     )
   if (PROJECT_COMMANDS.has(command.type)) return runProjects(command, context)
+  if (MODEL_COMMANDS.has(command.type))
+    return runModels(command, context.sessions)
   if (command.type === "list_skills")
     return context.sessions.skills(command.sessionId).then((skills) => ({
       skills,

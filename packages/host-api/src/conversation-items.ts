@@ -2,6 +2,7 @@ import { z } from "zod"
 
 import { Attachment } from "./attachments.ts"
 import {
+  CompactionReason,
   DelegatedSubagent,
   FileChange,
   Question,
@@ -92,6 +93,17 @@ const ReportsItem = z.object({
   text: z.string(),
   reports: z.array(Report),
 })
+/**
+ * Where the Agent compacted its context, from `before` tokens to about
+ * `after`; `compacting` while it works. Its reason is kept, not shown.
+ */
+const CompactionItem = z.object({
+  kind: z.literal("compaction"),
+  reason: CompactionReason,
+  before: z.number().optional(),
+  after: z.number().optional(),
+  state: z.enum(["compacting", "done", "failed"]),
+})
 /** Where a person stopped a Run. */
 const StoppedItem = z.object({ kind: z.literal("stopped") })
 /** Where the Host stopped while a Run was going (adr/0010). */
@@ -105,6 +117,7 @@ export const ConversationItem = z.discriminatedUnion("kind", [
   QuestionItem,
   DelegationItem,
   ReportsItem,
+  CompactionItem,
   StoppedItem,
   InterruptedItem,
 ])
@@ -131,6 +144,21 @@ export const Conversation = z.object({
   /** What it runs on, once that is known. */
   model: ModelChoice.nullable(),
   usage: Usage,
+  /**
+   * Its context's Compaction, if one is going or has just happened: while
+   * `compacting`, or `compacted` to about `after` tokens until its Agent
+   * next says what it holds.
+   */
+  compaction: z
+    .object({
+      state: z.enum(["compacting", "compacted"]),
+      after: z.number().optional(),
+    })
+    .optional(),
+  /** How many times its Agent has compacted. */
+  compactions: z.number().int().nonnegative().optional(),
+  /** False once a person stopped it compacting automatically. */
+  compactsAutomatically: z.boolean().optional(),
   /** The Session this one was forked or cloned from, if any. */
   forkedFrom: z.string().min(1).optional(),
   /** Each Delegation's Reports, by its id, once they're handed back. */

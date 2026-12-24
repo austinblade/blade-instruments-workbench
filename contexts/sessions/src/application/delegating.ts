@@ -57,6 +57,8 @@ export type DelegatingNeeds = {
   stop(id: string, why: { outOfTime: boolean }): Promise<unknown>
   /** Where a Subagent that changes files works; its Session's if absent. */
   worktrees?: SubagentWorktrees
+  /** Where a Subagent as `agent` compacts; null if it doesn't (adr/0014). */
+  compactsAt(agent: SessionAgent): Promise<number | null>
 }
 
 const refused = (text: string): RuntimeToolResult => ({ text, isError: true })
@@ -190,12 +192,14 @@ export function createDelegating(needs: DelegatingNeeds) {
         session?.worktree && session.project !== session.worktree.repository
           ? { path: session.project, branch: session.worktree.branch }
           : undefined
+      const compactions = session?.conversation.compactions
       reports.push({
         agent,
         brief,
         sessionId,
         ...report,
         ...(worktree && { worktree }),
+        ...(compactions && { compactions }),
       })
     }
     return reports
@@ -248,6 +252,7 @@ export function createDelegating(needs: DelegatingNeeds) {
           const own = await catalog?.forProject(project, enabledIds)
           const offered = canDelegate ? await named.toDelegate(project) : []
           if (!offered.length) return own
+          const compactsAt = await Promise.all(offered.map(needs.compactsAt))
           const call: RuntimeSessionTools["call"] = async (
             id,
             name,
@@ -263,7 +268,7 @@ export function createDelegating(needs: DelegatingNeeds) {
           return {
             tools: [
               ...(own?.tools ?? []),
-              delegationTool(offered),
+              delegationTool(offered, compactsAt),
               ...(worktrees ? [mergeTool] : []),
             ],
             call,

@@ -1,6 +1,7 @@
 import {
   BookOpenIcon,
   BotIcon,
+  GaugeIcon,
   PaletteIcon,
   PuzzleIcon,
   SettingsIcon,
@@ -27,6 +28,7 @@ import { cn } from "@/lib/utils"
 import { useProviders } from "@/modules/connection"
 
 import { AccountsSection } from "./accounts"
+import { ContextSection } from "./context"
 import { AppearanceSection, ThemeProvider } from "./appearance"
 import { ExtensionsSection } from "./extensions"
 import { GeneralSection } from "./general"
@@ -42,7 +44,13 @@ import { updateNotice, updateReady, useUpdates } from "./updates"
  */
 
 export type SectionId =
-  "general" | "accounts" | "appearance" | "skills" | "agents" | "extensions"
+  | "general"
+  | "accounts"
+  | "appearance"
+  | "context"
+  | "skills"
+  | "agents"
+  | "extensions"
 
 type Section = {
   id: SectionId
@@ -80,6 +88,16 @@ const SECTIONS: Section[] = [
     icon: <PaletteIcon />,
     keywords: "theme light dark system appearance",
     body: () => <AppearanceSection />,
+  },
+  {
+    id: "context",
+    title: "Context",
+    blurb:
+      "Where the Agent compacts its context. Changes apply from each Session's next Prompt.",
+    icon: <GaugeIcon />,
+    keywords:
+      "context budget compaction compact window tokens summary automatically",
+    body: () => <ContextSection />,
   },
   {
     id: "skills",

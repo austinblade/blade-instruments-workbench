@@ -38,31 +38,54 @@ export async function runOn(connection: RpcConnection, choice: ModelChoice) {
   return now
 }
 
+/**
+ * What a child's Session knows of its context beyond pi's stats: its
+ * Context Budget, and what its last model request read from and wrote to
+ * the cache.
+ */
+export type ContextKnown = {
+  budget?: number | null
+  cache?: { read: number; write: number }
+}
+
 /** Report Usage when the child can still provide it. */
 export async function reportUsage(
-  session: { id: string; connection: RpcConnection; ended: boolean },
+  session: {
+    id: string
+    connection: RpcConnection
+    ended: boolean
+  } & ContextKnown,
   emit: (event: AgentEvent) => void,
   log: (line: string) => void
 ) {
   try {
-    emit({ type: "usage", usage: await usageOf(session.connection) })
+    emit({ type: "usage", usage: await usageOf(session.connection, session) })
   } catch (error) {
     if (!session.ended) log(`Session ${session.id}: no usage: ${String(error)}`)
   }
 }
 
+const known = <K extends string>(key: K, value: unknown) =>
+  typeof value === "number" ? ({ [key]: value } as Record<K, number>) : {}
+
 /** What the Session has used, as far as pi knows. */
-export async function usageOf(connection: RpcConnection): Promise<Usage> {
+export async function usageOf(
+  connection: RpcConnection,
+  { budget, cache }: ContextKnown = {}
+): Promise<Usage> {
   const stats = await connection.send({ type: "get_session_stats" })
   if (stats.command !== "get_session_stats")
     throw new Error("pi answered oddly")
   const { cost, contextUsage, tokens } = stats.data
-  const context = contextUsage?.percent
-  const total = tokens?.total
   return {
-    ...(typeof context === "number" ? { context } : {}),
-    ...(typeof total === "number" ? { tokens: total } : {}),
-    ...(typeof cost === "number" ? { cost } : {}),
+    // Unknown just after a compaction, until the next model request.
+    ...known("contextTokens", contextUsage?.tokens),
+    ...known("window", contextUsage?.contextWindow),
+    ...known("budget", budget),
+    ...known("cacheRead", cache?.read),
+    ...known("cacheWrite", cache?.write),
+    ...known("tokens", tokens?.total),
+    ...known("cost", cost),
   }
 }
 

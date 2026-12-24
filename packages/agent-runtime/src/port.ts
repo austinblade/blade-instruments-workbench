@@ -30,6 +30,7 @@ export type AgentEvent = Exclude<
       | "prompt_removed"
       | "question_answered"
       | "model_chosen"
+      | "compacts_automatically"
   }
 >
 
@@ -143,6 +144,8 @@ export type RuntimeModel = {
   readonly thinking: readonly ThinkingLevel[]
   /** Whether it sees an image a Prompt carries. */
   readonly images: boolean
+  /** How many tokens of context it holds, if known. */
+  readonly window?: number
 }
 
 // ---- Accounts (contexts/accounts/CONTEXT.md) --------------------------------
@@ -306,6 +309,22 @@ export interface AgentRuntime {
    * the Model supports nearest the one asked for.
    */
   choose(sessionId: string, model: ModelChoice): Promise<ModelChoice>
+  /**
+   * Where a Session's Agent compacts its context (adr/0014): once a turn
+   * takes it past `tokens`, before its next model request, saying so with
+   * `compacting` and `compacted` Events, and its Run carries on. A request
+   * its Model refused for too long a context, it compacts and retries.
+   * With null it doesn't compact automatically at all, and such a request
+   * fails. Its Usage reports `tokens` as its budget.
+   */
+  compactAt(sessionId: string, tokens: number | null): Promise<void>
+  /**
+   * Compact a Session's context now, as a person asked: at once if its
+   * Agent is idle, or once its current turn ends, and its Run carries on.
+   * An Agent Runtime that can't compact between turns without stopping a
+   * Run compacts once the Run settles (adr/0014).
+   */
+  compact(sessionId: string): Promise<void>
   /** Every Model a signed-in Account offers, each provider's in its order. */
   models(): Promise<RuntimeModel[]>
   /** Every Session this Agent Runtime keeps. */

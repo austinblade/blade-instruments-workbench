@@ -28,6 +28,11 @@ import type {
  *
  * asks a Question and waits for its answer, or for its time limit, before
  * the rest; `then` makes the rest from the answer.
+ *
+ *   fake.willReply([{ context: 401_000 }, "Done."])   a turn fills the context
+ *   fake.willReply([{ tooLong: true }, "Done."])      a request is refused
+ *
+ * and the Agent compacts as fake-compaction.ts says.
  */
 
 /** A Question the Agent asks: the Runtime gives it its id. */
@@ -42,6 +47,18 @@ export type ReplyPart =
   | { think: string }
   | Tool
   | { ask: Ask; then?: (answer: string | undefined) => ReplyPart[] }
+  | Context
+  | { tooLong: true }
+
+/**
+ * A turn after which the context holds `context` tokens, and what its
+ * request read from and wrote to the cache.
+ */
+export type Context = {
+  context: number
+  cacheRead?: number
+  cacheWrite?: number
+}
 
 /** A Tool Call the Agent makes, and how it ends. */
 export type Tool = {

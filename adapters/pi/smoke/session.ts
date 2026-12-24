@@ -18,6 +18,7 @@ import { createPiRuntime } from "../src/index.ts"
 import { LOCAL_PROVIDER, piPaths } from "../src/launch.ts"
 import { startFakeModel } from "./fake-model.ts"
 import { attaching } from "./attaching.ts"
+import { compacting } from "./compacting.ts"
 import { claudeCode } from "./claude-code.ts"
 import { given } from "./skills.ts"
 import { steady } from "./steady.ts"
@@ -334,6 +335,8 @@ export async function smoke(runner: ProcessRunner, capture = false) {
 
     scenario = "suggest"
     await suggesting(runtime, model, reply.id, untilSettled)
+    scenario = "compacting"
+    await compacting(runtime, model, directory, untilSettled)
 
     // A deleted Session: its child exits, and pi's file of it goes.
     scenario = "forget"
@@ -359,6 +362,7 @@ export async function smoke(runner: ProcessRunner, capture = false) {
             "forget",
             "skills",
             "claude",
+            "compacting",
           ].includes(name)
         )
           writeFileSync(
@@ -381,7 +385,7 @@ export async function smoke(runner: ProcessRunner, capture = false) {
     }
   }
   console.log(
-    "Real pi: open, reply, tool, stop, a Question, steer, take back steers, attachments, skills, a Named Agent, choose a model, usage, thinking, API-key sign-in, refresh, Claude Code, resume, a Suggested Prompt, a Title, forget and clean shutdown passed"
+    "Real pi: open, reply, tool, stop, a Question, steer, take back steers, attachments, skills, a Named Agent, choose a model, usage, compaction, thinking, API-key sign-in, refresh, Claude Code, resume, a Suggested Prompt, a Title, forget and clean shutdown passed"
   )
 }
 

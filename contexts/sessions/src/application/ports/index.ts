@@ -7,6 +7,7 @@ import type {
 import type {
   Attachment,
   Event,
+  ModelBudget,
   ModelChoice,
   NamedAgent,
   NewAttachment,
@@ -48,6 +49,23 @@ export type SuggestingStore = {
 export type NamingStore = {
   read(): boolean
   save(on: boolean): void
+}
+
+/**
+ * The Context Budget a person chose (adr/0014): the Host's, in tokens,
+ * absent for the default; each Model's own; and whether new Sessions
+ * compact automatically.
+ */
+export type ContextChoices = {
+  budget?: number
+  models: ModelBudget[]
+  compactsAutomatically: boolean
+}
+
+/** Where the Context Budget is kept between runs of the Host. */
+export type ContextStore = {
+  read(): ContextChoices
+  save(choices: ContextChoices): void
 }
 
 /**

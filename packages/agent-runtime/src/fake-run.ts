@@ -1,5 +1,5 @@
 import { askAndWait } from "./fake-ask.ts"
-import type { Ask, Pause, ReplyPart, Run } from "./fake-script.ts"
+import type { Ask, Context, Pause, ReplyPart, Run } from "./fake-script.ts"
 import { useTool } from "./fake-tools.ts"
 import { think, write, type Page } from "./fake-write.ts"
 import type { PromptAttachment, RuntimeAgent } from "./port.ts"
@@ -12,6 +12,12 @@ export type RunContext = {
   allows(kind: ToolKind): boolean
   nextId(prefix: string): string
   onStep(): void
+  /** A turn ended: the Agent may compact before its next model request. */
+  afterTurn(): Promise<void>
+  /** A turn filled the context to `part.context` tokens. */
+  onContext(part: Context): void
+  /** The Model refused a request for too long a context: whether to retry. */
+  onTooLong(): Promise<boolean>
   onSteer(text: string, attachments: readonly PromptAttachment[]): void
   onAnswered(title: string, answer: string | undefined): void
   onSettled(): void
@@ -19,9 +25,8 @@ export type RunContext = {
 
 /** Drive one scripted Run to completion or Stop. */
 export async function workRun(context: RunContext, pause: Pause) {
-  const { run, page } = context
-  let messages = 0
-  let tools = 0
+  const { run } = context
+  const count = { messages: 0, tools: 0 }
   for (let first = true; ; first = false) {
     const waits = first ? pause === "before" : pause === "between"
     if (waits && (first || run.rest.length > 0))
@@ -32,23 +37,45 @@ export async function workRun(context: RunContext, pause: Pause) {
     context.onStep()
     const part = run.rest.shift()
     if (part === undefined) break
-    if (typeof part === "string")
-      await write(page, context.nextId(`m${++messages}`), part)
-    else if ("think" in part) await think(page, context.nextId("k"), part.think)
-    else if ("ask" in part) await askStep(context, part)
-    else
-      await useTool(
-        run,
-        context.nextId(`t${++tools}`),
-        part,
-        page.emit,
-        page.delay,
-        context.allows(part.kind ?? "other")
-      )
+    if (!(await take(context, part, count))) break
+    if (run.stopped) return
+    await context.afterTurn()
     if (run.stopped) return
   }
   context.onSettled()
 }
+
+/** The Agent takes one part of its reply; false if its Run ends there. */
+async function take(
+  context: RunContext,
+  part: ReplyPart,
+  count: { messages: number; tools: number }
+) {
+  const { run, page } = context
+  if (typeof part === "string")
+    await write(page, context.nextId(`m${++count.messages}`), part)
+  else if ("think" in part) await think(page, context.nextId("k"), part.think)
+  else if ("ask" in part) await askStep(context, part)
+  else if ("context" in part) context.onContext(part)
+  else if ("tooLong" in part) {
+    if (!(await context.onTooLong())) {
+      await write(page, context.nextId("m"), TOO_LONG)
+      return false
+    }
+    context.onStep()
+  } else
+    await useTool(
+      run,
+      context.nextId(`t${++count.tools}`),
+      part,
+      page.emit,
+      page.delay,
+      context.allows(part.kind ?? "other")
+    )
+  return true
+}
+
+const TOO_LONG = "The context is too long for the Model."
 
 async function askStep(
   context: RunContext,

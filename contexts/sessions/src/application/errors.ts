@@ -38,3 +38,17 @@ export class NoSuchAgent extends Error {
     super(`There is no Agent "${name}" to start a Session as.`)
   }
 }
+
+export class OverWindow extends Error {
+  constructor(name: string, window: number) {
+    super(
+      `${name} holds ${Math.round(window / 1000)}k tokens of context: its Context Budget can't be more.`
+    )
+  }
+}
+
+export class Compacting extends Error {
+  constructor() {
+    super("The Agent is compacting already.")
+  }
+}

@@ -2,9 +2,11 @@
 // and apps/host passes adapters.
 export {
   CannotResume,
+  Compacting,
   EmptyPrompt,
   NoSuchAgent,
   NotWaiting,
+  OverWindow,
   TooLarge,
   UnknownSession,
 } from "./errors.ts"
@@ -21,6 +23,8 @@ export type {
   Agents,
   AttachmentStore,
   Clock,
+  ContextChoices,
+  ContextStore,
   DefaultModelStore,
   SessionAgent,
   SessionSkill,

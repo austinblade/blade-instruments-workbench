@@ -4,6 +4,7 @@ import { ModelProvider, SignIn, SignInUsing } from "./accounts.ts"
 import { FolderAgent, NamedAgent } from "./agents.ts"
 import { Attachment, NewAttachment } from "./attachments.ts"
 import { BrowserCommands, BrowserMessages, BrowserResults } from "./browser.ts"
+import { ContextCommands, ContextResults } from "./context.ts"
 import { Conversation, Status } from "./conversation-items.ts"
 import { LoggedEvent, Position, SessionId, Waiting } from "./events.ts"
 import { SubagentSummary } from "./subagents.ts"
@@ -68,6 +69,8 @@ export const SessionSummary = z.object({
   subagent: SubagentSummary.optional(),
   /** What it has used, as its Agent last said, if it has said. */
   usage: Usage.optional(),
+  /** How many times its Agent has compacted, if it has. */
+  compactions: z.number().int().positive().optional(),
   /** What a Subagent of this Session's asks, if one waits on a Question. */
   subagentQuestion: z.string().optional(),
 })
@@ -285,6 +288,7 @@ export const Command = z.discriminatedUnion("type", [
   ...SourceControlCommands,
   ...TerminalCommands,
   ...SettingCommands,
+  ...ContextCommands,
   ...ExtensionCommands,
   ...BrowserCommands,
 ])
@@ -344,6 +348,7 @@ export const Results = {
   ...SourceControlResults,
   ...TerminalResults,
   ...SettingResults,
+  ...ContextResults,
   ...ExtensionResults,
   ...BrowserResults,
 } satisfies Record<CommandType, z.ZodType>

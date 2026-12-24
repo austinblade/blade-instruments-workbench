@@ -177,6 +177,15 @@ function SubagentRow({
           <Worktree subagent={subagent} />
           {model && <span data-model-name={model}>{model}</span>}
           <SubagentUsage usage={subagent.usage} />
+          {subagent.compactions !== undefined && (
+            <span
+              data-compactions
+              title="Its Agent compacted its context, and may have forgotten detail"
+              className="font-mono text-straw"
+            >
+              compacted {subagent.compactions}×
+            </span>
+          )}
           {report?.partial && (
             <span className="text-vermilion">
               {partialText(report.partial)}

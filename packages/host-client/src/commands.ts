@@ -65,6 +65,44 @@ export abstract class HostCommands extends WorkspaceCommands {
     await this.request({ type: "set_naming", on })
   }
 
+  /** The Context Budget, and whether new Sessions compact automatically. */
+  contextSettings() {
+    return this.request({ type: "context_settings" })
+  }
+
+  /** Every Model compacts at `budget` tokens, or 80% of its window if less. */
+  async setContextBudget(budget: number | null) {
+    await this.request({ type: "set_context_budget", budget })
+  }
+
+  /** `model` compacts at its own `budget`, never more than its window. */
+  async setModelBudget(
+    model: Pick<ModelChoice, "providerId" | "modelId">,
+    budget: number | null
+  ) {
+    const { providerId, modelId } = model
+    await this.request({
+      type: "set_model_budget",
+      providerId,
+      modelId,
+      budget,
+    })
+  }
+
+  /** Whether a Session compacts automatically; every new one's without one. */
+  async compactAutomatically(on: boolean, sessionId?: string) {
+    await this.request({
+      type: "compact_automatically",
+      on,
+      ...(sessionId && { sessionId }),
+    })
+  }
+
+  /** Compact a Session's context now, or once its current turn ends. */
+  async compact(sessionId: string) {
+    await this.request({ type: "compact", sessionId })
+  }
+
   /**
    * Ask a Session's Agent something, with what the Prompt carries. While it
    * works, the Prompt steers, or waits for the Run to settle if `waiting`

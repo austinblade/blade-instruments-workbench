@@ -18,6 +18,7 @@ import {
 import { FakeAccounts } from "./fake-accounts"
 import { FakeAgents } from "./fake-agents"
 import { FakeAgent, type Script } from "./fake-agent"
+import { FakeContext } from "./fake-context"
 import { FakeExtensions } from "./fake-extensions"
 import { FakeFolders } from "./fake-folders"
 import { archive, listed, runListing, unlisted } from "./fake-listing"
@@ -63,6 +64,7 @@ export class FakeHost implements HostEndpoint {
         .find((s) => text === `/${s.name}` || text.startsWith(`/${s.name} `))
         ?.name,
   })
+  readonly context = new FakeContext((id, event) => this.record(id, event))
   readonly skills = new FakeSkills()
   readonly agents = new FakeAgents()
   readonly folders = new FakeFolders(this.home)
@@ -161,14 +163,10 @@ export class FakeHost implements HostEndpoint {
   }
 
   /** Whether a Session's Run finished and no one has read it since. */
-  unread(sessionId: string) {
-    return this.find(sessionId).summary.unread
-  }
+  unread = (sessionId: string) => this.find(sessionId).summary.unread
 
   /** What the Rail calls a Session. */
-  nameOf(sessionId: string) {
-    return this.find(sessionId).summary.name ?? ""
-  }
+  nameOf = (sessionId: string) => this.find(sessionId).summary.name ?? ""
 
   archive(sessionId: string) {
     archive(this.listing, sessionId, true)
@@ -184,9 +182,8 @@ export class FakeHost implements HostEndpoint {
   summary = (sessionId: string) => this.sessions.get(sessionId)?.summary
 
   /** The Agent says what the Session has used. */
-  reportUsage(sessionId: string, usage: Usage) {
+  reportUsage = (sessionId: string, usage: Usage) =>
     this.record(sessionId, { type: "usage", usage })
-  }
 
   /** The Session's Agent is working on a Prompt, until I let it reply. */
   startWorking(sessionId: string) {
@@ -303,6 +300,7 @@ export class FakeHost implements HostEndpoint {
     return (
       this.settings.run(command) ??
       this.extensions.run(command) ??
+      this.context.run(command) ??
       this.agents.run(command, (path) => this.resolve(path)) ??
       this.terminals.run(command, send) ??
       this.sourceControl.run(command) ??

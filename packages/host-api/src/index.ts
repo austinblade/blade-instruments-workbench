@@ -50,10 +50,13 @@ export {
   ModelChoice,
   ThinkingLevel,
   Usage,
+  DEFAULT_CONTEXT_BUDGET,
   clampThinking,
+  compactsAt,
   sameModel,
 } from "./models.ts"
 export {
+  CompactionReason,
   Event,
   FileChange,
   LoggedEvent,
@@ -94,6 +97,7 @@ export {
   type HostEndpoint,
   type ResultOf,
 } from "./protocol.ts"
+export { ContextSettings, ModelBudget } from "./context.ts"
 export { TerminalId, TerminalStatus, TerminalSummary } from "./terminals.ts"
 export {
   ExtensionInfo,

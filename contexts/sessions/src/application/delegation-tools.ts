@@ -15,12 +15,38 @@ export const MERGE = "merge_subagent"
 /** The most Subagents one Delegation starts. */
 export const MOST_SUBAGENTS = 6
 
-/** The Agents `offered` to delegate to, a line each. */
-export const agentList = (offered: readonly SessionAgent[]) =>
-  offered.map((agent) => `- ${agent.name}: ${agent.description}`).join("\n")
+/** Tokens, as the Agent reads them: "160k". */
+const k = (tokens: number) => `${Math.round(tokens / 1000)}k`
 
-/** The Delegation tool, offering `agents`. */
-export function delegationTool(agents: readonly SessionAgent[]): RuntimeTool {
+/**
+ * The Agents `offered` to delegate to, a line each; with where each
+ * compacts, if `compactsAt` says (null if it doesn't).
+ */
+export const agentList = (
+  offered: readonly SessionAgent[],
+  compactsAt: readonly (number | null)[] = []
+) =>
+  offered
+    .map((agent, i) => {
+      const at = compactsAt[i]
+      const where =
+        at === undefined
+          ? ""
+          : at === null
+            ? " (doesn't compact)"
+            : ` (compacts at ${k(at)} tokens of context)`
+      return `- ${agent.name}: ${agent.description}${where}`
+    })
+    .join("\n")
+
+/**
+ * The Delegation tool, offering `agents`, each compacting where
+ * `compactsAt` says (adr/0014).
+ */
+export function delegationTool(
+  agents: readonly SessionAgent[],
+  compactsAt: readonly (number | null)[] = []
+): RuntimeTool {
   return {
     name: DELEGATE,
     label: "Delegate",
@@ -28,8 +54,9 @@ export function delegationTool(agents: readonly SessionAgent[]): RuntimeTool {
       "Hand work to Subagents: each a Named Agent working in a Session of its own, on the Brief you give it, while you go on with your work.",
       "This returns at once. When the last of them settles, their Reports come back to you together, as one Prompt. Don't wait or check for them.",
       "A Subagent doesn't see this conversation, so give each a Brief that stands on its own: what to do, where, and what to report.",
+      "Size each Brief so its Subagent finishes before its context reaches where it compacts: one that compacts forgets detail. Split work across more Subagents rather than give one a long task.",
       `At most ${MOST_SUBAGENTS} at once. You can delegate to:`,
-      agentList(agents),
+      agentList(agents, compactsAt),
     ].join("\n"),
     parameters: {
       type: "object",
@@ -113,12 +140,24 @@ export type ReportText = {
   partial?: Partial
   /** Where its changes wait, if it worked on a Worktree of its own. */
   worktree?: { path: string; branch: string }
+  /** How many times its Agent compacted, if it did. */
+  compactions?: number
+}
+
+/** What the Agent is told of a Report: why it's partial, and compactions. */
+function noted({ partial, compactions: n }: ReportText) {
+  const notes = [
+    partial && PARTIALLY[partial],
+    n &&
+      `compacted ${n === 1 ? "once" : `${n} times`}, so it may have forgotten detail`,
+  ].filter(Boolean)
+  return notes.length ? ` (${notes.join("; ")})` : ""
 }
 
 /** The Prompt a Delegation's Reports come back in, each under its name. */
 export function reportsPrompt(reports: readonly ReportText[]) {
   const sections = reports.map((report) => {
-    const said = report.partial ? ` (${PARTIALLY[report.partial]})` : ""
+    const said = noted(report)
     const where = report.worktree
       ? `\n\nIts changes are on its own Worktree, ${report.worktree.path}, branch ${report.worktree.branch}. Merge them into your folder with ${MERGE}, giving it ${report.sessionId}, only if you want them.`
       : ""

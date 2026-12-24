@@ -52,6 +52,28 @@ export class TranscriptView {
     return this.message?.querySelectorAll("img").length ?? 0
   }
 
+  /** What the last Compaction's mark reads; undefined if there is none. */
+  get compaction() {
+    return this.all("[data-item=compaction]").at(-1)?.textContent?.trim()
+  }
+
+  /**
+   * Whether the last Compaction's mark stands after the Tool Call on
+   * `before` and ahead of the one on `after`.
+   */
+  compactionBetween(before: string, after: string) {
+    const mark = this.all("[data-item=compaction]").at(-1)
+    const call = (target: string) =>
+      this.all("[data-item=tool-call]").find((c) =>
+        c.textContent?.includes(target)
+      )
+    const [a, b] = [call(before), call(after)]
+    if (!mark || !a || !b) return false
+    const follows = (x: Node, y: Node) =>
+      !!(x.compareDocumentPosition(y) & Node.DOCUMENT_POSITION_FOLLOWING)
+    return follows(a, mark) && follows(mark, b)
+  }
+
   /** My last Prompt, as it reads. */
   get prompt() {
     return this.all("[data-prompt-text]").at(-1)?.textContent ?? ""

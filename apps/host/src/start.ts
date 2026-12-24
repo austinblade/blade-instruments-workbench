@@ -16,6 +16,7 @@ import { createTerminals } from "@workbench/terminals"
 import { attachmentFiles } from "./attachment-files.ts"
 import { baseBranchesFile } from "./base-branches.ts"
 import { createHostBrowsers } from "./browsers.ts"
+import { contextBudgetFile } from "./context-budget.ts"
 import { defaultModelFile } from "./default-model.ts"
 import { namingFile, suggestingFile } from "./switches.ts"
 import { eventLogFiles } from "./event-logs.ts"
@@ -123,6 +124,7 @@ export async function startHost(options: StartOptions): Promise<StartedHost> {
     defaults: defaultModelFile(options.stateDir),
     suggesting: suggestingFile(options.stateDir),
     naming: namingFile(options.stateDir),
+    context: contextBudgetFile(options.stateDir),
     store: eventLogFiles(options.stateDir),
     attachments: attachmentFiles(options.stateDir),
     skills: skills.catalog,

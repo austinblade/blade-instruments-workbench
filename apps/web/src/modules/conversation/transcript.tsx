@@ -17,6 +17,7 @@ import {
 import { cn } from "@/lib/utils"
 import { useHost, useSessions } from "@/modules/connection"
 
+import { CompactionMark } from "./compaction-mark"
 import { sent } from "./composer/attaching"
 import { CopyButton } from "./copy"
 import { DelegationCard } from "./delegation-card"
@@ -34,7 +35,7 @@ import { ToolCall } from "./tool-calls/tool-call"
  * as I typed them; the Agent's thinking, then its Messages as markdown;
  * its Tool Calls as they run, reading and running folded into Runs. A caret while the Agent is working, and a
  * quiet mark once the Run settles, or where a person stopped it, or where
- * a restart of the Host cut it off. A Question the Agent asked stays, with
+ * a restart of the Host cut it off, or where the Agent compacted. A Question the Agent asked stays, with
  * its answer. It follows the newest, unless I scroll up to read back.
  */
 export function Transcript({
@@ -224,6 +225,8 @@ function Item({
       return <Mark kind="stopped" text="Stopped" />
     case "interrupted":
       return <Mark kind="interrupted" text="Interrupted" />
+    case "compaction":
+      return <CompactionMark item={item} />
     case "question":
       return (
         <div

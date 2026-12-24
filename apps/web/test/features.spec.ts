@@ -8,6 +8,7 @@ import { attentionSteps } from "./steps/attention"
 import { browserSteps } from "./steps/browser"
 import { canvasSteps } from "./steps/canvas"
 import { designBoardSteps } from "./steps/design-board"
+import { contextSteps } from "./steps/context"
 import { discardSteps } from "./steps/discard"
 import { extensionSteps } from "./steps/extensions"
 import { frontDoorSteps } from "./steps/front-door"
@@ -62,6 +63,7 @@ for (const path of features)
       reworkSteps,
       keyboardSearchSteps,
       canvasSteps,
+      contextSteps,
       sourceControlSteps,
       discardSteps,
       terminalSteps,

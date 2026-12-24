@@ -53,6 +53,16 @@ function renderToolCall(
   return `<details data-item="tool_call"><summary${cls}>${esc(head + code)}</summary>${body ? `<pre>${esc(body)}</pre>` : ""}</details>`
 }
 
+/** A Compaction's mark: "Compacted · 401k → 34k", as the Transcript's. */
+function compacted(item: Extract<ConversationItem, { kind: "compaction" }>) {
+  if (item.state === "compacting") return "Compacting"
+  if (item.state === "failed") return "Couldn't compact"
+  const k = (tokens: number) => `${Math.round(tokens / 1000)}k`
+  return item.before !== undefined && item.after !== undefined
+    ? `Compacted · ${k(item.before)} → ${k(item.after)}`
+    : "Compacted"
+}
+
 function renderItem(item: ConversationItem): string {
   switch (item.kind) {
     case "prompt":
@@ -71,6 +81,8 @@ function renderItem(item: ConversationItem): string {
       return `<details data-item="delegation"><summary>Delegated to ${item.subagents.map((s) => esc(s.agent)).join(", ")}</summary><pre>${esc(item.subagents.map((s) => `${s.agent}: ${s.brief}`).join("\n"))}</pre></details>`
     case "reports":
       return `<details data-item="reports"><summary>Subagents reported</summary><pre>${esc(item.text)}</pre></details>`
+    case "compaction":
+      return `<div class="marker" data-item="compaction">${esc(compacted(item))}</div>`
     case "stopped":
       return `<div class="marker" data-item="stopped">Stopped</div>`
     case "interrupted":

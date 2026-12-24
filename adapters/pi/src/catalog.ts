@@ -16,6 +16,8 @@ export type PiModel = {
   /** What it takes in: "text", and "image" if it sees images. */
   input?: readonly string[]
   thinkingLevelMap?: Partial<Record<ThinkingLevel, unknown>>
+  /** How many tokens of context it holds. */
+  contextWindow?: number
 }
 
 const LEVELS: ThinkingLevel[] = [
@@ -43,4 +45,5 @@ export const runtimeModel = (model: PiModel): RuntimeModel => ({
   name: model.name ?? model.id,
   thinking: thinkingLevels(model),
   images: model.input?.includes("image") ?? false,
+  ...(model.contextWindow ? { window: model.contextWindow } : {}),
 })

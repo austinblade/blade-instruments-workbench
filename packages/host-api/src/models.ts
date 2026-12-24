@@ -35,18 +35,27 @@ export const Model = z.object({
   thinking: z.array(ThinkingLevel).min(1),
   /** Whether it sees an image a Prompt carries. */
   images: z.boolean(),
+  /** How many tokens of context it holds, if known. */
+  window: z.number().int().positive().optional(),
 })
 export type Model = z.infer<typeof Model>
 
 /**
- * What a Session has used, as far as its Agent has said: how full its
- * context is, in percent, how many tokens its Model has read and written,
- * and what it has cost in US dollars. Each is absent until it is known,
- * never zero for unknown.
+ * What a Session has used, as far as its Agent has said: how many tokens
+ * its context holds (`contextTokens`), its Model's `window`, the Context
+ * Budget it compacts at (absent if it doesn't compact), what its last
+ * model request read from and wrote to the cache, how many tokens its
+ * Model has read and written in all, and what it has cost in US dollars.
+ * Each is absent until it is known, never zero for unknown.
  */
+const Tokens = z.number().int().nonnegative()
 export const Usage = z.object({
-  context: z.number().nonnegative().optional(),
-  tokens: z.number().int().nonnegative().optional(),
+  contextTokens: Tokens.optional(),
+  window: Tokens.optional(),
+  budget: Tokens.optional(),
+  cacheRead: Tokens.optional(),
+  cacheWrite: Tokens.optional(),
+  tokens: Tokens.optional(),
   cost: z.number().nonnegative().optional(),
 })
 export type Usage = z.infer<typeof Usage>
@@ -76,3 +85,22 @@ export function clampThinking(
     "off"
   )
 }
+
+/**
+ * Where a Model compacts (contexts/sessions, Context Budget): `budget`
+ * tokens, or 80% of its `window` if that is less. A Model's own budget
+ * takes the place of `budget`, and is never more than its window.
+ */
+export function compactsAt(
+  budget: number,
+  window: number | undefined,
+  own?: number
+) {
+  if (own !== undefined) return own
+  return window === undefined
+    ? budget
+    : Math.min(budget, Math.floor(window * 0.8))
+}
+
+/** The Host's Context Budget unless one is set: 400k tokens. */
+export const DEFAULT_CONTEXT_BUDGET = 400_000

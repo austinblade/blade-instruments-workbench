@@ -27,6 +27,19 @@ calls are separate queries that the prompt cache doesn't cover.
   `reserveTokens = window − budget`, in pi's private settings (adr/0004).
   pi still compacts on its own when the provider says the context is too
   long.
+- **How pi takes it.** pi reads its settings only as a child starts or
+  reloads, and has no RPC for a reserve. So a child whose budget changed
+  reloads through the adapter's private extension, once it is idle, and
+  its Agent Tools are registered again after. Whether a Session compacts
+  at all is pi's `set_auto_compaction`, sent to each child after it starts
+  or reloads. The adapter also keeps a quarter of the budget unsummarised
+  (`keepRecentTokens`), never more than pi's 20k, so a small budget still
+  has something to compact.
+- **Compact now waits for the Run on pi.** pi's own `compact` aborts a
+  Run that is going. So on pi, Compact now during a Run compacts once the
+  Run settles, not when the current turn ends; the Fake Runtime and the
+  port allow either. The Rule says between turns, and pi doesn't meet it
+  yet.
 - **A Run doesn't stop to compact.** The pinned pi checks the budget
   between turns: after a batch of tool results, before the next reply. It
   compacts there, and the same Run carries on. An overflow compacts and
@@ -46,8 +59,8 @@ calls are separate queries that the prompt cache doesn't cover.
     step.
   - **The files read and changed,** from the Tool Calls, in code.
 - **Compaction is seen.** pi's compaction events become Events. The
-  Transcript shows a quiet mark: "Compacted · 412k → 38k", with the reason
-  (the budget, an overflow, or a person). The mark can appear in the middle
+  Transcript shows a quiet mark: "Compacted · 412k → 38k". Its reason (the
+  budget, an overflow, or a person) is kept, not shown. The mark can appear in the middle
   of a Run's Tool Calls. Usage gains the context's tokens,
   the window, the budget, and the cached and written tokens of the last
   request. The context meter measures against the budget, not the window.
@@ -58,7 +71,8 @@ calls are separate queries that the prompt cache doesn't cover.
   tells the Agent to size each Brief to finish well inside the Subagent's
   budget, and to split work across more Subagents rather than give one a
   long task. Compaction is the backup. A Subagent's Report says how many
-  times it compacted, and the Rail marks a Subagent that did. That way the
+  times it compacted, and its row in the Canvas marks a Subagent that
+  did. That way the
   person and the delegating Agent see a Brief that was too big. Those
   counts are also the measurement for tuning Briefs.
 - **Behind the port.** The port gains the Context Budget and the operation
@@ -102,8 +116,8 @@ whether the Agent forgets things after one.
   compaction. If that adds up, merge old summaries, rather than resummarise
   a summary.
 - A Subagent (adr/0013) is a Session, so it gets the same budget. The
-  Delegation tool's guidance, the Report's compaction count and the Rail's
-  mark belong to Delegate to Subagents. Its Feature gains those Rules once
+  Delegation tool's guidance, the Report's compaction count and the
+  Canvas row's mark belong to Delegate to Subagents. Its Feature gains those Rules once
   this is accepted.
 - Tuning needs evidence. Rework a conversation already forks a Session, so
   a Session can be forked at a compaction and compared with and without it.

@@ -105,18 +105,18 @@ export const modelSteps: Steps = (step) => {
     }
   )
 
-  step(
-    "the Session has used {int} percent of its context and cost {currency}",
-    async (context: number, cost: { value: number }) => {
-      await sessionOn()
-      world().host.reportUsage(world().sessionId!, {
-        context,
-        cost: cost.value,
-      })
-    }
-  )
+  step("the Session has cost {currency}", async (cost: { value: number }) => {
+    await sessionOn()
+    world().host.reportUsage(world().sessionId!, { cost: cost.value })
+  })
 
-  step("the Host has not reported usage for the Session", sessionOn)
+  step(
+    [
+      "the Host has not reported usage for the Session",
+      "the Host has not reported a cost for the Session",
+    ],
+    sessionOn
+  )
 
   // ---- When ----------------------------------------------------------------
 
@@ -145,11 +145,6 @@ export const modelSteps: Steps = (step) => {
       await world().workbench.chooseModel(key("Anthropic", "Claude Haiku 3"))
     }
   )
-
-  step("the Session's context use reaches {int} percent", (context: number) => {
-    const w = world()
-    w.host.reportUsage(w.sessionId!, { context, cost: 0.18 })
-  })
 
   // ---- Then ----------------------------------------------------------------
 
@@ -243,16 +238,9 @@ export const modelSteps: Steps = (step) => {
     expect(world().workbench.modelMenuOpen).toBe(true)
   })
 
-  step(
-    "I see {string} and {string} below the Composer",
-    async (context: string, cost: string) => {
-      await poll(() => world().workbench.usage).toMatchObject({
-        context,
-        cost,
-        warning: false,
-      })
-    }
-  )
+  step("I see {string} below the Composer", async (cost: string) => {
+    await poll(() => world().workbench.usage?.cost).toBe(cost)
+  })
 
   step("{string} is shown as a warning", async (context: string) => {
     await poll(() => world().workbench.usage).toMatchObject({
@@ -261,9 +249,9 @@ export const modelSteps: Steps = (step) => {
     })
   })
 
-  step("the usage readout is absent", async () => {
+  step("the cost is absent", async () => {
     const { workbench } = world()
     await poll(() => workbench.sessionOpen).toBe(true)
-    expect(workbench.usage).toBeUndefined()
+    expect(workbench.usage?.cost).toBeUndefined()
   })
 }

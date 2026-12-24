@@ -44,3 +44,134 @@
     color: var(--graphite);
   }
 }
+
+/* The Clamp (adr/0014): while the Agent compacts, straw arrows close in on
+   the word "Compacting" on a slow beat, squeezing it, then let go; the
+   context meter's segments pack on the same beat. When the summary lands
+   the arrows vanish and the word pops back to its width. The arrows are
+   drawn here, not in the text, so the mark reads as its words. */
+@property --clamp-gap {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 12px;
+}
+@property --clamp-pack {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 2px;
+}
+@layer components {
+  .compaction-mark {
+    --clamp-beat: 1.8s;
+    --clamp-squeeze: 0.93;
+  }
+  .compaction-arrows {
+    display: none;
+    padding-inline: 8px;
+    font-weight: 700;
+    color: var(--straw);
+    letter-spacing: var(--clamp-gap);
+  }
+  .compaction-arrows[data-side="start"]::before {
+    content: "››››";
+  }
+  .compaction-arrows[data-side="end"]::before {
+    content: "‹‹‹‹";
+  }
+  .compaction-arrows[data-side="start"] {
+    --clamp-dir: 1;
+    mask-image: linear-gradient(to right, rgb(0 0 0 / 0.25), #000);
+  }
+  .compaction-arrows[data-side="end"] {
+    --clamp-dir: -1;
+    mask-image: linear-gradient(to left, rgb(0 0 0 / 0.25), #000);
+  }
+  .compaction-word {
+    display: inline-block;
+    padding-inline: 10px;
+    white-space: nowrap;
+    transform-origin: center;
+  }
+  .compaction-mark[data-state="compacting"] {
+    & .compaction-arrows {
+      display: inline-block;
+      animation: clamp-close var(--clamp-beat) infinite;
+    }
+    & .compaction-word {
+      padding-inline: 0;
+      color: var(--straw);
+      animation: clamp-squeeze var(--clamp-beat) infinite;
+    }
+  }
+  .compaction-landed {
+    animation: clamp-land 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+  .context-bar-fill {
+    width: var(--context-fill, 0%);
+    gap: var(--clamp-pack);
+    transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1.25);
+  }
+  .context-bar[data-state="compacting"] .context-bar-fill {
+    animation: clamp-pack 1.8s infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .compaction-mark *,
+    .context-bar * {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}
+@keyframes clamp-close {
+  0% {
+    --clamp-gap: 12px;
+    transform: translateX(0);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.85, 0.5);
+  }
+  78% {
+    --clamp-gap: 1px;
+    transform: translateX(calc(var(--clamp-dir) * 6px));
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  100% {
+    --clamp-gap: 12px;
+    transform: translateX(0);
+  }
+}
+@keyframes clamp-squeeze {
+  0% {
+    transform: scaleX(1);
+    letter-spacing: 0.04em;
+    animation-timing-function: cubic-bezier(0.45, 0, 0.85, 0.5);
+  }
+  78% {
+    transform: scaleX(var(--clamp-squeeze));
+    letter-spacing: 0.01em;
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1.3);
+  }
+  100% {
+    transform: scaleX(1);
+    letter-spacing: 0.04em;
+  }
+}
+@keyframes clamp-land {
+  0% {
+    transform: scaleX(var(--clamp-squeeze, 0.93));
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+@keyframes clamp-pack {
+  0% {
+    --clamp-pack: 2px;
+    animation-timing-function: cubic-bezier(0.45, 0, 0.85, 0.5);
+  }
+  78% {
+    --clamp-pack: 0.4px;
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  100% {
+    --clamp-pack: 2px;
+  }
+}

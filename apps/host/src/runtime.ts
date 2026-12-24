@@ -21,7 +21,11 @@ export async function runtimeFrom(
       return createPiRuntime({ stateDir, runner: createProcessRunner() })
     }
     case "fake":
-      return new FakeRuntime({ wordDelay: 40, reply: cannedReply })
+      return new FakeRuntime({
+        wordDelay: 40,
+        compactionDelay: 6_000,
+        reply: cannedReply,
+      })
     default:
       throw new Error("WORKBENCH_RUNTIME must be 'fake' or 'pi'")
   }
@@ -31,7 +35,8 @@ export async function runtimeFrom(
  * The Fake Runtime's reply to any Prompt: thinking, markdown and Tool
  * Calls (a read, a search, an edit and a failed command), so a person can
  * see the Transcript draw them; one that starts "ask" asks a Question
- * first, so they can try answering one.
+ * first, so they can try answering one; and one that starts "compact"
+ * fills the context past its budget mid-Run, so they can see it compact.
  */
 function cannedReply(prompt: string): ReplyPart[] {
   const canned: ReplyPart[] = [
@@ -68,6 +73,16 @@ function cannedReply(prompt: string): ReplyPart[] {
       exitCode: 1,
     },
   ]
+  if (/^compact\b/i.test(prompt))
+    return [
+      { context: 344_000, cacheRead: 330_000, cacheWrite: 14_000 },
+      "The context is nearly at its budget.",
+      { tool: "read", kind: "read", target: "src/cli/output.ts" },
+      { context: 401_000, cacheRead: 344_000, cacheWrite: 57_000 },
+      { tool: "edit", kind: "change", target: "src/cli/flags.ts" },
+      { context: 41_000, cacheRead: 0, cacheWrite: 41_000 },
+      "Compacted, and carried on.",
+    ]
   if (!/^ask\b/i.test(prompt)) return canned
   return [
     {
