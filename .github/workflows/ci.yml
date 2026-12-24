@@ -48,16 +48,18 @@ jobs:
   # GitHub Releases, which installed copies update from
   # (apps/desktop/src/github-updates.ts). A push that changes only docs,
   # specs or spikes ships nothing, so installed copies aren't asked to
-  # restart for it. Releasing is this job's last steps, not a job of its
-  # own: a separate macOS job was never given a runner, while this one
-  # always was.
+  # restart for it.
+  #
+  # Releasing is this job's last steps, and it waits for verify itself: a
+  # macOS job that `needs` another was never given a runner, five times
+  # over, while one that starts with the run always was.
   desktop:
-    needs: verify
     # macos-15, not 26: its arm64 pool is the larger, and 26's ran out of
     # runners for a job twice over.
     runs-on: macos-15
     timeout-minutes: 45
     permissions:
+      actions: read
       contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -92,6 +94,21 @@ jobs:
             echo "Only docs, specs or spikes changed: nothing to release."
             echo "ship=false" >> "$GITHUB_OUTPUT"
           fi
+
+      - name: Verify passed
+        if: steps.changed.outputs.ship == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOBS: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs
+        run: |
+          while :; do
+            state=$(gh api "$JOBS" --jq '.jobs[] | select(.name == "verify") | "\(.status) \(.conclusion)"')
+            case "$state" in
+              "completed success") exit 0 ;;
+              completed*) echo "::error::verify did not pass ($state): nothing is released."; exit 1 ;;
+            esac
+            sleep 15
+          done
 
       # major.minor from Desktop's package.json, patch from the run number:
       # always higher than the last, which is all electron-updater compares.
