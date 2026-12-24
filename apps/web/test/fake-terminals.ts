@@ -13,6 +13,8 @@ export class FakeTerminals {
   private seq = 0
   private readonly home: string
   private readonly items = new Map<string, FakeTerm>()
+  /** The code the next shell exits with by the time its screen attaches. */
+  private exitsBeforeAttach: number | undefined
 
   constructor(home: string) {
     this.home = home
@@ -51,6 +53,14 @@ export class FakeTerminals {
     for (const send of item.subscribers) {
       send({ type: "terminal_exited", terminalId, code })
     }
+  }
+
+  /**
+   * The next shell exits with `code` before its screen attaches: it was
+   * running when opened, and the exit had no one to tell.
+   */
+  exitBeforeAttach(code: number): void {
+    this.exitsBeforeAttach = code
   }
 
   detachSend(send: Send): void {
@@ -120,6 +130,10 @@ export class FakeTerminals {
       case "attach_terminal": {
         const item = this.items.get(command.terminalId)
         if (!item) throw new Error(`Unknown terminal: ${command.terminalId}`)
+        if (this.exitsBeforeAttach !== undefined) {
+          this.exit(command.terminalId, this.exitsBeforeAttach)
+          this.exitsBeforeAttach = undefined
+        }
         item.subscribers.add(send)
         return { terminal: { ...item.summary }, scrollback: item.scrollback }
       }

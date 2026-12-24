@@ -83,6 +83,13 @@ Feature: Use a Terminal
       Then the Terminal is running again
 
     @web
+    Scenario: A shell that exits before its Terminal is shown restarts on a keypress
+      Given a Session in "~/dev/tally" whose shell exits with code 1 before its Terminal is shown
+      Then the Terminal shows "exited with code 1"
+      When I restart the exited Terminal
+      Then the Terminal is running again
+
+    @web
     Scenario: Option+Backquote opens the Terminal Tab in the Canvas
       Given a Session in "~/dev/tally" with the Canvas closed
       When I press Option+Backquote

@@ -81,6 +81,14 @@ export const terminalSteps: Steps = (step) => {
   )
 
   step(
+    "a Session in {string} whose shell exits with code {int} before its Terminal is shown",
+    async (project: string, code: number) => {
+      world().host.terminals.exitBeforeAttach(code)
+      await openSessionAndTerminalTab(project)
+    }
+  )
+
+  step(
     "a Session in {string} with two Terminals open",
     async (project: string) => {
       await openSessionAndTerminalTab(project)

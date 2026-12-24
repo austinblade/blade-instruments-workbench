@@ -95,6 +95,8 @@ export function TerminalScreen({
           term.write(
             `\r\n\x1b[2m[Terminal exited with ${label} — press any key for a new shell]\x1b[0m\r\n`
           )
+          // It exited before this screen attached: no exit event will come.
+          exitedRef.current(id, info.exitCode)
         }
       })
       .catch(() => {})
