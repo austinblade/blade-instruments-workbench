@@ -81,11 +81,11 @@ jobs:
             echo "ship=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
           shipped=$(git diff --name-only "$BEFORE" "$GITHUB_SHA" |
-            grep -vE '^(docs|features|spikes|\.walkthroughs|\.github)/|\.md$' || true)
+            grep -vE '^(docs|features|spikes|site|\.walkthroughs|\.github)/|\.md$' || true)
           if [ -n "$shipped" ]; then
             echo "ship=true" >> "$GITHUB_OUTPUT"
           else
-            echo "Only docs, specs, spikes or CI changed: nothing to release."
+            echo "Only docs, specs, spikes, the site or CI changed: nothing to release."
             echo "ship=false" >> "$GITHUB_OUTPUT"
           fi
 
@@ -165,9 +165,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           VERSION: ${{ needs.desktop.outputs.version }}
+        # The DMG goes up a second time as Workbench-arm64.dmg, so that
+        # releases/latest/download/Workbench-arm64.dmg, the download on
+        # workbench.bladeinstruments.com (site/), is always the newest.
         run: |
+          cp Workbench-*-arm64.dmg Workbench-arm64.dmg
           gh release create "v$VERSION" --draft --target "$GITHUB_SHA" \
-            --title "Workbench $VERSION" --generate-notes \
+            --title "Workbench $VERSION" --generate-notes --notes-file - \
             Workbench-*.dmg Workbench-*.dmg.blockmap \
-            Workbench-*.zip Workbench-*.zip.blockmap latest-mac.yml
+            Workbench-*.zip Workbench-*.zip.blockmap latest-mac.yml <<EOF
+          To install, download **Workbench-arm64.dmg** from
+          https://workbench.bladeinstruments.com, open it, and drag Workbench
+          into Applications. The ZIP is what installed copies update from.
+          EOF
           gh release edit "v$VERSION" --draft=false --latest

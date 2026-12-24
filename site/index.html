@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Workbench — a desktop workbench for coding agents</title>
+    <meta
+      name="description"
+      content="Sessions on the left, the conversation in the middle, and a canvas where the agent opens views beside it. For macOS on Apple Silicon."
+    />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <style>
+      :root {
+        --bg: #f8f6ef;
+        --fg: #141414;
+        --muted: #5f5c55;
+        --line: #e2ded2;
+        --button: #141414;
+        --button-fg: #f8f6ef;
+        color-scheme: light dark;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #141414;
+          --fg: #f8f6ef;
+          --muted: #a39f95;
+          --line: #2a2a2a;
+          --button: #f8f6ef;
+          --button-fg: #141414;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          16px/1.55 ui-sans-serif,
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+      }
+      main {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1.25rem;
+        padding: 4rem 1.5rem;
+        text-align: center;
+      }
+      img {
+        width: 112px;
+        height: 112px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 2.5rem;
+        letter-spacing: -0.02em;
+      }
+      .lede {
+        margin: 0;
+        max-width: 34rem;
+        font-size: 1.15rem;
+        color: var(--muted);
+      }
+      .download {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-top: 0.75rem;
+        padding: 0.8rem 1.5rem;
+        border-radius: 10px;
+        background: var(--button);
+        color: var(--button-fg);
+        font-weight: 600;
+        text-decoration: none;
+      }
+      .download:hover {
+        opacity: 0.88;
+      }
+      .note {
+        margin: 0;
+        font-size: 0.9rem;
+        color: var(--muted);
+      }
+      ol {
+        margin: 1rem 0 0;
+        padding: 1rem 1.5rem 1rem 2.5rem;
+        max-width: 30rem;
+        text-align: left;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+      }
+      li + li {
+        margin-top: 0.35rem;
+      }
+      footer {
+        padding: 1.5rem;
+        font-size: 0.85rem;
+        color: var(--muted);
+        text-align: center;
+      }
+      a {
+        color: inherit;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="icon.svg" alt="" />
+      <h1>Workbench</h1>
+      <p class="lede">
+        A desktop workbench for coding agents: sessions on the left, the
+        conversation in the middle, and a canvas where the agent opens views
+        beside it.
+      </p>
+      <!-- Always the newest release's DMG: publish uploads each one under
+           this name as well (.github/workflows/ci.yml). -->
+      <a
+        class="download"
+        href="https://github.com/austinblade/blade-instruments-workbench/releases/latest/download/Workbench-arm64.dmg"
+        >Download for macOS</a
+      >
+      <p class="note">Apple Silicon · signed and notarized · updates itself</p>
+      <ol>
+        <li>Open the downloaded <strong>Workbench-arm64.dmg</strong>.</li>
+        <li>
+          Drag <strong>Workbench</strong> into <strong>Applications</strong>.
+        </li>
+        <li>Open Workbench from Applications.</li>
+      </ol>
+      <p class="note">
+        It runs as you, unsandboxed for now: point it only at projects you'd let
+        an agent change.
+      </p>
+    </main>
+    <footer>
+      <a href="https://github.com/austinblade/blade-instruments-workbench"
+        >Source on GitHub</a
+      >
+      ·
+      <a
+        href="https://github.com/austinblade/blade-instruments-workbench/releases"
+        >All releases</a
+      >
+      · AGPL-3.0
+    </footer>
+  </body>
+</html>
