@@ -5,6 +5,7 @@ import type {
   ModelChoice,
   PromptAttachment,
   RuntimeAgent,
+  RuntimeKeep,
   RuntimeOpening,
   RuntimeSession,
   RuntimeSessionTools,
@@ -33,6 +34,7 @@ import { startChild, type ChildOptions } from "./start-child.ts"
 import { Dialogs } from "./questions.ts"
 import { removeSessionFiles } from "./session-files.ts"
 import { ASIDE_COMMANDS, askBeside, heardAside, type Asides } from "./asides.ts"
+import { handleKeepRequest } from "./keep-wire.ts"
 import { TITLING } from "./session-title.ts"
 import { SUGGESTING } from "./suggested-prompt.ts"
 import { giveUpCalls, handleToolRequest } from "./tool-wire.ts"
@@ -196,13 +198,12 @@ export class PiRuntime implements AgentRuntime {
     return this.options.accounts.models()
   }
 
-  async compactAt(sessionId: string, tokens: number | null) {
-    await compactAt(this.live(sessionId), tokens, this.budgetNeeds)
-  }
-
-  async compact(sessionId: string) {
-    compactNow(this.live(sessionId), this.log)
-  }
+  compactAt = (sessionId: string, tokens: number | null) =>
+    compactAt(this.live(sessionId), tokens, this.budgetNeeds)
+  compact = (sessionId: string) => compactNow(this.live(sessionId), this.log)
+  /** What the Host keeps as a Session compacts (keep-wire.ts). */
+  private keep?: RuntimeKeep
+  keepWith = (keep: RuntimeKeep) => void (this.keep = keep)
 
   private get budgetNeeds(): BudgetNeeds {
     return {
@@ -348,7 +349,10 @@ export class PiRuntime implements AgentRuntime {
   private hear(session: Kept, record: PiRecord) {
     if (heardAside(session, record)) return
     if (record.type === "extension_ui_request") {
-      if (handleToolRequest(record, session, this.log)) return
+      const { keep, log } = this
+      const emit = (event: AgentEvent) => this.emit(session, [event])
+      if (handleToolRequest(record, session, log)) return
+      if (handleKeepRequest(record, session, { keep, emit, log })) return
       const question = session.dialogs.asked(record)
       if (question) this.emit(session, [{ type: "question_asked", question }])
       return

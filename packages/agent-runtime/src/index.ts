@@ -9,6 +9,8 @@ export type {
   PromptAttachment,
   RuntimeModel,
   RuntimeAgent,
+  RuntimeKeep,
+  RuntimeKept,
   RuntimeModelProvider,
   RuntimeOpening,
   RuntimeSession,

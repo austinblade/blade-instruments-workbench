@@ -7,7 +7,7 @@ import {
   type ModelChoice,
 } from "@workbench/host-api"
 
-import type { Session } from "../domain/index.ts"
+import { keptOf, type Session } from "../domain/index.ts"
 import { Compacting, OverWindow } from "./errors.ts"
 import type { Agents, ContextStore } from "./ports/index.ts"
 
@@ -16,7 +16,8 @@ import type { Agents, ContextStore } from "./ports/index.ts"
  * Budget, or 80% of its Model's window if that is less, or at its Model's
  * own; nowhere if its Session doesn't compact automatically. The Agent is
  * told whenever it opens, resumes, forks or clones, and before each
- * Prompt, so a changed budget applies from the next one.
+ * Prompt, so a changed budget applies from the next one. As it compacts,
+ * it keeps what kept.ts says, within its budget.
  */
 
 /** What the Context Budget needs from the rest of the sessions context. */
@@ -40,6 +41,15 @@ export function createContextBudget(needs: ContextNeeds) {
       (m) => m.providerId === model.providerId && m.id === model.modelId
     )
 
+  /** Where a Session on `model` compacts, if it compacts automatically. */
+  const budgetOf = async (model: ModelChoice | null) => {
+    const kept = store.read()
+    const budget = kept.budget ?? DEFAULT_CONTEXT_BUDGET
+    if (!model) return budget
+    const own = kept.models.find((m) => sameModel(model, { ...model, ...m }))
+    return compactsAt(budget, (await modelOf(model))?.window, own?.budget)
+  }
+
   /** Where a Session on `model` compacts; null if it doesn't. */
   const budgetFor = async (
     session: Session | undefined,
@@ -49,12 +59,14 @@ export function createContextBudget(needs: ContextNeeds) {
     const on = session
       ? session.compactsAutomatically
       : kept.compactsAutomatically
-    if (!on) return null
-    const budget = kept.budget ?? DEFAULT_CONTEXT_BUDGET
-    if (!model) return budget
-    const own = kept.models.find((m) => sameModel(model, { ...model, ...m }))
-    return compactsAt(budget, (await modelOf(model))?.window, own?.budget)
+    return on ? budgetOf(model) : null
   }
+
+  agents.keepWith(async (id) => {
+    const session = needs.get(id)
+    const budget = await budgetOf(session?.model ?? null)
+    return keptOf(session?.history ?? [], budget)
+  })
 
   const tell = async (id: string, model: ModelChoice | null) =>
     agents.compactAt(id, await budgetFor(needs.get(id), model))

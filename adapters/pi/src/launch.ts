@@ -203,6 +203,8 @@ export function piArgs(
     fileURLToPath(new URL("./suggested-prompt.ts", import.meta.url)),
     "-e",
     fileURLToPath(new URL("./session-title.ts", import.meta.url)),
+    "-e",
+    fileURLToPath(new URL("./keep-extension.ts", import.meta.url)),
     ...extensions.flatMap((path) => ["-e", path]),
     ...(localModel ? ["--model", `${LOCAL_PROVIDER}/${localModel.model}`] : []),
     ...(agent ? agentFlags(agent, agentTools) : []),

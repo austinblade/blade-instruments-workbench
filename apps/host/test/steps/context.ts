@@ -74,7 +74,7 @@ export async function open(model = MODELS[0]!) {
 }
 
 /** Prompt the Session, and wait for its Run to settle. */
-async function promptAndSettle(text = "Port the parser") {
+export async function promptAndSettle(text = "Port the parser") {
   const w = world()
   await (await w.mine()).prompt(w.session(), text)
   await poll(async () => (await w.listed())?.status).not.toBe("working")

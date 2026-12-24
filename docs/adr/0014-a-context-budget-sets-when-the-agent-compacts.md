@@ -35,11 +35,19 @@ calls are separate queries that the prompt cache doesn't cover.
   or reloads. The adapter also keeps a quarter of the budget unsummarised
   (`keepRecentTokens`), never more than pi's 20k, so a small budget still
   has something to compact.
-- **Compact now waits for the Run on pi.** pi's own `compact` aborts a
-  Run that is going. So on pi, Compact now during a Run compacts once the
-  Run settles, not when the current turn ends; the Fake Runtime and the
-  port allow either. The Rule says between turns, and pi doesn't meet it
-  yet.
+- **Compact now during a Run uses pi's `turn_end` hook.** pi's own
+  `compact` aborts a Run that is going. So the adapter's private extension
+  takes Compact now instead: at the end of the next turn that goes on to
+  another, it adds a compaction entry of its own, summarising everything
+  before that turn, and the Run carries on. pi emits no compaction events
+  for it, so the extension tells the adapter. If the Run ends first, the
+  adapter compacts once it settles.
+- **The Host says what is kept.** It reads the Prompts, the earlier
+  summaries and the files from the Session's Events, and the Agent Runtime
+  asks it (`keepWith`) as a Session compacts. The Prompts kept take at
+  most a quarter of the budget: the first, then the newest that fit. A
+  Prompt over 2k tokens keeps its start and end. `compacted` carries the
+  span's summary, which is where the Host finds the earlier ones.
 - **A Run doesn't stop to compact.** The pinned pi checks the budget
   between turns: after a batch of tool results, before the next reply. It
   compacts there, and the same Run carries on. An overflow compacts and

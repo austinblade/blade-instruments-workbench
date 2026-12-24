@@ -4,6 +4,7 @@ import type {
 } from "@workbench/agent-runtime"
 
 import { keepReserve, modelKey, overrideFor } from "./compaction.ts"
+import { COMPACT_AT_TURN_END } from "./keep-extension.ts"
 import { RELOAD_COMMAND } from "./model-refresh.ts"
 import type { RpcConnection } from "./rpc.ts"
 import { runsOn } from "./session-model.ts"
@@ -14,7 +15,9 @@ import { registerTools } from "./tool-wire.ts"
  * becomes its Model's reserve in pi's private settings, which the child
  * reads again, when it is idle, if it started with another; whether it
  * compacts at all is pi's auto-compaction, set for the child alone. pi's
- * own compaction aborts a Run, so Compact now waits for the Run to settle.
+ * own compaction aborts a Run, so Compact now during one asks the
+ * adapter's extension to compact at the end of the turn
+ * (keep-extension.ts); if the Run ends first, it compacts once it settles.
  */
 
 export type Budgeted = {
@@ -33,7 +36,7 @@ export type Budgeted = {
   automatic?: boolean
   /** It reads its settings again once it settles. */
   reloadPending?: boolean
-  /** A person asked it to compact: it does once it settles. */
+  /** A person asked it to compact, and it hasn't yet. */
   compactAsked?: boolean
 }
 
@@ -102,9 +105,20 @@ async function reload(session: Budgeted) {
   session.automatic = undefined
 }
 
-/** Compact now if idle, or once the Run settles. */
-export function compactNow(session: Budgeted, log: (line: string) => void) {
-  if (!idle(session)) return void (session.compactAsked = true)
+/** Compact now if idle; or at the end of the turn, or once the Run settles. */
+export async function compactNow(
+  session: Budgeted,
+  log: (line: string) => void
+) {
+  if (!idle(session)) {
+    session.compactAsked = true
+    // An extension command runs at once, even during a Run.
+    await session.connection.send({
+      type: "prompt",
+      message: `/${COMPACT_AT_TURN_END}`,
+    })
+    return
+  }
   void session.connection
     .send({ type: "compact" })
     .catch((error) => log(`Session ${session.id}: didn't compact: ${error}`))
@@ -121,7 +135,7 @@ export async function settled(session: Budgeted, needs: BudgetNeeds) {
   }
   if (session.compactAsked) {
     session.compactAsked = false
-    compactNow(session, needs.log)
+    await compactNow(session, needs.log)
   }
 }
 

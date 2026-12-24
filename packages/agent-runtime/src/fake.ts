@@ -41,9 +41,8 @@ import { skillNamed } from "./skills.ts"
  * Each step of a Run is a model request, on whatever the Session runs on
  * at that moment: `requests` lists them. `offers` scripts a provider's
  * Models (fake-models.ts), and `reportUsage` what a Session has used.
- * Its Agent compacts as fake-compaction.ts says: `compaction.budgets` is
- * where the Host told each Session to compact, and `compaction.compactions`
- * what it compacted.
+ * Its Agent compacts as fake-compaction.ts says, recording each in
+ * `compaction`.
  *
  * It resumes any Session by id unless `resumes` is false. `offered` records
  * Skills, `offeredTools` the Extension tools each Session received, and
@@ -247,6 +246,7 @@ export class FakeRuntime implements AgentRuntime {
     this.compaction.at(this.find(sessionId).id, tokens)
   compact = async (sessionId: string) =>
     this.compaction.now(this.find(sessionId).id)
+  keepWith: AgentRuntime["keepWith"] = (keep) => this.compaction.keepWith(keep)
 
   async prompt(
     sessionId: string,

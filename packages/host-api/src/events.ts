@@ -313,6 +313,11 @@ const Compacted = z.object({
   before: z.number().int().nonnegative().optional(),
   after: z.number().int().nonnegative().optional(),
   failed: z.boolean().optional(),
+  /**
+   * What it summarised of the span it removed; the summaries before it are
+   * kept as they were (adr/0014).
+   */
+  summary: z.string().optional(),
 })
 /** A person stopped the Session compacting automatically, or started it. */
 const CompactsAutomatically = z.object({

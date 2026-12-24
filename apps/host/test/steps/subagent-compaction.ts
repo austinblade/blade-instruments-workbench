@@ -107,7 +107,7 @@ export const subagentCompactionSteps: Steps = (step) => {
     "{string}'s context still holds {string}, word for word",
     async (agent: string, brief: string) => {
       const [compaction] = compactions(await subagentId(agent))
-      expect(compaction?.kept.join("\n")).toContain(brief)
+      expect(compaction?.kept.prompts.join("\n")).toContain(brief)
     }
   )
 }

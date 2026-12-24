@@ -12,7 +12,25 @@ import type { FakeModel } from "./fake-model.ts"
  * budget compacts between the turns of a Run once a turn passes it, and
  * the same Run carries on to its end; Compact now on an idle Session
  * compacts as a person asked; and one told not to compact doesn't.
+ *
+ * Each Compaction keeps what the Host says word for word, and asks the
+ * Model to summarise only the span it removes (Keep the person's words).
+ * Compact now during a Run compacts at the end of the turn, and the Run
+ * carries on.
  */
+
+/** What the Host would keep: these Prompts, and the files. */
+const KEPT = {
+  prompts: ["Read the notes", "What is this project?"],
+  summarised: 0,
+  summaries: [],
+  read: ["NOTES.md"],
+  changed: [],
+}
+
+/** Everything a model request sent, as text. */
+const sent = (request: { messages: unknown[] }) =>
+  JSON.stringify(request.messages)
 
 type Settled = (id: string) => { settled: Promise<AgentEvent[]> }
 
@@ -24,6 +42,11 @@ export async function compacting(
   directory: string,
   untilSettled: Settled
 ) {
+  const keeping: string[] = []
+  runtime.keepWith(async (id) => {
+    keeping.push(id)
+    return KEPT
+  })
   const session = await runtime.open(directory)
   await runtime.compactAt(session.id, 4_000)
   // A first Run, under the budget, with something to summarise.
@@ -55,6 +78,21 @@ export async function compacting(
   const compacted = events[at] as Extract<AgentEvent, { type: "compacted" }>
   assert.equal(compacted.failed, undefined)
   assert.ok((compacted.before ?? 0) > 4_000, JSON.stringify(compacted))
+  // It asked the Host what to keep, and summarised the span with our
+  // headings; the Event carries only that summary.
+  assert.deepEqual(keeping, [session.id])
+  assert.equal(compacted.summary, "Read README.md: it is tally.")
+  const summarising = model.requests.find((r) =>
+    sent(r).includes("Failed approaches")
+  )
+  assert.ok(summarising, "the Model wasn't asked for our summary")
+  const after = sent(model.requests.at(-1)!)
+  assert.ok(
+    after.includes("<prompt>\\nRead the notes\\n</prompt>") &&
+      after.includes("Read README.md: it is tally.") &&
+      after.includes("- NOTES.md"),
+    `the context after didn't keep the person's words: ${after.slice(0, 600)}`
+  )
 
   // Compact now, idle, once there is more to summarise: as a person asked.
   model.next({ tool: "read", args: { path: "NOTES.md" }, promptTokens: 500 })
@@ -80,6 +118,43 @@ export async function compacting(
     type: "compacted",
     reason: "asked",
   })
+
+  // Compact now while a tool runs: it compacts once the turn ends, and the
+  // same Run carries on.
+  await runtime.compactAt(session.id, 1_000_000)
+  model.next({ tool: "bash", args: { command: "sleep 2" }, promptTokens: 900 })
+  model.next({ text: "The notes say tally counts lines." })
+  model.next({ text: "Carried on.", promptTokens: 400 })
+  const during = untilSettled(session.id)
+  const running = new Promise<void>((resolve) => {
+    const stop = runtime.events(session.id, (event) => {
+      if (event.type !== "tool_call_started") return
+      stop()
+      resolve()
+    })
+  })
+  await runtime.prompt(session.id, "Run a slow command")
+  await running
+  await runtime.compact(session.id)
+  const midRun = await during.settled
+  const between = types(midRun).indexOf("compacted")
+  assert.ok(between > -1, `it didn't compact mid-Run: ${types(midRun)}`)
+  assert.deepEqual(midRun[between], {
+    type: "compacted",
+    reason: "asked",
+    before: (midRun[between] as { before: number }).before,
+    after: (midRun[between] as { after: number }).after,
+    summary: "The notes say tally counts lines.",
+  })
+  assert.equal(types(midRun).filter((t) => t === "run_started").length, 1)
+  assert.ok(
+    types(midRun.slice(between)).includes("message_text"),
+    "the Run didn't carry on after compacting mid-Run"
+  )
+  assert.ok(
+    sent(model.requests.at(-1)!).includes("The notes say tally counts lines."),
+    "the next request didn't carry the summary"
+  )
 
   // Told not to compact, it goes past its budget.
   const unbudgeted = await runtime.open(directory)

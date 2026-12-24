@@ -4,6 +4,8 @@ import { join } from "node:path"
 import type { JsonAgentSessionEvent } from "@earendil-works/pi-coding-agent"
 import type { AgentEvent } from "@workbench/agent-runtime"
 
+import type { KeepDetails } from "./keep-extension.ts"
+
 /*
  * pi's compaction in the workbench's words (adr/0014). pi compacts once a
  * turn takes its context past `contextWindow - reserveTokens`, between
@@ -40,7 +42,14 @@ export function compactionEvent(event: Compaction): AgentEvent {
     ...(result.estimatedTokensAfter !== undefined && {
       after: result.estimatedTokensAfter,
     }),
+    // The Workbench's summary of the span, if it wrote the Compaction.
+    ...summaryOf(result.details),
   }
+}
+
+function summaryOf(details: unknown) {
+  const summary = (details as Partial<KeepDetails> | undefined)?.workbench
+  return typeof summary === "string" ? { summary } : {}
 }
 
 /** pi's key for a Model's settings: `provider/modelId`. */

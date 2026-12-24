@@ -1,7 +1,7 @@
 import type { CompactionReason } from "@workbench/host-api"
 
 import type { Context, Received, Run } from "./fake-script.ts"
-import type { AgentEvent } from "./port.ts"
+import type { AgentEvent, RuntimeKeep, RuntimeKept } from "./port.ts"
 
 /*
  * How the Fake Runtime's Agent compacts (adr/0014). A scripted
@@ -12,7 +12,9 @@ import type { AgentEvent } from "./port.ts"
  * compact automatically. A person's Compact now waits for the turn to end.
  *
  * Each Compaction is in `compactions`, with what the Agent kept word for
- * word: every Prompt it read in the Session.
+ * word, as `keepWith` said (every Prompt it read, until a Host says), and
+ * its summary of what it removed: the Prompts it read since it last
+ * compacted.
  */
 
 /** A Compaction the Agent made, and what it kept of its context. */
@@ -21,7 +23,8 @@ export type Compaction = {
   reason: CompactionReason
   before: number
   after: number
-  kept: string[]
+  kept: RuntimeKept
+  summary: string
 }
 
 /** What the Fake Runtime tells compaction of a Session. */
@@ -44,10 +47,17 @@ export class FakeCompaction {
   private readonly tokens = new Map<string, number>()
   private readonly asked = new Set<string>()
   private readonly compacting = new Set<string>()
+  /** How much of `received` each Session's last summary covered. */
+  private readonly summarisedTo = new Map<string, number>()
+  private keep?: RuntimeKeep
 
   private readonly of: Compacted
   constructor(of: Compacted) {
     this.of = of
+  }
+
+  keepWith(keep: RuntimeKeep) {
+    this.keep = keep
   }
 
   at(sessionId: string, tokens: number | null) {
@@ -99,23 +109,56 @@ export class FakeCompaction {
 
   async compact(sessionId: string, reason: CompactionReason) {
     const before = this.tokens.get(sessionId) ?? 0
-    const kept = this.of.received
-      .filter((r) => r.sessionId === sessionId)
-      .map((r) => r.text)
-    const words = kept.join(" ").length / 4
-    const after = Math.min(before, 20_000 + Math.ceil(words))
     this.compacting.add(sessionId)
     this.of.emit(sessionId, { type: "compacting", reason })
+    const kept = await this.kept(sessionId)
+    const summary = this.summarise(sessionId)
+    const words = kept.prompts.join(" ").length / 4
+    const after = Math.min(before, 20_000 + Math.ceil(words))
     const delay = this.of.delay()
     if (delay) await sleep(delay)
     this.tokens.set(sessionId, after)
-    this.compactions.push({ sessionId, reason, before, after, kept })
+    this.compactions.push({ sessionId, reason, before, after, kept, summary })
     this.compacting.delete(sessionId)
-    this.of.emit(sessionId, { type: "compacted", reason, before, after })
+    this.of.emit(sessionId, {
+      type: "compacted",
+      reason,
+      before,
+      after,
+      summary,
+    })
+  }
+
+  private async kept(sessionId: string): Promise<RuntimeKept> {
+    if (this.keep) return this.keep(sessionId)
+    return {
+      prompts: this.read(sessionId, 0),
+      summarised: 0,
+      summaries: this.compactions
+        .filter((c) => c.sessionId === sessionId)
+        .map((c) => c.summary),
+      read: [],
+      changed: [],
+    }
+  }
+
+  /** The Prompts read since the last summary, as the summary of them. */
+  private summarise(sessionId: string) {
+    const from = this.summarisedTo.get(sessionId) ?? 0
+    this.summarisedTo.set(sessionId, this.of.received.length)
+    return `Worked on: ${this.read(sessionId, from).join("; ")}`
+  }
+
+  private read(sessionId: string, from: number) {
+    return this.of.received
+      .slice(from)
+      .filter((r) => r.sessionId === sessionId)
+      .map((r) => r.text)
   }
 
   forget(sessionId: string) {
-    for (const map of [this.budgets, this.tokens]) map.delete(sessionId)
+    for (const map of [this.budgets, this.tokens, this.summarisedTo])
+      map.delete(sessionId)
     this.asked.delete(sessionId)
   }
 }

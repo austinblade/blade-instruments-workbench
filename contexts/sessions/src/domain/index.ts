@@ -2,4 +2,5 @@
 // itself; time, randomness and I/O come through the application's ports.
 export { EventLog } from "./event-log.ts"
 export { Session } from "./session.ts"
+export { keptOf, type Kept } from "./kept.ts"
 export { partialOf, reportOf, type Report } from "./report.ts"

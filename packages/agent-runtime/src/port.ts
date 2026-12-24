@@ -121,6 +121,24 @@ export type RuntimeOpening = {
   readonly agent?: RuntimeAgent
 }
 
+/**
+ * What a Session's Agent keeps word for word when it compacts, as the Host
+ * says (adr/0014): the Prompts, each clipped to 2k tokens and together at
+ * most a quarter of its budget; how many Prompts between them it left to
+ * the summaries; the summaries of its earlier Compactions, oldest first;
+ * and the files it read and changed.
+ */
+export type RuntimeKept = {
+  readonly prompts: readonly string[]
+  readonly summarised: number
+  readonly summaries: readonly string[]
+  readonly read: readonly string[]
+  readonly changed: readonly string[]
+}
+
+/** Where the Agent Runtime asks what a Session's Agent keeps. */
+export type RuntimeKeep = (sessionId: string) => Promise<RuntimeKept>
+
 /** Which optional operations this Agent Runtime supports. */
 export type Capabilities = {
   /** Steering a Run: `steer` and `takeBackSteers`. */
@@ -320,11 +338,17 @@ export interface AgentRuntime {
   compactAt(sessionId: string, tokens: number | null): Promise<void>
   /**
    * Compact a Session's context now, as a person asked: at once if its
-   * Agent is idle, or once its current turn ends, and its Run carries on.
-   * An Agent Runtime that can't compact between turns without stopping a
-   * Run compacts once the Run settles (adr/0014).
+   * Agent is idle, or once its current turn ends, and its Run carries on;
+   * if the Run ends first, once it settles (adr/0014).
    */
   compact(sessionId: string): Promise<void>
+  /**
+   * Ask `keep`, as a Session's Agent compacts, what it keeps word for
+   * word. Each Compaction keeps that, and a summary of only the span it
+   * removes, which its `compacted` Event carries. Until a Host says, it
+   * keeps every Prompt it read.
+   */
+  keepWith(keep: RuntimeKeep): void
   /** Every Model a signed-in Account offers, each provider's in its order. */
   models(): Promise<RuntimeModel[]>
   /** Every Session this Agent Runtime keeps. */
