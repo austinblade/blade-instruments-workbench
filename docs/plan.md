@@ -139,7 +139,19 @@ green.
     further: a web page in the Canvas that the person and the Agent share.
     The Agent opens, reads, clicks and types, in the background too, and
     asks once per Session before acting on any site but localhost.
-15. **The Agent's context** (adr/0016), in two Features:
+15. **Agents that work for the Agent**, in two Features:
+    - **Built:** Start as a Named Agent: the New Session tray offers the
+      Host's and the Project's Agents, each bringing its Model and
+      Thinking Level; a Session keeps its Agent for life and says so; and
+      Settings shows the Agents, and why one can't be read.
+    - **Built:** Delegate to Subagents: the Agent delegates to the Agents
+      offered to it, each Subagent in a linked Session of its own (a
+      writer on its own Worktree) that I can read, steer, stop and
+      answer; their Reports come back together as a card, partial if
+      unfinished; the Canvas shows the Subagents, what they're doing and
+      what they've used; Briefs sized to finish without compacting; and
+      a Subagent can't delegate.
+16. **The Agent's context** (adr/0016), in two Features:
     - **Built:** See the context: the context meter in the footer, the
       Context Budget (by default the smaller of 400k and 80% of the
       window, set per Model in Settings › Context), Compact now, and a
@@ -189,7 +201,7 @@ Approvals as a blocked Status, and Audit Trails beside the conversation.
 - Pinned Sessions (contexts/sessions/CONTEXT.md): the Rail's Pinned section,
   kept by the Host so every Client sees the same pins.
 - From driver: web search and fetch, checkpoints, files, canvas cards,
-  whiteboard, walkthroughs, threads and delegation, the
+  whiteboard, walkthroughs, threads, the
   tasks board, the skills editor, smart model routing,
   evals.
 
