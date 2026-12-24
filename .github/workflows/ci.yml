@@ -44,7 +44,9 @@ jobs:
   # request also proves Desktop still packages, unsigned, before it can
   # reach main and be released.
   desktop:
-    runs-on: macos-26
+    # macos-15, not 26: its arm64 pool is the larger, and 26's ran out of
+    # runners for a job twice over.
+    runs-on: macos-15
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -68,7 +70,7 @@ jobs:
   release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [verify, desktop]
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 45
     permissions:
       contents: write
