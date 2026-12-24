@@ -14,7 +14,8 @@ permissions:
   contents: read
 
 # A newer push to a pull request makes the older run moot. On main a run
-# may be releasing, so it finishes and the next one waits.
+# may be releasing, so it finishes and the next one waits: two releases
+# racing could leave an older one marked latest.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -74,10 +75,6 @@ jobs:
     timeout-minutes: 45
     permissions:
       contents: write
-    # Two releases racing could leave an older one marked latest.
-    concurrency:
-      group: release
-      cancel-in-progress: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
