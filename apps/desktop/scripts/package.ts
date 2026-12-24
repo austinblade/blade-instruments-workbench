@@ -214,7 +214,9 @@ function common() {
  * Bundle the Host into `outdir`, with every workspace package and every
  * third-party one inside it, except an adapter's outside dependency: that
  * is the outside world itself (a native module, an Agent Runtime started
- * by path), so it ships as its own package. A file the code runs by path,
+ * by path), so it ships as its own package, whether imported or only
+ * found with `import.meta.resolve("<package>/...")`, which esbuild leaves
+ * alone and so never sees. A file the code runs by path,
  * `new URL("./<file>.ts", import.meta.url)`, is bundled beside it as
  * `<file>.mjs`. Returns the packages left outside.
  */
@@ -232,7 +234,14 @@ async function bundleHost(outdir: string) {
       })
       on.onLoad({ filter: /\.ts$/ }, ({ path }) => {
         if (path.includes("/node_modules/")) return undefined
-        const source = readFileSync(path, "utf8").replace(
+        const code = readFileSync(path, "utf8")
+        for (const [, specifier] of code.matchAll(
+          /import\.meta\.resolve\(\s*"([^".][^"]*)"/g
+        )) {
+          const name = packageName(specifier!)
+          if (OUTSIDE.has(name)) kept.add(name)
+        }
+        const source = code.replace(
           /new URL\(\s*"\.\/([\w.-]+)\.ts"\s*,\s*import\.meta\.url\s*\)/g,
           (_, file: string) => {
             entries.add(join(dirname(path), `${file}.ts`))
