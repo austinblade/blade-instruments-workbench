@@ -44,23 +44,17 @@ jobs:
   # spawn closes, and Desktop never quits cleanly under test.
   #
   # A pull request then proves Desktop still packages, unsigned. A push to
-  # main that passes is a release: signed, notarized, and published to
-  # GitHub Releases, which installed copies update from
-  # (apps/desktop/src/github-updates.ts). A push that changes only docs,
-  # specs or spikes ships nothing, so installed copies aren't asked to
-  # restart for it.
-  #
-  # Releasing is this job's last steps, and it waits for verify itself: a
-  # macOS job that `needs` another was never given a runner, five times
-  # over, while one that starts with the run always was.
+  # main is packaged, signed and notarized here, and `publish` releases it
+  # once verify has passed too. A push that changes only docs, specs or
+  # spikes ships nothing, so installed copies aren't asked to restart for
+  # it.
   desktop:
     # macos-15, not 26: its arm64 pool is the larger, and 26's ran out of
     # runners for a job twice over.
     runs-on: macos-15
     timeout-minutes: 45
-    permissions:
-      actions: read
-      contents: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -95,28 +89,15 @@ jobs:
             echo "ship=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Verify passed
-        if: steps.changed.outputs.ship == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          JOBS: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs
-        run: |
-          while :; do
-            state=$(gh api "$JOBS" --jq '.jobs[] | select(.name == "verify") | "\(.status) \(.conclusion)"')
-            case "$state" in
-              "completed success") exit 0 ;;
-              completed*) echo "::error::verify did not pass ($state): nothing is released."; exit 1 ;;
-            esac
-            sleep 15
-          done
-
       # major.minor from Desktop's package.json, patch from the run number:
       # always higher than the last, which is all electron-updater compares.
       - name: Version
+        id: version
         if: steps.changed.outputs.ship == 'true'
         run: |
           minor=$(node -p "require('./apps/desktop/package.json').version.split('.').slice(0, 2).join('.')")
           echo "VERSION=$minor.${{ github.run_number }}" >> "$GITHUB_ENV"
+          echo "version=$minor.${{ github.run_number }}" >> "$GITHUB_OUTPUT"
 
       - name: Apple's credentials are set
         if: steps.changed.outputs.ship == 'true'
@@ -150,13 +131,40 @@ jobs:
           APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
 
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.changed.outputs.ship == 'true'
+        with:
+          name: release
+          path: |
+            apps/desktop/release/Workbench-*.dmg
+            apps/desktop/release/Workbench-*.dmg.blockmap
+            apps/desktop/release/Workbench-*.zip
+            apps/desktop/release/Workbench-*.zip.blockmap
+            apps/desktop/release/latest-mac.yml
+          if-no-files-found: error
+          retention-days: 7
+
+  # Publishing is a Linux job of its own, the one job that can write to the
+  # repository. The macOS jobs that could write were never given a runner
+  # after the repository went public, while the same jobs read-only were.
+  publish:
+    if: needs.desktop.outputs.version != ''
+    needs: [verify, desktop]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
       # A draft first, published once every file is on it: installed copies
       # never see drafts, so none finds a feed naming a file not there yet.
       - name: Publish to GitHub Releases
-        if: steps.changed.outputs.ship == 'true'
-        working-directory: apps/desktop/release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.desktop.outputs.version }}
         run: |
           gh release create "v$VERSION" --draft --target "$GITHUB_SHA" \
             --title "Workbench $VERSION" --generate-notes \
