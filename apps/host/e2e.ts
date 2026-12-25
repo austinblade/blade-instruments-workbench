@@ -123,9 +123,18 @@ try {
   await page
     .locator("[data-model-picker='workbench-local/fake-thinking']")
     .waitFor()
-  await page.locator("[data-thinking-picker]").click()
-  await page.locator("[data-thinking-menu] [data-thinking-level=high]").click()
-  await page.locator("[data-thinking-picker=high]").waitFor()
+  // The Thinking Level is a row in the same menu, which stays open for it.
+  // Choosing the Model closed the menu: open it again once it has.
+  await page.locator("[data-model-menu]").waitFor({ state: "detached" })
+  await page.locator("[data-model-picker]").click()
+  await page.locator("[data-model-menu] [data-thinking-level=high]").click()
+  await page
+    .locator(
+      "[data-model-picker='workbench-local/fake-thinking'][data-thinking=high]"
+    )
+    .waitFor()
+  await page.keyboard.press("Escape")
+  await page.locator("[data-model-menu]").waitFor({ state: "hidden" })
 
   // Prompt it, and steer while the Agent works (Alt+Enter steers).
   model.next({ stall: true })
