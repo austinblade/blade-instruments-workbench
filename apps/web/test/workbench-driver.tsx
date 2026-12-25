@@ -122,7 +122,7 @@ export class WorkbenchDriver {
   /** Write a Prompt and send it, as a person does. */
   async prompt(text: string) {
     await this.write(text)
-    await userEvent.click(this.screen!.getByRole("button", { name: /^Send/ }))
+    await this.pressComposer("Send")
   }
 
   private get composerField() {
@@ -160,6 +160,12 @@ export class WorkbenchDriver {
   /** What the Composer holds. */
   get composerText() {
     return (this.composerField.element() as HTMLTextAreaElement).value
+  }
+
+  /** The Suggested Prompt the Composer offers, if it offers one. */
+  get composerSuggests() {
+    const field = this.composerField.element() as HTMLTextAreaElement
+    return field.dataset.suggested ?? null
   }
 
   /** The Waiting Prompts above the Composer: how each waits, and its text. */

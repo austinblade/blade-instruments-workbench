@@ -15,6 +15,7 @@ import type { AuthInput, AuthOutput } from "./auth-wire.ts"
 import { createPiRuntime } from "./compose.ts"
 import { frame } from "./jsonl.ts"
 import { REFRESH_COMMAND, REFRESHED_ENTRY } from "./model-refresh.ts"
+import { SUGGEST_COMMAND, SUGGESTED_STATUS } from "./suggested-prompt.ts"
 import type { Rec } from "./stand-in/fixtures.ts"
 import { replay } from "./stand-in/replay.ts"
 import type { Script } from "./stand-in/script.ts"
@@ -32,6 +33,8 @@ agentRuntimeContract("the composed pi adapter", async () => {
   const offered = new Map<string, string[]>()
   /** Every Prompt's message, as pi was sent it. */
   const prompts: string[] = []
+  /** The guesses the extension will say, in order. */
+  const guesses: (string | null)[] = []
   const auth = (input: AuthInput): AuthOutput[] => {
     switch (input.type) {
       case "providers":
@@ -126,7 +129,10 @@ agentRuntimeContract("the composed pi adapter", async () => {
         if (command.type === "get_commands") {
           return [
             response({
-              commands: [{ name: REFRESH_COMMAND, source: "extension" }],
+              commands: [
+                { name: REFRESH_COMMAND, source: "extension" },
+                { name: SUGGEST_COMMAND, source: "extension" },
+              ],
             }),
           ]
         }
@@ -139,6 +145,22 @@ agentRuntimeContract("the composed pi adapter", async () => {
             {
               type: "entry_appended",
               entry: { type: "custom", customType: REFRESHED_ENTRY },
+            },
+            response({ disposition: "handled" }),
+          ]
+        }
+        if (
+          command.type === "prompt" &&
+          command.message === `/${SUGGEST_COMMAND}`
+        ) {
+          // As the extension says it: a status, then the command is done.
+          return [
+            {
+              type: "extension_ui_request",
+              id: randomUUID(),
+              method: "setStatus",
+              statusKey: SUGGESTED_STATUS,
+              statusText: guesses.shift() ?? undefined,
             },
             response({ disposition: "handled" }),
           ]
@@ -166,6 +188,7 @@ agentRuntimeContract("the composed pi adapter", async () => {
     willKeepWorking: () => void queue.push({ keepWorking: true }),
     willAsk: (title, options) => void queue.push({ ask: { title, options } }),
     finishTurn: (text) => current!.finishTurn(text),
+    willGuess: (text) => void guesses.push(text),
     provider,
     apiKey,
     async restarted() {

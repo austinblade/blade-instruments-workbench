@@ -26,6 +26,7 @@ export type {
   SessionSkill,
   SessionStore,
   SkillCatalog,
+  SuggestingStore,
   SessionWorktree,
   FolderCatalog,
   WorktreeCatalog,

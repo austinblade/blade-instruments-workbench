@@ -32,6 +32,11 @@ export type ContractHarness = {
    */
   willAsk(title: string, choices: string[]): void
   /**
+   * The Agent's next guess at the person's next Prompt: `text`, or none
+   * to make if null.
+   */
+  willGuess(text: string | null): void
+  /**
    * A Model Provider it can sign in to with an API key and through the
    * browser, and a key it takes for it. Nothing is signed in to at first.
    */

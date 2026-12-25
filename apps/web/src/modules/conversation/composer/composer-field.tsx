@@ -1,5 +1,10 @@
 import { ArrowUpIcon, SquareIcon } from "lucide-react"
-import { useLayoutEffect, type ComponentProps, type RefObject } from "react"
+import {
+  useLayoutEffect,
+  type ComponentProps,
+  type ReactNode,
+  type RefObject,
+} from "react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -30,6 +35,7 @@ export function ComposerField({
   add,
   send,
   stop,
+  trailing,
   value,
   ...textarea
 }: {
@@ -52,6 +58,8 @@ export function ComposerField({
   }
   /** Given while the button stops the Run rather than sends. */
   stop?: () => void
+  /** What goes on the right of the field, before its button: a key's hint. */
+  trailing?: ReactNode
   value: string
 } & Omit<ComponentProps<typeof InputGroupTextarea>, "value">) {
   useGrowing(field, value)
@@ -88,6 +96,7 @@ export function ComposerField({
             align="inline-end"
             className="py-1 pr-1 has-[>button]:mr-0"
           >
+            {trailing}
             {stop ? (
               <Button
                 type="button"

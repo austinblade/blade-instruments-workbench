@@ -4,6 +4,7 @@ import type {
   AttachmentStore,
   DefaultModelStore,
   SessionStore,
+  SuggestingStore,
   SkillCatalog,
   AgentCatalog,
 } from "./index.ts"
@@ -20,6 +21,12 @@ export function forgetful(): SessionStore {
 export function memoryDefaults(): DefaultModelStore {
   let model: ModelChoice | null = null
   return { read: () => model, save: (chosen) => void (model = chosen) }
+}
+
+/** Suggest a next Prompt, on until turned off, for this run of the Host only. */
+export function memorySuggesting(): SuggestingStore {
+  let on = true
+  return { read: () => on, save: (turned) => void (on = turned) }
 }
 
 /** Attachments kept for this run of the Host only. */

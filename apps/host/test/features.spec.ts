@@ -23,6 +23,7 @@ import { steeringSteps } from "./steps/steering.ts"
 import { subagentListingSteps } from "./steps/subagent-listing.ts"
 import { subagentWorktreeSteps } from "./steps/subagent-worktrees.ts"
 import { subagentSteps } from "./steps/subagents.ts"
+import { suggestingSteps } from "./steps/suggesting.ts"
 import { terminalSteps } from "./steps/terminals.ts"
 import { toolCallSteps } from "./steps/tool-calls.ts"
 import { transcriptSteps } from "./steps/transcript.ts"
@@ -58,6 +59,7 @@ for (const path of features)
       subagentWorktreeSteps,
       subagentListingSteps,
       frontDoorSteps,
+      suggestingSteps,
       reworkSteps,
       sourceControlSteps,
       terminalSteps,

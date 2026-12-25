@@ -16,6 +16,9 @@ agentRuntimeContract("the Fake Runtime", async () => {
     willThink: (thought, text) => runtime.willReply([{ think: thought }, text]),
     willKeepWorking: () => runtime.willReply(["Done."], { pause: "before" }),
     finishTurn: (text) => runtime.letReply([text]),
+    willGuess: (text) => {
+      if (text !== null) runtime.willGuess(text)
+    },
     willAsk: (title, choices) =>
       runtime.willReply([
         {

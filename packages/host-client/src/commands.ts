@@ -45,6 +45,16 @@ export abstract class HostCommands extends WorkspaceCommands {
     await this.request({ type: "save_default_model", model })
   }
 
+  /** Whether the Host suggests a next Prompt when a Run settles. */
+  async suggesting() {
+    return (await this.request({ type: "read_suggesting" })).on
+  }
+
+  /** Turn Suggest a next Prompt on or off, for every Client. */
+  async setSuggesting(on: boolean) {
+    await this.request({ type: "set_suggesting", on })
+  }
+
   /**
    * Ask a Session's Agent something, with what the Prompt carries. While it
    * works, the Prompt steers, or waits for the Run to settle if `waiting`

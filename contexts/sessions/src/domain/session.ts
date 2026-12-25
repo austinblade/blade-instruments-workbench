@@ -93,6 +93,18 @@ export class Session {
     )
   }
 
+  /**
+   * The Suggested Prompt it offers, if any, as Progress told now: a
+   * replay carries it, though the Event Log doesn't.
+   */
+  private suggestedNow(): LoggedEvent[] {
+    const text = this.state.suggested
+    if (text === undefined) return []
+    const { epoch, sequence } = this.log.position
+    const event: Event = { type: "prompt_suggested", text }
+    return [{ sessionId: this.id, epoch, sequence, event }]
+  }
+
   get status() {
     return this.state.status
   }
@@ -253,7 +265,8 @@ export class Session {
    */
   catchUp(from: Position | undefined): CatchUp {
     const missed = from && this.log.since(from)
-    if (missed) return { kind: "replay", events: missed }
+    if (missed)
+      return { kind: "replay", events: [...missed, ...this.suggestedNow()] }
     return {
       kind: "fresh",
       position: this.log.position,

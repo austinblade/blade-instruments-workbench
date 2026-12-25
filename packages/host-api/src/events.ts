@@ -160,6 +160,16 @@ const RunSettled = z.object({
 })
 
 /**
+ * Progress: the Agent's guess at the person's next Prompt, once a Run
+ * settled of its own accord (a Suggested Prompt). Gone when the next Run
+ * starts; never kept, never in the Agent's memory.
+ */
+const PromptSuggested = z.object({
+  type: z.literal("prompt_suggested"),
+  text: z.string().min(1),
+})
+
+/**
  * Why a Report is partial (contexts/sessions): its Subagent was stopped,
  * ran out of time, or a restart of the Host interrupted it.
  */
@@ -302,6 +312,7 @@ export const Event = z.discriminatedUnion("type", [
   ToolCallOutput,
   ToolCallEnded,
   RunSettled,
+  PromptSuggested,
   Delegated,
   Reported,
   Merged,
@@ -320,7 +331,8 @@ export type Event = z.infer<typeof Event>
  * Whether an Event is Progress (contexts/sessions/CONTEXT.md): passed to
  * Clients as it happens, but not kept in the Event Log.
  */
-export const isProgress = (event: Event) => event.type === "tool_call_output"
+export const isProgress = (event: Event) =>
+  event.type === "tool_call_output" || event.type === "prompt_suggested"
 
 /** Where a Client is in a Session's Event Log: an Epoch and a Sequence. */
 export const Position = z.object({

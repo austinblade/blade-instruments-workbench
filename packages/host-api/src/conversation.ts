@@ -32,6 +32,16 @@ export function foldEvent(
   conversation: Conversation,
   event: Event
 ): Conversation {
+  if (event.type === "prompt_suggested")
+    return { ...conversation, suggested: event.text }
+  // A Prompt that starts the next Run takes the Suggested Prompt away.
+  if (
+    conversation.suggested !== undefined &&
+    (event.type === "prompted" || event.type === "run_started")
+  ) {
+    const { suggested: _gone, ...rest } = conversation
+    return foldEvent(rest, event)
+  }
   if (event.type === "delegated" || event.type === "reported")
     return foldDelegation(conversation, event)
   return PROMPT_EVENTS.has(event.type)

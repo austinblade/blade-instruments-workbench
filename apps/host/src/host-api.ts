@@ -371,6 +371,11 @@ async function runSessions(command: Command, context: Context) {
     case "save_default_model":
       sessions.saveDefaultModel(command.model)
       return {}
+    case "read_suggesting":
+      return { on: sessions.suggesting() }
+    case "set_suggesting":
+      sessions.setSuggesting(command.on)
+      return {}
     case "list_sessions":
       return { sessions: sessions.list() }
     case "attach": {

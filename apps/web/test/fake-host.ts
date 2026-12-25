@@ -24,6 +24,7 @@ import { archive, listed, runListing, unlisted } from "./fake-listing"
 import { FakeModels } from "./fake-models"
 import { runRework } from "./fake-rework"
 import { askingSession, interruptedSession } from "./fake-scenes"
+import { FakeSettings } from "./fake-settings"
 import { FakeSkills } from "./fake-skills"
 import { FakeSourceControl } from "./fake-source-control"
 import { FakeTerminals } from "./fake-terminals"
@@ -50,6 +51,8 @@ export class FakeHost implements HostEndpoint {
   readonly accounts = new FakeAccounts(() => this.broadcastProviders())
   /** The Models its signed-in providers offer, and its Default Model. */
   readonly models = new FakeModels(() => this.accounts.list)
+  /** What it keeps for every Client: its Default Model, and more. */
+  readonly settings = new FakeSettings(this.models)
   /** Its Agent, which replies as a Scenario scripts it. */
   readonly agent = new FakeAgent({
     record: (sessionId, event) => this.record(sessionId, event),
@@ -278,11 +281,6 @@ export class FakeHost implements HostEndpoint {
       }
       case "choose_model":
         return { model: this.chooseModel(command.sessionId, command.model) }
-      case "list_models":
-        return { models: this.models.available, default: this.models.default }
-      case "save_default_model":
-        this.models.default = command.model
-        return {}
       case "list_sessions":
         return { sessions: this.list() }
       case "attach": {
@@ -302,6 +300,7 @@ export class FakeHost implements HostEndpoint {
 
   private runDelegated(command: Command, send: (m: HostMessage) => void) {
     return (
+      this.settings.run(command) ??
       this.extensions.run(command) ??
       this.agents.run(command, (path) => this.resolve(path)) ??
       this.terminals.run(command, send) ??

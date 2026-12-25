@@ -11,7 +11,8 @@ import {
   ExtensionMessages,
   ExtensionResults,
 } from "./extensions.ts"
-import { Model, ModelChoice, Usage } from "./models.ts"
+import { ModelChoice, Usage } from "./models.ts"
+import { SettingCommands, SettingResults } from "./settings.ts"
 import { FolderSkill, Skill } from "./skills.ts"
 import {
   SourceControlCommands,
@@ -120,10 +121,6 @@ export const Command = z.discriminatedUnion("type", [
     sessionId: SessionId,
     model: ModelChoice,
   }),
-  /** The Models there are to choose from, and the Default Model. */
-  z.object({ type: z.literal("list_models") }),
-  /** New Sessions run on `model` from now on. Open ones don't change. */
-  z.object({ type: z.literal("save_default_model"), model: ModelChoice }),
   /**
    * Ask a Session's Agent something: `text`, and what it carries. While it
    * works, the Prompt waits as `waiting` says: it steers by default. It
@@ -292,6 +289,7 @@ export const Command = z.discriminatedUnion("type", [
   }),
   ...SourceControlCommands,
   ...TerminalCommands,
+  ...SettingCommands,
   ...ExtensionCommands,
 ])
 export type Command = z.infer<typeof Command>
@@ -300,11 +298,6 @@ export type CommandType = Command["type"]
 export const Results = {
   open_session: z.object({ sessionId: SessionId }),
   choose_model: z.object({ model: ModelChoice }),
-  list_models: z.object({
-    models: z.array(Model),
-    default: ModelChoice.nullable(),
-  }),
-  save_default_model: z.object({}),
   prompt: z.object({}),
   remove_prompt: z.object({}),
   read_attachment: z.object({ data: z.string() }),
@@ -354,6 +347,7 @@ export const Results = {
   export_session: z.object({ filename: z.string(), html: z.string() }),
   ...SourceControlResults,
   ...TerminalResults,
+  ...SettingResults,
   ...ExtensionResults,
 } satisfies Record<CommandType, z.ZodType>
 export type ResultOf<T extends CommandType> = z.infer<(typeof Results)[T]>

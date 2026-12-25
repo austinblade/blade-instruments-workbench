@@ -23,6 +23,8 @@ function tinyHost(epoch = "e1") {
   const host = {
     epoch,
     attaches: [] as ClientMessage["command"][],
+    /** Progress a replay carries, at the Position it ends on. */
+    progress: undefined as LoggedEvent["event"] | undefined,
     add(text: string) {
       const event: LoggedEvent = {
         sessionId: "s1",
@@ -51,7 +53,19 @@ function tinyHost(epoch = "e1") {
               from && from.epoch === host.epoch
                 ? {
                     kind: "replay",
-                    events: events.filter((e) => e.sequence > from.sequence),
+                    events: [
+                      ...events.filter((e) => e.sequence > from.sequence),
+                      ...(host.progress
+                        ? [
+                            {
+                              sessionId: "s1",
+                              epoch: host.epoch,
+                              sequence: events.length,
+                              event: host.progress,
+                            },
+                          ]
+                        : []),
+                    ],
                   }
                 : {
                     kind: "fresh",
@@ -120,6 +134,19 @@ test("a detached Session reattaches from the last Sequence it saw", async () => 
     from: { epoch: "e1", sequence: 1 },
   })
   expect(text(hold)).toContain("one two")
+})
+
+test("Progress a replay carries is taken in, though no Event is missed", async () => {
+  const host = tinyHost()
+  const client = new HostClient(inMemoryTransport(host.endpoint))
+  const hold = await client.attach("s1")
+  host.add("one")
+  await expect.poll(() => hold.position?.sequence).toBe(1)
+  await hold.detach()
+  host.progress = { type: "prompt_suggested", text: "commit this" }
+  await hold.reattach()
+  expect(hold.conversation.suggested).toBe("commit this")
+  expect(hold.position?.sequence).toBe(1)
 })
 
 test("a Session two parts of a window follow stays followed until both let go", async () => {

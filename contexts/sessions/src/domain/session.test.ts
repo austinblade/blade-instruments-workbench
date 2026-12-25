@@ -95,3 +95,24 @@ test("a fork carries its parent's name until its own first Prompt names it", () 
   fork.record(prompted)
   expect(fork.name).toBe("Add a --json flag")
 })
+
+test("a Suggested Prompt is Progress a replay carries, until the next Prompt", () => {
+  const session = new Session("s1", "/home/person/dev/tally", "e1", 100)
+  session.record(prompted)
+  session.record({ type: "run_settled" })
+  const suggested: Event = { type: "prompt_suggested", text: "commit this" }
+  session.pass(suggested)
+  expect(session.history).toHaveLength(2)
+  expect(session.catchUp({ epoch: "e1", sequence: 2 })).toEqual({
+    kind: "replay",
+    events: [{ sessionId: "s1", epoch: "e1", sequence: 2, event: suggested }],
+  })
+  expect(session.catchUp(undefined)).toMatchObject({
+    conversation: { suggested: "commit this" },
+  })
+  session.record({ type: "prompted", text: "run the tests" })
+  expect(session.conversation.suggested).toBeUndefined()
+  expect(session.catchUp({ epoch: "e1", sequence: 2 })).toMatchObject({
+    events: [{ sequence: 3 }],
+  })
+})
