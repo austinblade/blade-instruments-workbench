@@ -6,7 +6,26 @@ import type {
 } from "@workbench/extension-api"
 
 import { createExtensions } from "./extensions.ts"
-import type { ExtensionSettingsStore } from "./ports/index.ts"
+import type {
+  ExtensionSettingsStore,
+  ExtensionValuesStore,
+} from "./ports/index.ts"
+
+function memoryValues(): ExtensionValuesStore {
+  const map = new Map<string, Record<string, Record<string, string>>>()
+  return {
+    async read(project) {
+      return map.get(project) ?? {}
+    },
+    async write(project, id, key, value) {
+      const all = { ...map.get(project) }
+      const mine = { ...all[id] }
+      if (value === null) delete mine[key]
+      else mine[key] = value
+      map.set(project, { ...all, [id]: mine })
+    },
+  }
+}
 
 function memoryStore(): ExtensionSettingsStore {
   const map = new Map<string, Record<string, boolean>>()
@@ -81,6 +100,9 @@ describe("createExtensions", () => {
         project: "/proj/a",
         projectPath: "/proj/a",
         artifactsDir: "/state/artifacts/s1",
+        dataDir: "/state/extensions/viewer",
+        settings: {},
+        runId: "r1",
         toolName: "open_viewer",
         input: { path: "README.md" },
       },
@@ -102,6 +124,8 @@ describe("createExtensions", () => {
         project: "/proj/a",
         projectPath: "/proj/a",
         artifactsDir: "/state/artifacts/s1",
+        dataDir: "/state/extensions/viewer",
+        settings: {},
       },
       hostCtx
     )
@@ -122,11 +146,61 @@ describe("createExtensions", () => {
         project: "/proj/a",
         projectPath: "/proj/a",
         artifactsDir: "/state/artifacts/s1",
+        dataDir: "/state/extensions/viewer",
+        settings: {},
+        runId: "r1",
         toolName: "nope",
         input: {},
       },
       hostCtx
     )
     expect(missingTool.isError).toBe(true)
+  })
+
+  it("keeps a Project's Settings, each its default until chosen", async () => {
+    const folders: ExtensionHostPart = {
+      ...dummyExt,
+      manifest: {
+        ...dummyExt.manifest,
+        id: "boards",
+        tools: [],
+        settings: [
+          {
+            key: "folder",
+            label: "Folder",
+            description: "Where boards go",
+            kind: "project-folder",
+            default: ".agents/boards",
+          },
+        ],
+      },
+    }
+    const ext = createExtensions({
+      extensions: [folders],
+      store: memoryStore(),
+      values: memoryValues(),
+    })
+    expect(await ext.settingsFor("/proj/a", "boards")).toEqual({
+      folder: ".agents/boards",
+    })
+    const listed = await ext.setSetting(
+      "/proj/a",
+      "boards",
+      "folder",
+      "./mocks/"
+    )
+    expect(listed[0]?.settings).toEqual([
+      expect.objectContaining({ key: "folder", value: "mocks" }),
+    ])
+    expect(await ext.settingsFor("/proj/b", "boards")).toEqual({
+      folder: ".agents/boards",
+    })
+    await expect(
+      ext.setSetting("/proj/a", "boards", "folder", "../elsewhere")
+    ).rejects.toThrow(/inside the Project/)
+    await ext.setSetting("/proj/a", "boards", "folder", null)
+    expect(await ext.settingsFor("/proj/a", "boards")).toEqual({
+      folder: ".agents/boards",
+    })
   })
 })

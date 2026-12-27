@@ -1,5 +1,11 @@
 import { FileTextIcon } from "lucide-react"
-import { useEffect, useMemo, useRef, useSyncExternalStore } from "react"
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useSyncExternalStore,
+} from "react"
 import type {
   ExtensionWebClient,
   ExtensionWebViewProps,
@@ -89,6 +95,10 @@ function ExtensionView({
     }),
     [host, extensionId, sessionId]
   )
+  const sendPrompt = useCallback(
+    (text: string) => host.prompt(sessionId, text, "queue"),
+    [host, sessionId]
+  )
   const id = `${extensionId}:${view.id}`
   const offered = useMemo<CanvasView>(
     () => ({
@@ -99,11 +109,22 @@ function ExtensionView({
         sessionId,
         project,
         client,
+        sendPrompt,
         opens,
         renderMarkdown,
       }),
     }),
-    [client, id, opens, part, project, renderMarkdown, sessionId, view]
+    [
+      client,
+      id,
+      opens,
+      part,
+      project,
+      renderMarkdown,
+      sendPrompt,
+      sessionId,
+      view,
+    ]
   )
   useCanvasView(offered)
   const { show, layout } = useWorkbench()

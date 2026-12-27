@@ -67,9 +67,19 @@ export function sessionArtifactsDir(
   return dir
 }
 
+/** An Extension's own folder in the State Dir, across Sessions. */
+export function extensionDataDir(stateDir: string, extensionId: string) {
+  if (!/^[a-zA-Z0-9_-]+$/.test(extensionId))
+    throw new Error("Not an Extension id")
+  const dir = path.join(fs.realpathSync(stateDir), "extensions", extensionId)
+  fs.mkdirSync(dir, { recursive: true })
+  return dir
+}
+
 export const EXTENSION_COMMANDS = new Set<Command["type"]>([
   "list_extensions",
   "set_extension_enabled",
+  "set_extension_setting",
   "extension_request",
 ])
 
@@ -105,6 +115,21 @@ export async function runExtensions(
       })
       return { extensions }
     }
+    case "set_extension_setting": {
+      const project = await ctx.resolveProject(command.project)
+      const extensions = await ctx.extensions.setSetting(
+        project,
+        command.extensionId,
+        command.key,
+        command.value
+      )
+      ctx.broadcaster.broadcast({
+        type: "extensions_changed",
+        project,
+        extensions,
+      })
+      return { extensions }
+    }
     case "extension_request": {
       const session = ctx.sessions.describe(command.sessionId)
       const projectPath = session.project
@@ -124,6 +149,11 @@ export async function runExtensions(
           project: projectPath,
           projectPath,
           artifactsDir: sessionArtifactsDir(ctx.stateDir, command.sessionId),
+          dataDir: extensionDataDir(ctx.stateDir, command.extensionId),
+          settings: await ctx.extensions.settingsFor(
+            projectPath,
+            command.extensionId
+          ),
         },
         ctx.broadcaster.hostContextFor(command.extensionId, ctx.send)
       )

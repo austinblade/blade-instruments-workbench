@@ -87,4 +87,8 @@ export {
   type ResultOf,
 } from "./protocol.ts"
 export { TerminalId, TerminalStatus, TerminalSummary } from "./terminals.ts"
-export { ExtensionInfo, ExtensionViewInfo } from "./extensions.ts"
+export {
+  ExtensionInfo,
+  ExtensionSettingInfo,
+  ExtensionViewInfo,
+} from "./extensions.ts"

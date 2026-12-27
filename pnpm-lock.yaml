@@ -175,6 +175,9 @@ importers:
       '@workbench/agent-runtime':
         specifier: workspace:*
         version: link:../../packages/agent-runtime
+      '@workbench/ext-design-board':
+        specifier: workspace:*
+        version: link:../../extensions/design-board
       '@workbench/ext-viewer':
         specifier: workspace:*
         version: link:../../extensions/viewer
@@ -263,6 +266,9 @@ importers:
       '@workbench/desktop-bridge':
         specifier: workspace:*
         version: link:../../packages/desktop-bridge
+      '@workbench/ext-design-board':
+        specifier: workspace:*
+        version: link:../../extensions/design-board
       '@workbench/ext-viewer':
         specifier: workspace:*
         version: link:../../extensions/viewer
@@ -401,6 +407,25 @@ importers:
       '@workbench/host-api':
         specifier: workspace:*
         version: link:../../packages/host-api
+
+  extensions/design-board:
+    dependencies:
+      '@workbench/extension-api':
+        specifier: workspace:*
+        version: link:../../packages/extension-api
+      lucide-react:
+        specifier: 1.54.0
+        version: 1.54.0(@types/react@19.3.4)(react@19.3.1)
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+    devDependencies:
+      '@types/node':
+        specifier: 24.19.5
+        version: 24.19.5
+      '@types/react':
+        specifier: 19.3.4
+        version: 19.3.4
 
   extensions/viewer:
     dependencies:

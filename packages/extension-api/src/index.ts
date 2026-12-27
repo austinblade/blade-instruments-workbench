@@ -22,6 +22,19 @@ export type AgentToolDefinition = {
   readonly parameters: Readonly<Record<string, unknown>>
 }
 
+/**
+ * A choice an Extension offers each Project, declared as data, which
+ * Settings draws and the Host keeps. A `project-folder` is a folder inside
+ * the Project, as a relative path; the Host refuses one outside it.
+ */
+export type ExtensionSettingDeclaration = {
+  readonly key: string
+  readonly label: string
+  readonly description: string
+  readonly kind: "project-folder"
+  readonly default: string
+}
+
 /** What an Extension declares about itself as data (contexts/extensions). */
 export type ExtensionManifest = {
   readonly id: string
@@ -30,14 +43,28 @@ export type ExtensionManifest = {
   readonly enabledByDefault: boolean
   readonly views: readonly ExtensionViewDeclaration[]
   readonly tools: readonly AgentToolDefinition[]
+  readonly settings?: readonly ExtensionSettingDeclaration[]
 }
 
-/** What the Host passes to an Extension's Host Part when its Agent Tool runs. */
-export type AgentToolCall = {
+/**
+ * What every call into a Host Part carries: the Session and its Project,
+ * the Session's Artifacts folder, a folder in the State Dir that is this
+ * Extension's own across Sessions, and its Settings as the Project chose
+ * them (each Manifest Setting's key, with its default if none was chosen).
+ */
+export type ExtensionCallContext = {
   readonly sessionId: SessionId
   readonly project: string
   readonly projectPath: string
   readonly artifactsDir: string
+  readonly dataDir: string
+  readonly settings: Readonly<Record<string, string>>
+}
+
+/** What the Host passes to an Extension's Host Part when its Agent Tool runs. */
+export type AgentToolCall = ExtensionCallContext & {
+  /** The Run the call is part of: the same for every call of one Run. */
+  readonly runId: string
   readonly toolName: string
   readonly input: Readonly<Record<string, unknown>>
 }
@@ -50,12 +77,8 @@ export type AgentToolResult = {
 }
 
 /** Context for a Web Part request handled by an Extension's Host Part. */
-export type ExtensionRequestContext = {
+export type ExtensionRequestContext = ExtensionCallContext & {
   readonly clientId: string
-  readonly sessionId: SessionId
-  readonly project: string
-  readonly projectPath: string
-  readonly artifactsDir: string
 }
 
 /** How an Extension's Host Part notifies Clients (message-only). */
@@ -96,6 +119,12 @@ export type ExtensionWebViewProps = {
   readonly sessionId: SessionId
   readonly project: string
   readonly client: ExtensionWebClient
+  /**
+   * Send `text` to the Session's Agent as the person's own Prompt: queued
+   * behind a Run that is going, or starting one. Only for something the
+   * person just did in the View.
+   */
+  readonly sendPrompt: (text: string) => Promise<void>
   readonly opens: readonly {
     readonly seq: number
     readonly payload?: unknown

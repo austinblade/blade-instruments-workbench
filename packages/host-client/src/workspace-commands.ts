@@ -165,6 +165,24 @@ export abstract class WorkspaceCommands {
     ).extensions
   }
 
+  /** Choose an Extension Setting for a Project; null resets it. */
+  async setExtensionSetting(
+    project: string,
+    extensionId: string,
+    key: string,
+    value: string | null
+  ) {
+    return (
+      await this.request({
+        type: "set_extension_setting",
+        project,
+        extensionId,
+        key,
+        value,
+      })
+    ).extensions
+  }
+
   /** Send a message-only request to an Extension's Host Part. */
   async extensionRequest(
     sessionId: string,

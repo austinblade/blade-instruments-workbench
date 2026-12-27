@@ -19,6 +19,7 @@
     { "path": "../../contexts/extensions" },
     { "path": "../../packages/extension-api" },
     { "path": "../../extensions/viewer" },
+    { "path": "../../extensions/design-board" },
     { "path": "../../adapters/pi" },
     { "path": "../../adapters/processes-node" },
     { "path": "../../adapters/project-files" },

@@ -8,12 +8,20 @@ import type {
 } from "@workbench/extension-api"
 import type { ExtensionInfo, SessionId } from "@workbench/host-api"
 
-import type { ExtensionSettingsStore } from "./ports/index.ts"
+import { projectFolder, SettingRefusal } from "../domain/settings.ts"
+import type {
+  ExtensionSettingsStore,
+  ExtensionValuesStore,
+} from "./ports/index.ts"
 
 export type ExtensionsPorts = {
   readonly extensions: readonly ExtensionHostPart[]
   readonly store: ExtensionSettingsStore
+  /** Where Setting values are kept; none chosen, all defaults, if absent. */
+  readonly values?: ExtensionValuesStore
 }
+
+type Values = Readonly<Record<string, Readonly<Record<string, string>>>>
 
 export type Extensions = {
   /** Every registered Extension, with whether it is Enabled for `project`. */
@@ -24,6 +32,18 @@ export type Extensions = {
     extensionId: string,
     enabled: boolean
   ): Promise<ExtensionInfo[]>
+  /** Choose an Extension Setting for `project`; null resets it. */
+  setSetting(
+    project: string,
+    extensionId: string,
+    key: string,
+    value: string | null
+  ): Promise<ExtensionInfo[]>
+  /** An Extension's Settings for `project`, each chosen or its default. */
+  settingsFor(
+    project: string,
+    extensionId: string
+  ): Promise<Readonly<Record<string, string>>>
   /** The Agent Tools of every Extension currently Enabled for `project`. */
   toolsFor(
     project: string,
@@ -54,7 +74,19 @@ export type Extensions = {
   close(): void
 }
 
-function toInfo(ext: ExtensionHostPart, enabled: boolean): ExtensionInfo {
+function settingsOf(ext: ExtensionHostPart, values: Values) {
+  const chosen = values[ext.manifest.id] ?? {}
+  return (ext.manifest.settings ?? []).map((setting) => ({
+    ...setting,
+    value: chosen[setting.key] ?? setting.default,
+  }))
+}
+
+function toInfo(
+  ext: ExtensionHostPart,
+  enabled: boolean,
+  values: Values
+): ExtensionInfo {
   const { manifest } = ext
   return {
     id: manifest.id,
@@ -64,12 +96,14 @@ function toInfo(ext: ExtensionHostPart, enabled: boolean): ExtensionInfo {
     enabledByDefault: manifest.enabledByDefault,
     views: manifest.views.map((v) => ({ id: v.id, label: v.label })),
     tools: manifest.tools.map((t) => t.name),
+    settings: settingsOf(ext, values),
   }
 }
 
 export function createExtensions({
   extensions,
   store,
+  values,
 }: ExtensionsPorts): Extensions {
   const byId = new Map<string, ExtensionHostPart>()
   const byTool = new Map<string, ExtensionHostPart>()
@@ -80,6 +114,16 @@ export function createExtensions({
 
   async function resolveOverrides(project: string) {
     return store.read(project)
+  }
+
+  async function infos(project: string) {
+    const [overrides, chosen] = await Promise.all([
+      resolveOverrides(project),
+      values?.read(project) ?? {},
+    ])
+    return extensions.map((ext) =>
+      toInfo(ext, isEnabled(ext, overrides), chosen)
+    )
   }
 
   function isEnabled(
@@ -93,17 +137,38 @@ export function createExtensions({
   }
 
   return {
-    async list(project) {
-      const overrides = await resolveOverrides(project)
-      return extensions.map((ext) => toInfo(ext, isEnabled(ext, overrides)))
-    },
+    list: infos,
 
     async setEnabled(project, extensionId, enabled) {
       if (!byId.has(extensionId))
         throw new Error(`Unknown Extension: ${extensionId}`)
       await store.write(project, extensionId, enabled)
-      const next = await resolveOverrides(project)
-      return extensions.map((ext) => toInfo(ext, isEnabled(ext, next)))
+      return infos(project)
+    },
+
+    async setSetting(project, extensionId, key, value) {
+      const setting = byId
+        .get(extensionId)
+        ?.manifest.settings?.find((s) => s.key === key)
+      if (!setting)
+        throw new SettingRefusal(`Unknown Setting: ${extensionId} ${key}`)
+      if (!values) throw new SettingRefusal("This Host keeps no Settings.")
+      await values.write(
+        project,
+        extensionId,
+        key,
+        value === null ? null : projectFolder(value)
+      )
+      return infos(project)
+    },
+
+    async settingsFor(project, extensionId) {
+      const ext = byId.get(extensionId)
+      if (!ext) return {}
+      const chosen = (await values?.read(project)) ?? {}
+      return Object.fromEntries(
+        settingsOf(ext, chosen).map((s) => [s.key, s.value])
+      )
     },
 
     async toolsFor(project, enabledIds) {

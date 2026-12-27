@@ -24,6 +24,7 @@ export class FakeExtensions {
       tools: ["open_viewer"],
       views: [{ id: "viewer", label: "Viewer" }],
       enabled: this.enabled.get(project) ?? true,
+      settings: [],
     }
   }
 
