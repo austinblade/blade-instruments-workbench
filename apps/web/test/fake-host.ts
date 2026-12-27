@@ -72,7 +72,8 @@ export class FakeHost implements HostEndpoint {
     (path) => this.resolve(path),
     (message) => {
       for (const send of this.sends) send(message)
-    }
+    },
+    (sessionId) => this.find(sessionId).summary.project
   )
   readonly openedWith: { project: string; text: string; sessionId: string }[] =
     []

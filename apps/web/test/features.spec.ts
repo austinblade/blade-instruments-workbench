@@ -6,6 +6,7 @@ import { agentSteps } from "./steps/agents"
 import { attachmentSteps } from "./steps/attachments"
 import { attentionSteps } from "./steps/attention"
 import { canvasSteps } from "./steps/canvas"
+import { designBoardSteps } from "./steps/design-board"
 import { discardSteps } from "./steps/discard"
 import { extensionSteps } from "./steps/extensions"
 import { frontDoorSteps } from "./steps/front-door"
@@ -62,6 +63,7 @@ for (const path of features)
       discardSteps,
       terminalSteps,
       extensionSteps,
+      designBoardSteps,
       updateSteps,
       worktreeSteps,
       // Last: a few of its steps are less particular than others'.

@@ -3,6 +3,7 @@ import { expect } from "vitest"
 
 import type { Steps } from "../features"
 import { world } from "../world"
+import { openDesignCard } from "./design-board-library"
 
 /*
  * Steps for seeing what the Agent did, at the `@web` Seam: its Tool Calls
@@ -215,8 +216,10 @@ export const toolCallSteps: Steps = (step) => {
   // a Run of Tool Calls in the Transcript, else a shelf in the Rail.
   step("I open {string}", async (label: string) => {
     const w = world()
+    // Or a Design in the Design Board's library (design-board.ts).
     if (view().hasRun(label)) await view().openRun(label)
-    else await w.workbench.rail.openShelf(label)
+    else if (!(await openDesignCard(label)))
+      await w.workbench.rail.openShelf(label)
   })
 
   // ---- Then ----------------------------------------------------------------
