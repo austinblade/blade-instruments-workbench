@@ -3,13 +3,14 @@ export function WorkbenchMark() {
   return (
     <svg
       aria-hidden
-      viewBox="192 326 640 372"
+      viewBox="216 364 592 312"
       className="mx-auto mb-6 h-auto w-14 text-muted-foreground"
     >
-      <path
-        fill="currentColor"
-        d="M218 326H806a26 26 0 0 1 26 26V404a26 26 0 0 1-26 26H744.9L771.9 687A10 10 0 0 1 762 698H710A10 10 0 0 1 700.1 689.5L661.1 430H362.9L323.9 689.5A10 10 0 0 1 314 698H262A10 10 0 0 1 252.1 687L279.1 430H218a26 26 0 0 1-26-26V352a26 26 0 0 1 26-26z"
-      />
+      <g fill="currentColor">
+        <rect x="216" y="364" width="592" height="46" rx="10" />
+        <path d="M292 408H352L310 664a14 14 0 0 1-14 12H272a10 10 0 0 1-10-11Z" />
+        <path d="M732 408H672L714 664a14 14 0 0 0 14 12H752a10 10 0 0 0 10-11Z" />
+      </g>
     </svg>
   )
 }
