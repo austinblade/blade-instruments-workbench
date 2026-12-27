@@ -1,5 +1,6 @@
 export * from "./design.ts"
 export { describeOps } from "./describe.ts"
+export { createDesignBoardHost } from "./host.ts"
 export * from "./manifest.ts"
 export type * from "./protocol.ts"
 export { applyDesignOp } from "./reduce.ts"

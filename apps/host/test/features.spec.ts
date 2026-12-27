@@ -8,6 +8,7 @@ import { accountSteps } from "./steps/accounts.ts"
 import { agentSteps } from "./steps/agents.ts"
 import { attachmentSteps } from "./steps/attachments.ts"
 import { attentionSteps } from "./steps/attention.ts"
+import { designBoardSteps } from "./steps/design-board.ts"
 import { extensionSteps } from "./steps/extensions.ts"
 import { frontDoorSteps } from "./steps/front-door.ts"
 import { keepingSteps } from "./steps/keeping.ts"
@@ -64,6 +65,7 @@ for (const path of features)
       sourceControlSteps,
       terminalSteps,
       extensionSteps,
+      designBoardSteps,
       worktreeSteps,
     ])
   )
