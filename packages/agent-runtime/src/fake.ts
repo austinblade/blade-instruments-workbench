@@ -1,4 +1,5 @@
 import { FakeAccounts, type FakeAccountsOptions } from "./fake-accounts.ts"
+import { FakeGuesses } from "./fake-guesses.ts"
 import { FakeModels, type FakeModel } from "./fake-models.ts"
 import { FakeTools } from "./fake-offered-tools.ts"
 import { FakeScripts } from "./fake-scripts.ts"
@@ -48,6 +49,7 @@ import { skillNamed } from "./skills.ts"
  */
 
 type AgentUsage = Extract<AgentEvent, { type: "usage" }>["usage"]
+type Step = (step: SignInStep) => void
 type Kept = RuntimeSession & {
   model: ModelChoice | null
   listeners: Set<(event: AgentEvent) => void>
@@ -96,6 +98,11 @@ export class FakeRuntime implements AgentRuntime {
   private readonly tools = new FakeTools()
   readonly offeredTools = this.tools.offered
   readonly invokeTool = this.tools.invoke
+  private readonly guesses = new FakeGuesses()
+  /** Its guesses at the next Prompt (fake-guesses.ts): scripted, and asked. */
+  readonly guessed = this.guesses.guessed
+  readonly willGuess = this.guesses.will
+  readonly letGuess = this.guesses.let
   /** Whether it can resume a Session it doesn't have open. */
   resumes = true
   /** Unique to this instance, so a restarted Host's new Sessions are new. */
@@ -303,6 +310,11 @@ export class FakeRuntime implements AgentRuntime {
     if (asking?.id === questionId) asking.answer(answer)
   }
 
+  async suggest(sessionId: string) {
+    this.find(sessionId)
+    return this.guesses.guess(sessionId)
+  }
+
   events(
     sessionId: string,
     listener: (event: AgentEvent) => void
@@ -319,23 +331,11 @@ export class FakeRuntime implements AgentRuntime {
     }))
   }
 
-  // ---- Accounts ------------------------------------------------------------
-
-  async providers() {
-    return this.accounts.providers()
-  }
-
-  signIn(
-    providerId: string,
-    request: SignInRequest,
-    step: (step: SignInStep) => void
-  ) {
-    return this.accounts.signIn(providerId, request, step)
-  }
-
-  async signOut(providerId: string) {
-    this.accounts.signOut(providerId)
-  }
+  // ---- Accounts (fake-accounts.ts) -----------------------------------------
+  readonly providers = async () => this.accounts.providers()
+  readonly signIn = (id: string, ask: SignInRequest, step: Step) =>
+    this.accounts.signIn(id, ask, step)
+  readonly signOut = async (id: string) => this.accounts.signOut(id)
 
   async usableBy(sessionId: string) {
     return [...this.find(sessionId).usable]

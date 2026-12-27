@@ -203,7 +203,7 @@ export function createPrompting(needs: PromptingNeeds) {
     settling(
       session: Session,
       event: Extract<Event, { type: "run_settled" }>
-    ): Event {
+    ): Extract<Event, { type: "run_settled" }> {
       const run = runs.get(session.id)!
       const stopped = run.stopping && {
         stopped: true,

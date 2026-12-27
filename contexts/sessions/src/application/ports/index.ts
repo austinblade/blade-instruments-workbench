@@ -33,6 +33,15 @@ export type DefaultModelStore = {
 }
 
 /**
+ * Where Suggest a next Prompt is kept between runs of the Host: whether a
+ * Run that settles asks its Agent for a Suggested Prompt.
+ */
+export type SuggestingStore = {
+  read(): boolean
+  save(on: boolean): void
+}
+
+/**
  * Where each Session's Events are kept, so Sessions outlive the Host
  * (adr/0010). Every Event is appended as it is recorded; a new Host loads
  * them all and folds them back into its Sessions.

@@ -24,6 +24,8 @@ import { echoes, piPrompt } from "./prompt-message.ts"
 import { startChild, type ChildOptions } from "./start-child.ts"
 import { Dialogs } from "./questions.ts"
 import { removeSessionFiles } from "./session-files.ts"
+import { guessIn, heardGuess, type Guessing } from "./guessing.ts"
+import { SUGGEST_COMMAND } from "./suggested-prompt.ts"
 import { handleToolRequest } from "./tool-wire.ts"
 import { Translation } from "./translate.ts"
 
@@ -39,22 +41,26 @@ export type PiRuntimeOptions = ChildOptions & {
 
 type Skills = readonly RuntimeSkill[]
 
-type Kept = RuntimeSession & {
-  connection: RpcConnection
-  /** The Skills its Agent is offered: pi's child has each by `--skill`. */
-  skills: Skills
-  tools?: RuntimeSessionTools
-  /** The Named Agent it is: pi's child has its flags (launch.ts). */
-  agent?: RuntimeAgent
-  translation: Translation
-  dialogs: Dialogs
-  listeners: Set<(event: AgentEvent) => void>
-  ended: boolean
-  prompting: number
-  refreshPending: boolean
-  refreshing?: Promise<void>
-  refreshAcknowledged: boolean
-}
+type Kept = RuntimeSession &
+  Guessing & {
+    connection: RpcConnection
+    /** The Skills its Agent is offered: pi's child has each by `--skill`. */
+    skills: Skills
+    tools?: RuntimeSessionTools
+    /** The Named Agent it is: pi's child has its flags (launch.ts). */
+    agent?: RuntimeAgent
+    translation: Translation
+    dialogs: Dialogs
+    listeners: Set<(event: AgentEvent) => void>
+    ended: boolean
+    prompting: number
+    refreshPending: boolean
+    refreshing?: Promise<void>
+    refreshAcknowledged: boolean
+  }
+
+/** The adapter's own commands, which no Prompt may run. */
+const RESERVED = new Set([`/${REFRESH_COMMAND}`, `/${SUGGEST_COMMAND}`])
 
 /** One private RPC child per Session (adr/0004); see start-child.ts. */
 export class PiRuntime implements AgentRuntime {
@@ -176,7 +182,7 @@ export class PiRuntime implements AgentRuntime {
     text: string,
     attachments?: readonly PromptAttachment[]
   ) {
-    if (text.split(" ", 1)[0] === `/${REFRESH_COMMAND}`)
+    if (RESERVED.has(text.split(" ", 1)[0]!))
       throw new Error("That command is reserved by the Agent Runtime")
     const session = this.live(sessionId)
     const sent = piPrompt(text, attachments, session.skills)
@@ -240,6 +246,16 @@ export class PiRuntime implements AgentRuntime {
     const session = this.live(sessionId)
     const response = session.dialogs.answer(questionId, answer)
     if (response) session.connection.answer(response)
+  }
+
+  /**
+   * The child's guess at the person's next Prompt (guessing.ts). Not while
+   * a Run goes or a Prompt is on its way.
+   */
+  async suggest(sessionId: string) {
+    const session = this.live(sessionId)
+    if (session.translation.working || session.prompting) return null
+    return guessIn(session)
   }
 
   events(
@@ -309,6 +325,7 @@ export class PiRuntime implements AgentRuntime {
   }
 
   private hear(session: Kept, record: PiRecord) {
+    if (heardGuess(session, record)) return
     if (record.type === "extension_ui_request") {
       if (handleToolRequest(record, session, this.log)) return
       const question = session.dialogs.asked(record)

@@ -178,7 +178,8 @@ export type ChildArgs = {
  * The arguments after Node's own: the entry, then pi's flags; with
  * `sessionId`, the Session pi resumes in its working folder (adr/0010);
  * a `--skill` for each of `skills`' SKILL.md; the adapter's own pi
- * extension, and `extensions` after it; and a Named Agent's (`agentFlags`).
+ * extensions (model-refresh.ts, suggested-prompt.ts), and `extensions`
+ * after them; and a Named Agent's (`agentFlags`).
  */
 export function piArgs(
   entry: string,
@@ -198,6 +199,8 @@ export function piArgs(
     ...skills.flatMap((skill) => ["--skill", skill.path]),
     "-e",
     fileURLToPath(new URL("./model-refresh.ts", import.meta.url)),
+    "-e",
+    fileURLToPath(new URL("./suggested-prompt.ts", import.meta.url)),
     ...extensions.flatMap((path) => ["-e", path]),
     ...(localModel ? ["--model", `${LOCAL_PROVIDER}/${localModel.model}`] : []),
     ...(agent ? agentFlags(agent, agentTools) : []),

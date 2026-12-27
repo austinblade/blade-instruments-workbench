@@ -26,6 +26,7 @@ import { ComposerField } from "./composer-field"
 import { useDropZone } from "./drop-zone"
 import { useDrafts } from "./use-drafts"
 import { useRecall } from "./use-recall"
+import { useSuggestion } from "./use-suggestion"
 
 /**
  * Where I write a Prompt, attach to it, and choose what it runs on. While
@@ -33,6 +34,8 @@ import { useRecall } from "./use-recall"
  * now); esc stops the Run, and what was waiting comes back here. A Run
  * blocked on a Question is still going: it can be queued, steered and stopped.
  * ↑ in it empty brings back the Session's earlier Prompts, from `items`.
+ * Empty, it offers the Session's Suggested Prompt, `suggested`, which Tab
+ * takes (use-suggestion.ts).
  * `onSent` hears each Prompt the Host took. `aside` goes on the right of
  * the model picker, beneath the field.
  */
@@ -41,6 +44,7 @@ export function Composer({
   status,
   model,
   items,
+  suggested,
   onSent,
   aside,
 }: {
@@ -48,6 +52,7 @@ export function Composer({
   status: Status
   model: ModelChoice | null
   items: readonly ConversationItem[]
+  suggested?: string
   onSent?: () => void
   aside?: ReactNode
 }) {
@@ -149,6 +154,12 @@ export function Composer({
     drafts,
     write,
   })
+  const suggestion = useSuggestion({
+    offered: suggested,
+    empty: text === "" && !drafts.drafts.length,
+    working,
+    write,
+  })
   const completions = useCompletions({
     sessionId,
     project,
@@ -212,7 +223,16 @@ export function Composer({
         // Until I write, the one button stops the Run; then it queues.
         stop={working && !hasContent ? () => void stop() : undefined}
         aria-label="Prompt"
-        placeholder={`Ask ${agent ?? "the Agent"}… @ for files, / for skills`}
+        placeholder={
+          suggestion.shown ??
+          `Ask ${agent ?? "the Agent"}… @ for files, / for skills`
+        }
+        data-suggested={suggestion.shown}
+        trailing={
+          suggestion.shown !== undefined && (
+            <Kbd title="Tab takes the suggestion">Tab</Kbd>
+          )
+        }
         value={text}
         onChange={(event) => {
           setText(event.target.value)
@@ -220,7 +240,9 @@ export function Composer({
         }}
         onSelect={(event) => setCaret(event.currentTarget.selectionStart)}
         onKeyDown={(event) =>
-          completions.keyDown(event) || recall.keyDown(event)
+          completions.keyDown(event) ||
+          recall.keyDown(event) ||
+          suggestion.keyDown(event)
         }
         onPaste={onPaste}
       />

@@ -12,6 +12,8 @@ import { GeneralSection } from "./general"
 const host = {
   sessions: [],
   subscribe: () => () => {},
+  suggesting: async () => true,
+  setSuggesting: async () => {},
 } as unknown as HostClient
 
 async function generalWith(state: UpdateState) {

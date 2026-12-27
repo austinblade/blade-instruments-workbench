@@ -1,7 +1,7 @@
 import type { UpdateState, Updates } from "@workbench/desktop-bridge"
 import type { SessionSummary } from "@workbench/host-api"
 import { LoaderCircleIcon, RotateCwIcon } from "lucide-react"
-import { useState, type CSSProperties, type ReactNode } from "react"
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/collapsible"
 import { Switch } from "@/components/ui/switch"
 import { desktop } from "@/lib/desktop"
+import { useHost } from "@/modules/connection"
 import { WORKBENCH_VERSION } from "@/lib/version"
 
 import { setAskBeforeDiscarding, useAskBeforeDiscarding } from "./ask-discard"
@@ -19,8 +20,9 @@ import { useHoldingSession, useUpdates } from "./updates"
 /*
  * General, in Settings: this copy of the Workbench, and how it stays
  * current. In Desktop, its Update: checked and fetched in the background,
- * installed only when I restart. In a browser, just the version. And
- * whether Discard in the Changes View asks first.
+ * installed only when I restart. In a browser, just the version. Whether
+ * the Agent suggests my next Prompt, which the Host keeps; and whether
+ * Discard in the Changes View asks first.
  */
 
 export function GeneralSection() {
@@ -38,6 +40,7 @@ export function GeneralSection() {
           says="Updates come with the Desktop app."
         />
       )}
+      <SuggestRow />
       <AskDiscardRow />
     </div>
   )
@@ -198,6 +201,46 @@ function AutomaticRow({ automatic }: { automatic: boolean }) {
           aria-labelledby="settings-automatic-updates"
           checked={automatic}
           onCheckedChange={(on) => void desktop()?.updates.setAutomatic(on)}
+        />
+      }
+    />
+  )
+}
+
+/**
+ * Suggest a next Prompt: kept by the Host, which asks for each guess, so
+ * turning it off spends nothing. Shown once the Host has said.
+ */
+function SuggestRow() {
+  const host = useHost()
+  const [on, setOn] = useState<boolean>()
+  useEffect(() => {
+    let current = true
+    host.suggesting().then(
+      (kept) => current && setOn(kept),
+      () => {}
+    )
+    return () => void (current = false)
+  }, [host])
+  const turn = (next: boolean) => {
+    setOn(next)
+    host.setSuggesting(next).catch(() => setOn(!next))
+  }
+  return (
+    <Row
+      title="Suggest a next Prompt"
+      titleId="settings-suggest-prompt"
+      says={
+        on === false
+          ? "Off. Runs finish with an empty Composer, and no extra requests are made."
+          : "When a Run finishes, the Agent guesses what you’ll ask next and shows it in the empty Composer. Tab takes it. Each guess is a short extra request to the Session’s Model."
+      }
+      action={
+        <Switch
+          aria-labelledby="settings-suggest-prompt"
+          checked={on ?? false}
+          disabled={on === undefined}
+          onCheckedChange={turn}
         />
       }
     />

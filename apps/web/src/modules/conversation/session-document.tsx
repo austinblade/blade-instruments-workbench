@@ -1,3 +1,5 @@
+import type { Conversation } from "@workbench/host-api"
+
 import {
   MessageScrollerProvider,
   useMessageScroller,
@@ -34,7 +36,6 @@ export function SessionDocument({ sessionId }: { sessionId: string }) {
 }
 
 function Document({ sessionId }: { sessionId: string }) {
-  const { scrollToEnd } = useMessageScroller()
   const conversation = useConversation(sessionId)
   const project = useSessionProject(sessionId)
   const status = conversation?.status ?? "idle"
@@ -55,29 +56,48 @@ function Document({ sessionId }: { sessionId: string }) {
       ) : (
         <div className="flex-1" />
       )}
-      <div className="mx-auto w-full max-w-column shrink-0 px-6 pb-6">
-        <QuestionCard
-          sessionId={sessionId}
-          question={conversation?.question ?? null}
-        />
-        <WaitingPrompts
-          sessionId={sessionId}
-          waiting={conversation?.waiting ?? []}
-        />
-        <Composer
-          sessionId={sessionId}
-          status={status}
-          model={conversation?.model ?? null}
-          items={conversation?.items ?? NONE}
-          onSent={() => scrollToEnd()}
-          aside={
-            <>
-              <UsageReadout usage={conversation?.usage ?? {}} />
-              <SessionMenu sessionId={sessionId} status={status} />
-            </>
-          }
-        />
-      </div>
+      <Foot sessionId={sessionId} conversation={conversation} />
     </section>
+  )
+}
+
+/**
+ * Beneath the Transcript: the Question the Agent waits on, the Prompts
+ * waiting, and the Composer.
+ */
+function Foot({
+  sessionId,
+  conversation,
+}: {
+  sessionId: string
+  conversation: Conversation | undefined
+}) {
+  const { scrollToEnd } = useMessageScroller()
+  const status = conversation?.status ?? "idle"
+  return (
+    <div className="mx-auto w-full max-w-column shrink-0 px-6 pb-6">
+      <QuestionCard
+        sessionId={sessionId}
+        question={conversation?.question ?? null}
+      />
+      <WaitingPrompts
+        sessionId={sessionId}
+        waiting={conversation?.waiting ?? []}
+      />
+      <Composer
+        sessionId={sessionId}
+        status={status}
+        model={conversation?.model ?? null}
+        items={conversation?.items ?? NONE}
+        suggested={conversation?.suggested}
+        onSent={() => scrollToEnd()}
+        aside={
+          <>
+            <UsageReadout usage={conversation?.usage ?? {}} />
+            <SessionMenu sessionId={sessionId} status={status} />
+          </>
+        }
+      />
+    </div>
   )
 }

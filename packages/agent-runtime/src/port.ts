@@ -269,6 +269,13 @@ export interface AgentRuntime {
    * Its Run, if one is going, ends without settling.
    */
   forget(sessionId: string): Promise<void>
+  /**
+   * Guess the person's next Prompt in a Session whose Run settled: a short
+   * line in their words (a Suggested Prompt), or null when there is none
+   * to guess, or it can't. The guess never enters the Agent's memory, nor
+   * holds up a Prompt sent meanwhile.
+   */
+  suggest(sessionId: string): Promise<string | null>
   /** Follow a Session's Events from now on. */
   events(sessionId: string, listener: (event: AgentEvent) => void): Unsubscribe
   /**

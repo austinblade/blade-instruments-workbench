@@ -123,6 +123,12 @@ export class Hold {
     for (const event of catchUp.events)
       if (!this.position || event.sequence > this.position.sequence)
         this.take(event)
+      // Progress a replay carries comes at the Position it ends on.
+      else if (
+        event.sequence === this.position.sequence &&
+        isProgress(event.event)
+      )
+        this.hear(event)
   }
 
   private take(event: LoggedEvent) {

@@ -98,6 +98,8 @@ try {
   await page.getByRole("textbox", { name: "API key" }).fill("synthetic-e2e-key")
   await page.getByRole("button", { name: "Save" }).click()
   await page.getByRole("button", { name: "Save" }).waitFor({ state: "hidden" })
+  // Off, no Run's end asks the model for a guess, until the end below.
+  await suggestNextPrompt(page, false)
   await page.keyboard.press("Escape")
   await page.getByRole("dialog").waitFor({ state: "hidden" })
 
@@ -121,9 +123,18 @@ try {
   await page
     .locator("[data-model-picker='workbench-local/fake-thinking']")
     .waitFor()
-  await page.locator("[data-thinking-picker]").click()
-  await page.locator("[data-thinking-menu] [data-thinking-level=high]").click()
-  await page.locator("[data-thinking-picker=high]").waitFor()
+  // The Thinking Level is a row in the same menu, which stays open for it.
+  // Choosing the Model closed the menu: open it again once it has.
+  await page.locator("[data-model-menu]").waitFor({ state: "detached" })
+  await page.locator("[data-model-picker]").click()
+  await page.locator("[data-model-menu] [data-thinking-level=high]").click()
+  await page
+    .locator(
+      "[data-model-picker='workbench-local/fake-thinking'][data-thinking=high]"
+    )
+    .waitFor()
+  await page.keyboard.press("Escape")
+  await page.locator("[data-model-menu]").waitFor({ state: "hidden" })
 
   // Prompt it, and steer while the Agent works (Alt+Enter steers).
   model.next({ stall: true })
@@ -265,6 +276,25 @@ try {
   await shot(page, "7-viewer-source")
   await viewer.getByRole("button", { name: "Preview", exact: true }).click()
   await viewer.getByRole("heading", { name: "Saved from Source" }).waitFor()
+
+  // Suggest a next Prompt, on again: the model's guess, asked once the Run
+  // settles, is the empty Composer's to offer, and Tab takes it.
+  await page.getByRole("button", { name: "Settings", exact: true }).click()
+  await suggestNextPrompt(page, true)
+  await page.keyboard.press("Escape")
+  await page.getByRole("dialog").waitFor({ state: "hidden" })
+  const guessing = model.requests.length
+  model.next({ text: "Done, both flags are in." })
+  model.next({ text: "run the tests" })
+  await prompt(page, "Check both flags")
+  await page.getByText("Done, both flags are in.").waitFor()
+  await settled(page)
+  const field = page.getByRole("textbox", { name: "Prompt" })
+  await page.locator('[data-suggested="run the tests"]').waitFor()
+  assert.equal(model.requests.length, guessing + 2)
+  await shot(page, "8-suggested")
+  await field.press("Tab")
+  assert.equal(await field.inputValue(), "run the tests")
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()
@@ -277,8 +307,25 @@ try {
   }
 }
 console.log(
-  "End to end on real pi: sign in, open, choose a model, prompt, steer, queue, stop, restart the Host, resume, open the Viewer, and autosave edits from Preview and Source passed"
+  "End to end on real pi: sign in, open, choose a model, prompt, steer, queue, stop, restart the Host, resume, open the Viewer, autosave edits from Preview and Source, and a Suggested Prompt passed"
 )
+
+/** Turn Suggest a next Prompt in Settings › General on or off. */
+async function suggestNextPrompt(page: Page, on: boolean) {
+  await page
+    .getByRole("navigation", { name: "Settings sections" })
+    .getByRole("button", { name: "General" })
+    .click()
+  const toggle = page.locator('[aria-labelledby="settings-suggest-prompt"]')
+  await toggle.and(page.locator(":not([disabled])")).waitFor()
+  if ((await toggle.getAttribute("aria-checked")) !== String(on))
+    await toggle.click()
+  await page
+    .locator(
+      `[aria-labelledby="settings-suggest-prompt"][aria-checked="${on}"]`
+    )
+    .waitFor()
+}
 
 async function prompt(page: Page, text: string) {
   await page.getByRole("textbox", { name: "Prompt" }).fill(text)

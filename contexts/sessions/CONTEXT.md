@@ -158,10 +158,18 @@ _Avoid_: function call, tool use
 
 **Progress**:
 An Event the Host passes to Clients as it happens but doesn't keep in the
-Event Log: a running Tool Call's output so far. What the Agent reads is
-the Tool Call's end, which is kept; when a Run is stopped or the Host
-closes while a Tool Call runs, its last Progress is kept in its place.
+Event Log: a running Tool Call's output so far, or a Suggested Prompt.
+What the Agent reads is the Tool Call's end, which is kept; when a Run is
+stopped or the Host closes while a Tool Call runs, its last Progress is
+kept in its place.
 _Avoid_: partial result, update
+
+**Suggested Prompt**:
+The Agent's guess at a person's next Prompt, offered once a Run settles of
+its own accord with nothing waiting. It is Progress: never kept, never in
+the Agent's memory, and gone when the next Run starts. Only a person sends
+it. The Host asks for one only if **Suggest a next Prompt** is on.
+_Avoid_: suggestion, next message, reply suggestion, follow-up
 
 **Question**:
 The Agent asking the person something and waiting for the answer: to

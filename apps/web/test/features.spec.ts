@@ -21,6 +21,7 @@ import { sourceControlSteps } from "./steps/source-control"
 import { steeringSteps } from "./steps/steering"
 import { subagentSteps } from "./steps/subagents"
 import { subagentCanvasSteps } from "./steps/subagents-canvas"
+import { suggestingSteps } from "./steps/suggesting"
 import { terminalSteps } from "./steps/terminals"
 import { toolCallSteps } from "./steps/tool-calls"
 import { transcriptSteps } from "./steps/transcript"
@@ -51,6 +52,7 @@ for (const path of features)
       attachmentSteps,
       skillSteps,
       agentSteps,
+      suggestingSteps,
       recallSteps,
       frontDoorSteps,
       reworkSteps,

@@ -22,6 +22,7 @@ import { claudeCode } from "./claude-code.ts"
 import { given } from "./skills.ts"
 import { steady } from "./steady.ts"
 import { assertStayedOffline, guarded, withFakeClaude } from "./offline.ts"
+import { suggesting } from "./suggesting.ts"
 import { bounded, until } from "./waiting.ts"
 
 /** Invoked by the smoke command, never by a serving Host. */
@@ -331,6 +332,9 @@ export async function smoke(runner: ProcessRunner, capture = false) {
     assert.ok(remembered.includes("Add a --json flag"), remembered)
     assert.ok(remembered.includes("Done, I added the flag."), remembered)
 
+    scenario = "suggest"
+    await suggesting(runtime, model, reply.id, untilSettled)
+
     // A deleted Session: its child exits, and pi's file of it goes.
     scenario = "forget"
     const { sessionDir } = piPaths(join(stateDir, "pi"))
@@ -347,7 +351,16 @@ export async function smoke(runner: ProcessRunner, capture = false) {
       const fixtures = new URL("../fixtures/", import.meta.url)
       mkdirSync(fixtures, { recursive: true })
       for (const [name, lines] of transcripts) {
-        if (!["refresh", "resume", "forget", "skills", "claude"].includes(name))
+        if (
+          ![
+            "refresh",
+            "resume",
+            "suggest",
+            "forget",
+            "skills",
+            "claude",
+          ].includes(name)
+        )
           writeFileSync(
             new URL(`${name}.jsonl`, fixtures),
             `${lines.join("\n")}\n`
@@ -368,7 +381,7 @@ export async function smoke(runner: ProcessRunner, capture = false) {
     }
   }
   console.log(
-    "Real pi: open, reply, tool, stop, a Question, steer, take back steers, attachments, skills, a Named Agent, choose a model, usage, thinking, API-key sign-in, refresh, Claude Code, resume, forget and clean shutdown passed"
+    "Real pi: open, reply, tool, stop, a Question, steer, take back steers, attachments, skills, a Named Agent, choose a model, usage, thinking, API-key sign-in, refresh, Claude Code, resume, a Suggested Prompt, forget and clean shutdown passed"
   )
 }
 

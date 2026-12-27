@@ -3,7 +3,6 @@ import {
   type CatchUp,
   type Event,
   type LoggedEvent,
-  type Model,
   type ModelChoice,
   type Position,
   type SessionSummary,
@@ -20,6 +19,7 @@ import type {
   SessionStore,
   SkillCatalog,
   SubagentWorktrees,
+  SuggestingStore,
   ToolCatalog,
   WorktreeCatalog,
 } from "./ports/index.ts"
@@ -27,10 +27,12 @@ import {
   forgetful,
   memoryAttachments,
   memoryDefaults,
+  memorySuggesting,
   noAgents,
   noSkills,
 } from "./ports/memory.ts"
 import { UnknownSession } from "./errors.ts"
+import { createChoosing } from "./choosing.ts"
 import { createDelegating } from "./delegating.ts"
 import { createListing } from "./listing.ts"
 import { createNamedAgents } from "./named-agents.ts"
@@ -40,6 +42,7 @@ import { createPlacing } from "./placing.ts"
 import { createPrompting, type Run } from "./prompting.ts"
 import { createQuestions } from "./questions.ts"
 import { createRework } from "./rework.ts"
+import { createSuggesting } from "./suggesting.ts"
 import { createWaking } from "./waking.ts"
 
 export type SessionsOptions = {
@@ -48,6 +51,8 @@ export type SessionsOptions = {
   clock: Clock
   /** The Default Model; none is kept if absent. */
   defaults?: DefaultModelStore
+  /** Suggest a next Prompt; on, for this Host only, if absent. */
+  suggesting?: SuggestingStore
   /** Where Sessions are kept between Hosts; for this Host only if absent. */
   store?: SessionStore
   /** Where what Prompts carry is kept; for this Host only if absent. */
@@ -115,6 +120,7 @@ export function createSessions({
   agents,
   clock,
   defaults = memoryDefaults(),
+  suggesting: suggestingSetting = memorySuggesting(),
   store = forgetful(),
   attachments = memoryAttachments(),
   skills = noSkills(),
@@ -206,6 +212,12 @@ export function createSessions({
     tools,
   })
   const awake = waking.awake
+  const suggesting = createSuggesting({
+    agents,
+    setting: suggestingSetting,
+    kept: (session) => sessions.get(session.id) === session,
+    record,
+  })
   const prompting = createPrompting({
     agents,
     clock,
@@ -231,7 +243,9 @@ export function createSessions({
     if (event.type !== "run_settled") return record(session, event)
     void questions.end(session)
     keepProgress(session)
-    record(session, prompting.settling(session, event))
+    const settled = prompting.settling(session, event)
+    record(session, settled)
+    suggesting.settled(session, settled)
     prompting.next(session)
   }
 
@@ -303,31 +317,9 @@ export function createSessions({
     /** The Skills a Session offers, by name. */
     skills: async (id: string) => offering.of(find(id)),
 
-    /**
-     * Run a Session on `model` from its Agent's next model request. Says
-     * what it runs on: the Thinking Level the Model supports.
-     */
-    async chooseModel(id: string, model: ModelChoice) {
-      const session = find(id)
-      await awake(session)
-      const chosen = await agents.choose(id, model)
-      record(session, { type: "model_chosen", model: chosen })
-      return chosen
-    },
+    ...createChoosing({ agents, defaults, find, awake, record }),
 
-    /** The Models there are to choose from, and the Default Model. */
-    async models(): Promise<{ models: Model[]; default: ModelChoice | null }> {
-      const models = (await agents.models()).map((m) => ({
-        ...m,
-        thinking: [...m.thinking],
-      }))
-      return { models, default: defaults.read() }
-    },
-
-    /** New Sessions open on `model`. Open Sessions don't change. */
-    saveDefaultModel(model: ModelChoice) {
-      defaults.save(model)
-    },
+    ...suggesting.setting,
 
     ...createListing({
       find,

@@ -2,11 +2,13 @@ import { expect, test } from "vitest"
 
 import {
   ClientMessage,
+  Conversation,
   HostMessage,
   ModelProvider,
   SignInStep,
   emptyConversation,
   foldEvents,
+  isProgress,
   type Event,
 } from "./index.ts"
 
@@ -349,4 +351,22 @@ test("thinking a Run settles on has ended, when unknown", () => {
     { type: "run_settled", stopped: true },
   ])
   expect(conversation.items[1]).toMatchObject({ kind: "thinking", ended: true })
+})
+
+test("a Suggested Prompt stands until a Prompt starts the next Run", () => {
+  const settled: Event[] = [
+    { type: "prompted", text: "Add a --json flag" },
+    { type: "run_started" },
+    { type: "run_settled" },
+    { type: "prompt_suggested", text: "commit this" },
+  ]
+  expect(isProgress(settled[3]!)).toBe(true)
+  expect(foldEvents(settled).suggested).toBe("commit this")
+  const next = foldEvents([
+    ...settled,
+    { type: "prompted", text: "run the tests" },
+  ])
+  expect(next.suggested).toBeUndefined()
+  expect(next.items.at(-1)).toMatchObject({ text: "run the tests" })
+  expect(Conversation.parse(foldEvents(settled)).suggested).toBe("commit this")
 })

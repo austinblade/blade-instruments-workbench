@@ -135,6 +135,8 @@ export const Conversation = z.object({
   forkedFrom: z.string().min(1).optional(),
   /** Each Delegation's Reports, by its id, once they're handed back. */
   reports: z.record(z.string(), z.array(Report)).optional(),
+  /** The Suggested Prompt, until the next Run starts. */
+  suggested: z.string().optional(),
 })
 export type Conversation = z.infer<typeof Conversation>
 

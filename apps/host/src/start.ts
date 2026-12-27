@@ -16,6 +16,7 @@ import { createTerminals } from "@workbench/terminals"
 import { attachmentFiles } from "./attachment-files.ts"
 import { baseBranchesFile } from "./base-branches.ts"
 import { defaultModelFile } from "./default-model.ts"
+import { suggestingFile } from "./suggesting.ts"
 import { eventLogFiles } from "./event-logs.ts"
 import { createExtensionBroadcaster } from "./extensions-api.ts"
 import { extensionsSettingsFile } from "./extensions-store.ts"
@@ -102,6 +103,7 @@ export async function startHost(options: StartOptions): Promise<StartedHost> {
     agents: options.runtime,
     clock: options.clock ?? systemClock,
     defaults: defaultModelFile(options.stateDir),
+    suggesting: suggestingFile(options.stateDir),
     store: eventLogFiles(options.stateDir),
     attachments: attachmentFiles(options.stateDir),
     skills: skills.catalog,
