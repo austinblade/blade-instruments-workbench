@@ -8,9 +8,9 @@ const notes = "docs/notes.md"
 const markdown = "## Hello Viewer"
 const pane = () => document.querySelector("[data-viewer]")
 
-async function start(path: string, enabled: boolean) {
+export async function start(path: string, id: string, enabled: boolean) {
   const w = world()
-  w.host.extensions.setEnabled(path, enabled)
+  w.host.extensions.setEnabled(path, id, enabled)
   w.sessionId = w.host.openSession(path)
   await w.workbench.start(w.client, `/sessions/${w.sessionId}`)
   await expect.poll(() => w.workbench.sessionOpen).toBe(true)
@@ -27,16 +27,16 @@ function open(path: string) {
 export const extensionSteps: Steps = (step) => {
   step(
     "a Session in {string} with the {string} Extension Enabled",
-    (path: string) => start(path, true)
+    (path: string, id: string) => start(path, id, true)
   )
   step(
     "a Session in {string} with the {string} Extension disabled",
-    (path: string) => start(path, false)
+    (path: string, id: string) => start(path, id, false)
   )
   step(
     "a Session in {string} with {string} open in the Viewer",
     async (path: string, file: string) => {
-      await start(path, true)
+      await start(path, "viewer", true)
       open(file)
       await expect
         .poll(() => pane()?.getAttribute("data-viewer-doc"))
