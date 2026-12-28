@@ -87,6 +87,16 @@ Feature: The Canvas
       Then the Canvas shows the whole of the Tab "Changes to review"
       And the Canvas shows part of the Tabs "Terminal output" and "Files in this Project"
 
+    @web
+    Scenario: Tabs that don't fit have a scroll bar to drag
+      Given a Session "fix the importer" in "~/dev/tally" is open
+      And the Document offers Canvas Views "Terminal output", "Changes to review", and "Files in this Project"
+      And the Canvas is open with Tab "Terminal output"
+      Then the Canvas Tabs have no scroll bar
+      When the Canvas is open with Tabs "Changes to review" and "Files in this Project"
+      Then the Canvas Tabs' scroll bar is at the end
+      When I drag the Canvas Tabs' scroll bar to the start
+      Then the Canvas shows the whole of the Tab "Terminal output"
   Rule: Each Document remembers its own Canvas Tabs and open state
 
     @web

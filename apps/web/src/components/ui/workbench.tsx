@@ -65,10 +65,11 @@ const OTHER_SIDE = { left: 'right', right: 'left' } as const
 const SIDE_NAME = { left: 'primary side bar', right: 'secondary side bar' }
 
 /**
- * Places an element measured at runtime (a drop line between two tabs) by
+ * Places an element measured at runtime (a drop line between two tabs, a
+ * scroll bar's thumb) by
  * writing its style through a ref, since its position is not a class.
  */
-function place(style: Partial<Pick<CSSStyleDeclaration, 'left'>>) {
+function place(style: Partial<Pick<CSSStyleDeclaration, 'left' | 'width'>>) {
   return (element: HTMLElement | null) => {
     if (element) Object.assign(element.style, style)
   }
@@ -1003,6 +1004,62 @@ function ViewBadge({ badge }: Pick<WorkbenchView, 'badge'>) {
 const PEEK = 56
 
 /**
+ * A tab strip's scroll bar: the part of the line under the strip that its
+ * tabs in view stand over, drawn heavier. It can be dragged, and is only
+ * there while the tabs don't fit. For the pointer alone: the keyboard moves
+ * by tab.
+ */
+function StripScrollBar({ listRef, ids }: { listRef: React.RefObject<HTMLDivElement | null>; ids: string[] }) {
+  const [thumb, setThumb] = React.useState<{ left: string; width: string }>()
+  const grabbed = React.useRef<{ x: number; from: number }>(undefined)
+  React.useEffect(() => {
+    const list = listRef.current
+    if (!list) return
+    const measure = () => {
+      const { scrollLeft, clientWidth, scrollWidth } = list
+      const percent = (pixels: number) => `${(pixels / scrollWidth) * 100}%`
+      setThumb(
+        scrollWidth > clientWidth + 1 ? { left: percent(scrollLeft), width: percent(clientWidth) } : undefined,
+      )
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(list)
+    for (const child of Array.from(list.children)) observer.observe(child)
+    list.addEventListener('scroll', measure)
+    return () => {
+      observer.disconnect()
+      list.removeEventListener('scroll', measure)
+    }
+  }, [listRef, ids])
+  if (!thumb) return null
+  return (
+    <div aria-hidden data-slot="workbench-tabs-scrollbar" className="pointer-events-none absolute inset-x-0 -bottom-px h-2">
+      <div
+        ref={place(thumb)}
+        // Taller than the line it draws, to be easy to grab.
+        className="group/thumb pointer-events-auto absolute inset-y-0 flex touch-none flex-col justify-end"
+        onPointerDown={(event) => {
+          event.preventDefault()
+          event.currentTarget.setPointerCapture(event.pointerId)
+          grabbed.current = { x: event.clientX, from: listRef.current?.scrollLeft ?? 0 }
+        }}
+        onPointerMove={(event) => {
+          const list = listRef.current
+          if (!list || !grabbed.current) return
+          const { x, from } = grabbed.current
+          list.scrollLeft = from + ((event.clientX - x) * list.scrollWidth) / list.clientWidth
+        }}
+        onLostPointerCapture={() => (grabbed.current = undefined)}
+      >
+        <div className="h-px bg-muted-foreground/50 group-hover/strip:bg-muted-foreground group-active/thumb:bg-foreground" />
+        <div className="h-px bg-muted-foreground/50 group-hover/strip:bg-muted-foreground group-active/thumb:bg-foreground" />
+      </div>
+    </div>
+  )
+}
+
+/**
  * A tabs side's top row: its open tabs followed inline by a searchable +
  * picker that lists offered views and open tabs, then ⤢ to maximize and any
  * caller actions at the far right. Tabs drag to reorder; right-click one for
@@ -1071,7 +1128,7 @@ function WorkbenchTabStrip({
     if (!refocus.current) return
     refocus.current = false
     if (view[side]) focusTab(view[side])
-    else listRef.current?.parentElement?.querySelector<HTMLElement>('[data-tab-add]')?.focus()
+    else listRef.current?.closest('[data-slot=workbench-tabs]')?.querySelector<HTMLElement>('[data-tab-add]')?.focus()
   })
 
   // The strip scrolls within itself when its tabs don't fit, and whichever
@@ -1092,132 +1149,135 @@ function WorkbenchTabStrip({
 
   return (
     <div data-slot="workbench-tabs" data-side={side} className="flex h-10 shrink-0 items-center gap-1 border-b px-2">
-      <div className="flex min-w-0 flex-1 items-center gap-1">
-        <div
-          ref={listRef}
-          role="tablist"
-          aria-label={side === 'left' ? 'Primary views' : 'Secondary views'}
-          data-drop-target={drop ? '' : undefined}
-          className="relative flex min-w-0 items-center gap-1 overflow-x-auto scrollbar-none"
-          onKeyDown={(event) => {
-            // Delete closes the focused tab (Backspace is the Mac's Delete key).
-            if (event.key === 'Delete' || event.key === 'Backspace') {
-              const id = (event.target as HTMLElement).closest<HTMLElement>('[data-slot=workbench-tab]')?.dataset.tab
+      <div className="flex h-full min-w-0 flex-1 items-center gap-1">
+        <div className="group/strip relative flex h-full min-w-0 items-center">
+          <div
+            ref={listRef}
+            role="tablist"
+            aria-label={side === 'left' ? 'Primary views' : 'Secondary views'}
+            data-drop-target={drop ? '' : undefined}
+            className="relative flex min-w-0 items-center gap-1 overflow-x-auto scrollbar-none"
+            onKeyDown={(event) => {
+              // Delete closes the focused tab (Backspace is the Mac's Delete key).
+              if (event.key === 'Delete' || event.key === 'Backspace') {
+                const id = (event.target as HTMLElement).closest<HTMLElement>('[data-slot=workbench-tab]')?.dataset.tab
+                if (!id) return
+                event.preventDefault()
+                closeFromKeyboard(id)
+                return
+              }
+              if ((event.target as HTMLElement).getAttribute('role') !== 'tab') return
+              const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key]
+              if (!step || !view[side]) return
+              event.preventDefault()
+              const next = ids[(ids.indexOf(view[side]) + step + ids.length) % ids.length]
+              show(next)
+              focusTab(next)
+            }}
+            onDragOver={(event) => {
+              if (!event.dataTransfer.types.includes(dragType)) return
+              event.preventDefault()
+              event.dataTransfer.dropEffect = 'move'
+              const next = dropTarget(event)
+              if (next?.index !== drop?.index || next?.left !== drop?.left) setDrop(next)
+            }}
+            onDragLeave={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget as Node)) setDrop(undefined)
+            }}
+            onDrop={(event) => {
+              const id = event.dataTransfer.getData(dragType)
+              setDrop(undefined)
               if (!id) return
               event.preventDefault()
-              closeFromKeyboard(id)
-              return
-            }
-            if ((event.target as HTMLElement).getAttribute('role') !== 'tab') return
-            const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key]
-            if (!step || !view[side]) return
-            event.preventDefault()
-            const next = ids[(ids.indexOf(view[side]) + step + ids.length) % ids.length]
-            show(next)
-            focusTab(next)
-          }}
-          onDragOver={(event) => {
-            if (!event.dataTransfer.types.includes(dragType)) return
-            event.preventDefault()
-            event.dataTransfer.dropEffect = 'move'
-            const next = dropTarget(event)
-            if (next?.index !== drop?.index || next?.left !== drop?.left) setDrop(next)
-          }}
-          onDragLeave={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget as Node)) setDrop(undefined)
-          }}
-          onDrop={(event) => {
-            const id = event.dataTransfer.getData(dragType)
-            setDrop(undefined)
-            if (!id) return
-            event.preventDefault()
-            const target = dropTarget(event)
-            if (target) moveTab(id, target.index)
-          }}
-        >
-          {ids.map((id, index) => {
-            const item = views.find((candidate) => candidate.id === id)
-            if (!item) return null
-            const selected = id === view[side]
-            return (
-              <ContextMenu key={id}>
-                <ContextMenuTrigger asChild>
-                  <div
-                    data-slot="workbench-tab"
-                    data-tab={id}
-                    data-state={selected ? 'active' : 'inactive'}
-                    data-dragging={dragging === id || undefined}
-                    draggable
-                    onDragStart={(event) => {
-                      event.dataTransfer.setData(dragType, id)
-                      event.dataTransfer.effectAllowed = 'move'
-                      setDragging(id)
-                    }}
-                    onDragEnd={() => setDragging(undefined)}
-                    // A middle click closes, as in a browser.
-                    onAuxClick={(event) => {
-                      if (event.button === 1) closeTab(id)
-                    }}
-                    // Tabs keep their names, and the strip scrolls: squeezed,
-                    // two with alike names would read the same.
-                    className="group/tab relative flex h-7 max-w-56 shrink-0 items-center border border-transparent bg-sidebar-accent/50 text-muted-foreground hover:bg-sidebar-accent hover:text-foreground data-dragging:opacity-40 data-[state=active]:border-border data-[state=active]:bg-sidebar-accent data-[state=active]:text-foreground"
-                  >
-                    <button
-                      type="button"
-                      role="tab"
-                      id={tabId(group, side, id)}
-                      aria-selected={selected}
-                      aria-label={badgedLabel(item)}
-                      aria-keyshortcuts="Delete"
-                      tabIndex={selected ? 0 : -1}
-                      onClick={() => show(id)}
-                      // Inside the strip, which scrolls and so clips an outline drawn outside.
-                      className="flex h-full min-w-0 items-center gap-2 pr-1 pl-2 text-small font-medium focus-visible:-outline-offset-1 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+              const target = dropTarget(event)
+              if (target) moveTab(id, target.index)
+            }}
+          >
+            {ids.map((id, index) => {
+              const item = views.find((candidate) => candidate.id === id)
+              if (!item) return null
+              const selected = id === view[side]
+              return (
+                <ContextMenu key={id}>
+                  <ContextMenuTrigger asChild>
+                    <div
+                      data-slot="workbench-tab"
+                      data-tab={id}
+                      data-state={selected ? 'active' : 'inactive'}
+                      data-dragging={dragging === id || undefined}
+                      draggable
+                      onDragStart={(event) => {
+                        event.dataTransfer.setData(dragType, id)
+                        event.dataTransfer.effectAllowed = 'move'
+                        setDragging(id)
+                      }}
+                      onDragEnd={() => setDragging(undefined)}
+                      // A middle click closes, as in a browser.
+                      onAuxClick={(event) => {
+                        if (event.button === 1) closeTab(id)
+                      }}
+                      // Tabs keep their names, and the strip scrolls: squeezed,
+                      // two with alike names would read the same.
+                      className="group/tab relative flex h-7 max-w-56 shrink-0 items-center border border-transparent bg-sidebar-accent/50 text-muted-foreground hover:bg-sidebar-accent hover:text-foreground data-dragging:opacity-40 data-[state=active]:border-border data-[state=active]:bg-sidebar-accent data-[state=active]:text-foreground"
                     >
-                      {item.icon}
-                      <span className="truncate">{item.label}</span>
-                      <ViewBadge badge={item.badge} />
-                    </button>
-                    {/* The showing tab's close is the next Tab stop after it;
-                        the others are reached by showing them first. */}
-                    <button
-                      type="button"
-                      data-slot="workbench-tab-close"
-                      aria-label={`Close ${item.label}`}
-                      tabIndex={selected ? 0 : -1}
-                      onClick={(event) => (event.detail === 0 ? closeFromKeyboard(id) : closeTab(id))}
-                      className="mr-1 flex size-5 shrink-0 items-center justify-center opacity-0 group-focus-within/tab:opacity-100 group-hover/tab:opacity-100 group-data-[state=active]/tab:opacity-100 hover:bg-background focus-visible:-outline-offset-1 [&_svg]:size-3"
-                    >
-                      <XIcon />
-                    </button>
-                  </div>
-                </ContextMenuTrigger>
-                <ContextMenuContent>
-                  <ContextMenuItem onSelect={() => closeTab(id)}>Close</ContextMenuItem>
-                  <ContextMenuItem disabled={ids.length === 1} onSelect={() => closeOtherTabs(id)}>
-                    Close others
-                  </ContextMenuItem>
-                  <ContextMenuSeparator />
-                  <ContextMenuItem disabled={index === 0} onSelect={() => moveTab(id, index - 1)}>
-                    Move left
-                  </ContextMenuItem>
-                  <ContextMenuItem disabled={index === ids.length - 1} onSelect={() => moveTab(id, index + 1)}>
-                    Move right
-                  </ContextMenuItem>
-                  <ContextMenuSeparator />
-                  <ContextMenuItem onSelect={() => move(id, other, Infinity)}>Move to {SIDE_NAME[other]}</ContextMenuItem>
-                </ContextMenuContent>
-              </ContextMenu>
-            )
-          })}
-          {drop && (
-            <div
-              aria-hidden
-              // The line sits between two tabs, so it is placed by measurement.
-              ref={place({ left: `${drop.left}px` })}
-              className="pointer-events-none absolute inset-y-1 w-px -translate-x-1/2 bg-primary"
-            />
-          )}
+                      <button
+                        type="button"
+                        role="tab"
+                        id={tabId(group, side, id)}
+                        aria-selected={selected}
+                        aria-label={badgedLabel(item)}
+                        aria-keyshortcuts="Delete"
+                        tabIndex={selected ? 0 : -1}
+                        onClick={() => show(id)}
+                        // Inside the strip, which scrolls and so clips an outline drawn outside.
+                        className="flex h-full min-w-0 items-center gap-2 pr-1 pl-2 text-small font-medium focus-visible:-outline-offset-1 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+                      >
+                        {item.icon}
+                        <span className="truncate">{item.label}</span>
+                        <ViewBadge badge={item.badge} />
+                      </button>
+                      {/* The showing tab's close is the next Tab stop after it;
+                          the others are reached by showing them first. */}
+                      <button
+                        type="button"
+                        data-slot="workbench-tab-close"
+                        aria-label={`Close ${item.label}`}
+                        tabIndex={selected ? 0 : -1}
+                        onClick={(event) => (event.detail === 0 ? closeFromKeyboard(id) : closeTab(id))}
+                        className="mr-1 flex size-5 shrink-0 items-center justify-center opacity-0 group-focus-within/tab:opacity-100 group-hover/tab:opacity-100 group-data-[state=active]/tab:opacity-100 hover:bg-background focus-visible:-outline-offset-1 [&_svg]:size-3"
+                      >
+                        <XIcon />
+                      </button>
+                    </div>
+                  </ContextMenuTrigger>
+                  <ContextMenuContent>
+                    <ContextMenuItem onSelect={() => closeTab(id)}>Close</ContextMenuItem>
+                    <ContextMenuItem disabled={ids.length === 1} onSelect={() => closeOtherTabs(id)}>
+                      Close others
+                    </ContextMenuItem>
+                    <ContextMenuSeparator />
+                    <ContextMenuItem disabled={index === 0} onSelect={() => moveTab(id, index - 1)}>
+                      Move left
+                    </ContextMenuItem>
+                    <ContextMenuItem disabled={index === ids.length - 1} onSelect={() => moveTab(id, index + 1)}>
+                      Move right
+                    </ContextMenuItem>
+                    <ContextMenuSeparator />
+                    <ContextMenuItem onSelect={() => move(id, other, Infinity)}>Move to {SIDE_NAME[other]}</ContextMenuItem>
+                  </ContextMenuContent>
+                </ContextMenu>
+              )
+            })}
+            {drop && (
+              <div
+                aria-hidden
+                // The line sits between two tabs, so it is placed by measurement.
+                ref={place({ left: `${drop.left}px` })}
+                className="pointer-events-none absolute inset-y-1 w-px -translate-x-1/2 bg-primary"
+              />
+            )}
+          </div>
+          <StripScrollBar listRef={listRef} ids={ids} />
         </div>
         <WorkbenchTabPicker side={side} open={pickerOpen} onOpenChange={onPickerOpenChange} />
       </div>

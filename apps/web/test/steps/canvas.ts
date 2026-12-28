@@ -1,5 +1,5 @@
 import { expect } from "vitest"
-import { page } from "vitest/browser"
+import { page, userEvent } from "vitest/browser"
 
 import type { Steps } from "../features"
 import { world } from "../world"
@@ -243,6 +243,25 @@ export const canvasSteps: Steps = (step) => {
   }
   step("the Canvas shows the whole of the Tab {string}", (label: string) =>
     poll(() => inView(label)).toBeCloseTo(1)
+  )
+  const scrollBar = () =>
+    canvasTabs()?.querySelector<HTMLElement>(
+      "[data-slot=workbench-tabs-scrollbar]"
+    ) ?? null
+  step("the Canvas Tabs have no scroll bar", () => poll(scrollBar).toBeNull())
+  step("the Canvas Tabs' scroll bar is at the end", () =>
+    poll(() => {
+      const bar = scrollBar()?.getBoundingClientRect()
+      const thumb = scrollBar()?.firstElementChild?.getBoundingClientRect()
+      return bar && thumb && Math.abs(bar.right - thumb.right) < 1
+    }).toBe(true)
+  )
+  step("I drag the Canvas Tabs' scroll bar to the start", () =>
+    userEvent.dragAndDrop(scrollBar()!.firstElementChild!, scrollBar()!, {
+      sourcePosition: { x: 60, y: 6 },
+      targetPosition: { x: 1, y: 6 },
+      force: true,
+    })
   )
   step(
     "the Canvas shows part of the Tabs {string} and {string}",
