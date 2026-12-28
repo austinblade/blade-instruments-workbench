@@ -16,9 +16,11 @@ const STATE_DIR = join(ROOT, "state")
 const checks: [string, boolean][] = []
 const check = (name: string, ok: boolean) => checks.push([name, ok])
 
+// Run by an Agent in the Workbench, this would make Electron plain Node.
+const { ELECTRON_RUN_AS_NODE: _, ...inherited } = process.env
 const desktop = await electron.launch({
   args: [APP, `--user-data-dir=${join(ROOT, "user-data")}`],
-  env: { ...process.env, WORKBENCH_STATE_DIR: STATE_DIR },
+  env: { ...inherited, WORKBENCH_STATE_DIR: STATE_DIR },
 })
 try {
   const page = await desktop.firstWindow()

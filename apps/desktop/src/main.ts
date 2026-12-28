@@ -26,6 +26,7 @@ import { DesktopUpdates, CHECK_EVERY_MS } from "./updates.ts"
 import { lendUpdates } from "./updates-bridge.ts"
 
 const PATHS = desktopPaths(app.isPackaged)
+const STATE_DIR = stateDirFrom()
 const HIDDEN = process.env.WORKBENCH_HIDE_WINDOWS === "1"
 const UPDATE_FEED = process.env.WORKBENCH_UPDATE_FEED
 // From source, any change to the code is a new Version, so a Host running
@@ -39,12 +40,13 @@ const CUSTOM_TITLE_BAR = process.platform === "darwin"
 
 let window: BrowserWindow | undefined
 
-// Installed, Electron's own data goes beside the State Dir, not in it:
-// both would otherwise be "Workbench" under Application Support.
-if (app.isPackaged && !app.commandLine.hasSwitch("user-data-dir"))
-  app.setPath("userData", join(app.getPath("appData"), "Workbench Desktop"))
+// Electron's own data goes beside the State Dir, not in it: "Workbench
+// Desktop" installed, "Workbench Dev Desktop" from source. The single
+// instance lock is kept there, so each State Dir has its own Desktop.
+if (!app.commandLine.hasSwitch("user-data-dir"))
+  app.setPath("userData", `${STATE_DIR} Desktop`)
 
-// One Desktop at a time, so two never start a Host each on one State Dir.
+// One Desktop at a time on a State Dir, so two never start a Host each on one State Dir.
 if (!app.requestSingleInstanceLock()) app.exit(0)
 app.on("second-instance", () => {
   if (window?.isMinimized()) window.restore()
@@ -54,7 +56,7 @@ app.on("second-instance", () => {
 app.whenReady().then(async () => {
   if (HIDDEN) app.dock?.hide()
   const host = await openLocalHost({
-    stateDir: stateDirFrom(),
+    stateDir: STATE_DIR,
     version: VERSION,
     execPath: process.execPath,
     entry: PATHS.hostEntry,

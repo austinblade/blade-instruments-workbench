@@ -74,6 +74,7 @@ _Avoid_: shutdown, kill
 **State Dir**:
 Where a Host keeps everything that is the workbench's: the Sessions' Event
 Logs, the Default Model, Project Settings, Extension documents, the
-private agent directory, the Host record. It is
+private agent directory, the Host record. The installed app and a checkout
+each have their own, so developing the workbench leaves the real one alone. It is
 never in this repo and never in `~/.pi`.
 _Avoid_: config root, `.state`, cache

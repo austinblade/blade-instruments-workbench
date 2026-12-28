@@ -37,9 +37,16 @@ below.
   `pnpm desktop` opens it in Electron. `pnpm dev` is Vite's dev server on
   the running Host: start one first, then open the paired URL `pnpm pair`
   prints.
-- One Host per State Dir. From source, a Host's Version is a fingerprint of
-  its code, so Desktop replaces a Host running older code. Use
-  `WORKBENCH_STATE_DIR` for a second, throwaway Host.
+- The installed app is the owner's, and may be running you. From source,
+  everything uses its own State Dir, `Workbench Dev` (Desktop's own data is
+  beside it), so it never touches the app's. Never point
+  `WORKBENCH_STATE_DIR` at the app's `Workbench`, or stop its processes.
+- One Host, and one Desktop, per State Dir. From source, a Host's Version is
+  a fingerprint of its code, so Desktop replaces a Host running other code.
+  Every worktree shares `Workbench Dev`: set `WORKBENCH_STATE_DIR` to a
+  folder of your own to run beside another worktree.
+- An app packaged locally is the real app, State Dir and all: don't open it
+  while the installed one is in use.
 - First run: `pnpm install`, then `pnpm exec playwright install chromium`.
   `pnpm --filter @workbench/desktop smoke` checks Desktop's window by hand.
 - `pnpm --filter @workbench/desktop package` builds Workbench.app, a DMG

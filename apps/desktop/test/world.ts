@@ -63,8 +63,10 @@ export class World {
   private someClient: HostClient | undefined
 
   private get env() {
+    // Run by an Agent in the Workbench, this would make Electron plain Node.
+    const { ELECTRON_RUN_AS_NODE: _, ...inherited } = process.env
     return {
-      ...process.env,
+      ...inherited,
       HOME: this.home,
       WORKBENCH_STATE_DIR: this.stateDir,
       WORKBENCH_HOST_ENTRY: SCRIPTED_HOST,

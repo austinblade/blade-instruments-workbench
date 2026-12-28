@@ -29,23 +29,27 @@ const inside = (path: string, folder: string | undefined) => {
 
 /**
  * Where this Host keeps what is the workbench's (apps/host/CONTEXT.md):
- * `WORKBENCH_STATE_DIR` if set, else the OS's place for app data. Never in
- * this repository, and never in ~/.pi.
+ * `WORKBENCH_STATE_DIR` if set, else the OS's place for app data. From
+ * source that is "Workbench Dev", so developing the workbench never adopts,
+ * replaces or writes to the installed app's Host. Never in this repository,
+ * and never in ~/.pi.
  */
 export function stateDirFrom(
   env: Record<string, string | undefined> = process.env,
   platform: string = process.platform,
-  home: string = homedir()
+  home: string = homedir(),
+  fromSource: boolean = REPO !== undefined
 ) {
+  const name = fromSource ? "Workbench Dev" : "Workbench"
   const dir = resolve(
     env.WORKBENCH_STATE_DIR ??
       (platform === "darwin"
-        ? join(home, "Library", "Application Support", "Workbench")
+        ? join(home, "Library", "Application Support", name)
         : platform === "win32"
-          ? join(env.APPDATA ?? join(home, "AppData", "Roaming"), "Workbench")
+          ? join(env.APPDATA ?? join(home, "AppData", "Roaming"), name)
           : join(
               env.XDG_STATE_HOME ?? join(home, ".local", "state"),
-              "workbench"
+              fromSource ? "workbench-dev" : "workbench"
             ))
   )
   if (inside(dir, REPO) || inside(dir, join(home, ".pi")))

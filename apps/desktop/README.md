@@ -5,7 +5,8 @@ The Electron app around the Workbench (adr/0002). Its words are in
 
 - `pnpm desktop` runs it from source: `electron .` on `src/main.ts`, with
   the Host from `apps/host/src/main.ts` and the Workbench from
-  `apps/web/dist/client`.
+  `apps/web/dist/client`. It runs beside the installed app, on its own
+  State Dir (`Workbench Dev`), Host and sign-in.
 - `pnpm --filter @workbench/desktop package` builds it as an app for
   Apple Silicon (adr/0011), with `scripts/package.ts`:
   `release/mac-arm64/Workbench.app`, `release/Workbench-<version>-arm64.dmg`

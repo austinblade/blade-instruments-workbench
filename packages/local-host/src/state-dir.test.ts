@@ -48,14 +48,26 @@ test("only the token itself is the token", () => {
 })
 
 test("the State Dir is the OS's place for app data unless the env says", () => {
-  expect(stateDirFrom({}, "darwin", "/Users/me")).toBe(
+  expect(stateDirFrom({}, "darwin", "/Users/me", false)).toBe(
     "/Users/me/Library/Application Support/Workbench"
   )
-  expect(stateDirFrom({}, "linux", "/home/me")).toBe(
+  expect(stateDirFrom({}, "linux", "/home/me", false)).toBe(
     "/home/me/.local/state/workbench"
   )
   expect(stateDirFrom({ WORKBENCH_STATE_DIR: dir }, "linux", "/home/me")).toBe(
     dir
+  )
+})
+
+test("from source, the State Dir is not the installed app's", () => {
+  expect(stateDirFrom({}, "darwin", "/Users/me")).toBe(
+    "/Users/me/Library/Application Support/Workbench Dev"
+  )
+  expect(stateDirFrom({}, "linux", "/home/me")).toBe(
+    "/home/me/.local/state/workbench-dev"
+  )
+  expect(stateDirFrom({ APPDATA: "/roaming" }, "win32", "/home/me")).toBe(
+    "/roaming/Workbench Dev"
   )
 })
 

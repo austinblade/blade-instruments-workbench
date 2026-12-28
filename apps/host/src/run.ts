@@ -4,7 +4,8 @@
 //
 //   WORKBENCH_HOST_PORT  the port on 127.0.0.1; 0 (the default) takes a free one
 //   WORKBENCH_WEB_DIR    the built Workbench; apps/web/dist/client by default
-//   WORKBENCH_STATE_DIR  the State Dir; the OS's app-data folder by default
+//   WORKBENCH_STATE_DIR  the State Dir; by default "Workbench" in the OS's
+//                        app-data folder, or "Workbench Dev" from source
 //   WORKBENCH_VERSION    the Version it reports; a fingerprint of its code by
 //                        default. Desktop sets its own (adr/0001).
 //
