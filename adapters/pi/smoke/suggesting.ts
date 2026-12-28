@@ -8,7 +8,7 @@ import { bounded, until } from "./waiting.ts"
 /**
  * A guess at my next Prompt, in a Session whose Run settled: the session's
  * model asked beside the conversation, never in the Agent's memory; a
- * Prompt sent meanwhile aborts the guess. Three model requests.
+ * Prompt sent meanwhile aborts the guess. Then a Title, asked the same way.
  */
 export async function suggesting(
   runtime: AgentRuntime,
@@ -40,4 +40,11 @@ export async function suggesting(
   const next = JSON.stringify(model.requests.at(-1)?.messages)
   assert.ok(next.includes("commit this"), next)
   assert.ok(!next.includes("[NEXT MESSAGE]"), next)
+
+  model.next({ text: '"Export as JSON."' })
+  const titleAt = model.requests.length
+  assert.equal(await runtime.title(sessionId), "Export as JSON")
+  const titled = JSON.stringify(model.requests[titleAt]?.messages)
+  assert.ok(titled.includes("[SESSION TITLE]"), titled)
+  assert.ok(!titled.includes("[NEXT MESSAGE]"), titled)
 }

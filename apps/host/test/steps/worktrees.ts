@@ -16,6 +16,12 @@ import { world } from "../world.ts"
 /** The Worktree a Scenario made last, as the Host made it. */
 let worktree: string | undefined
 
+/** "That Worktree": its folder. */
+export function currentWorktree() {
+  if (!worktree) throw new Error("No Worktree yet: make one first")
+  return worktree
+}
+
 /** A git repository at `path`, with one commit. */
 export async function repository(path: string) {
   const w = world()
@@ -58,8 +64,7 @@ export const worktreeSteps: Steps = (step) => {
   )
 
   step("a Session in that Worktree", async () => {
-    if (!worktree) throw new Error("No Worktree yet: make one first")
-    await openIn(worktree)
+    await openIn(currentWorktree())
   })
 
   step(
@@ -85,11 +90,15 @@ export const worktreeSteps: Steps = (step) => {
   step(
     "the Session's Project is {string} on branch {string}",
     async (path: string, branch: string) => {
-      const session = (await listed()).find((s) => s.id === world().sessionId)
-      expect(session).toMatchObject({
-        project: worktree,
-        worktree: { repository: world().path(path), branch },
-      })
+      await expect
+        .poll(
+          async () => (await listed()).find((s) => s.id === world().sessionId),
+          { timeout: 3000 }
+        )
+        .toMatchObject({
+          project: worktree,
+          worktree: { repository: world().path(path), branch },
+        })
     }
   )
 

@@ -16,6 +16,7 @@ import {
   createSubagentWorktrees,
   type SubagentWorktrees,
 } from "./subagent-worktrees.ts"
+import { createWorktreeNaming, type WorktreeNaming } from "./worktree-naming.ts"
 
 export type SourceControl = {
   readChanges(project: string): Promise<RepoChanges>
@@ -39,7 +40,8 @@ export type SourceControl = {
   ): Promise<WorktreeCreated>
   readFinishReport(project: string): Promise<FinishReport>
   mergeWorktree(project: string): Promise<MergeOutcome>
-} & SubagentWorktrees
+} & SubagentWorktrees &
+  WorktreeNaming
 
 export function createSourceControl(deps: {
   repository: Repository
@@ -67,6 +69,7 @@ export function createSourceControl(deps: {
 
   return {
     ...createSubagentWorktrees(repository, random),
+    ...createWorktreeNaming(repository, baseBranches),
     readChanges: (project) => repository.changes(project),
     readFileDiff: (project, path, staged) =>
       repository.fileDiff(project, path, staged),

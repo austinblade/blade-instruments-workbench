@@ -2,7 +2,7 @@ import type { BaseBranch } from "@workbench/host-api"
 
 const DEFAULT_CANDIDATES = ["main", "master"] as const
 
-const ADJECTIVES = [
+export const ADJECTIVES = [
   "amber",
   "brisk",
   "calm",
@@ -21,7 +21,7 @@ const ADJECTIVES = [
   "wild",
 ] as const
 
-const NOUNS = [
+export const NOUNS = [
   "brook",
   "cedar",
   "cliff",

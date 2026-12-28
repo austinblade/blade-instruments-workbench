@@ -17,7 +17,7 @@ import { attachmentFiles } from "./attachment-files.ts"
 import { baseBranchesFile } from "./base-branches.ts"
 import { createHostBrowsers } from "./browsers.ts"
 import { defaultModelFile } from "./default-model.ts"
-import { suggestingFile } from "./suggesting.ts"
+import { namingFile, suggestingFile } from "./switches.ts"
 import { eventLogFiles } from "./event-logs.ts"
 import { createExtensionBroadcaster } from "./extensions-api.ts"
 import {
@@ -122,6 +122,7 @@ export async function startHost(options: StartOptions): Promise<StartedHost> {
     clock: options.clock ?? systemClock,
     defaults: defaultModelFile(options.stateDir),
     suggesting: suggestingFile(options.stateDir),
+    naming: namingFile(options.stateDir),
     store: eventLogFiles(options.stateDir),
     attachments: attachmentFiles(options.stateDir),
     skills: skills.catalog,
@@ -134,6 +135,9 @@ export async function startHost(options: StartOptions): Promise<StartedHost> {
       (id) => `${id}@${sessions.describe(id).activeAt}`
     ),
     worktrees: { of: (folder) => repository.worktreeOf(folder) },
+    worktreeNames: {
+      name: (folder, name) => sourceControl.nameWorktree(folder, name),
+    },
     subagentWorktrees: {
       open: (folder, name) =>
         sourceControl.createSubagentWorktree(folder, name),

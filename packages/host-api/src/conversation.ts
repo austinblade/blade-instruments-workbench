@@ -17,6 +17,7 @@ import { DELEGATE_TOOL, Unanswered, type Event } from "./events.ts"
 /** Events about a person's Prompts, rather than the Agent's work. */
 const PROMPT_EVENTS = new Set<Event["type"]>([
   "opened",
+  "titled",
   "renamed",
   "pinned",
   "archived",
@@ -56,6 +57,7 @@ function foldPrompt(conversation: Conversation, event: Event): Conversation {
       return event.forkedFrom
         ? { ...conversation, forkedFrom: event.forkedFrom }
         : conversation
+    case "titled":
     case "renamed":
     case "pinned":
     case "archived":

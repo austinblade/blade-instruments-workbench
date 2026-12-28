@@ -3,6 +3,7 @@ import type { ModelChoice } from "@workbench/host-api"
 import type {
   AttachmentStore,
   DefaultModelStore,
+  NamingStore,
   SessionStore,
   SuggestingStore,
   SkillCatalog,
@@ -23,11 +24,17 @@ export function memoryDefaults(): DefaultModelStore {
   return { read: () => model, save: (chosen) => void (model = chosen) }
 }
 
-/** Suggest a next Prompt, on until turned off, for this run of the Host only. */
-export function memorySuggesting(): SuggestingStore {
+/** A setting that is on until turned off, for this run of the Host only. */
+function memorySwitch() {
   let on = true
-  return { read: () => on, save: (turned) => void (on = turned) }
+  return { read: () => on, save: (turned: boolean) => void (on = turned) }
 }
+
+/** Suggest a next Prompt, for this run of the Host only. */
+export const memorySuggesting = (): SuggestingStore => memorySwitch()
+
+/** Name Sessions automatically, for this run of the Host only. */
+export const memoryNaming = (): NamingStore => memorySwitch()
 
 /** Attachments kept for this run of the Host only. */
 export function memoryAttachments(): AttachmentStore {

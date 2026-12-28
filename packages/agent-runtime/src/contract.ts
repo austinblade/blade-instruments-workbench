@@ -9,6 +9,7 @@ import {
   untilSettled,
   type ContractHarness,
 } from "./contract-harness.ts"
+import { asidesContract } from "./contract-asides.ts"
 import { questionsContract } from "./contract-questions.ts"
 import { skillsContract } from "./contract-skills.ts"
 import type {
@@ -215,6 +216,7 @@ export function agentRuntimeContract(
     })
   })
 
+  asidesContract(name, setup)
   questionsContract(name, setup)
   skillsContract(name, setup)
 
@@ -354,34 +356,6 @@ export function agentRuntimeContract(
       await runtime.stop(id)
       await settled
       expect(events.filter((e) => e.type === "run_started")).toHaveLength(1)
-    })
-
-    test("a guess at the person's next Prompt starts no Run, and the Agent never reads it", async () => {
-      const { runtime, directory, willReply, willGuess, read } = await start()
-      const { id } = await runtime.open(directory)
-      willReply("Done.")
-      const { settled } = untilSettled(runtime, id)
-      await runtime.prompt(id, "Add a --json flag")
-      await settled
-      const after: AgentEvent[] = []
-      const stop = runtime.events(id, (event) => after.push(event))
-      willGuess("commit this")
-      expect(await runtime.suggest(id)).toBe("commit this")
-      stop()
-      // What the Agent says of its last Run may still come; nothing else.
-      expect(after.filter((e) => e.type !== "usage")).toEqual([])
-      expect(read()).toEqual([{ text: "Add a --json flag" }])
-    })
-
-    test("with nothing to guess, there is no Suggested Prompt", async () => {
-      const { runtime, directory, willReply, willGuess } = await start()
-      const { id } = await runtime.open(directory)
-      willReply("Done.")
-      const { settled } = untilSettled(runtime, id)
-      await runtime.prompt(id, "Add a --json flag")
-      await settled
-      willGuess(null)
-      expect(await runtime.suggest(id)).toBeNull()
     })
   })
 }

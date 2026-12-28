@@ -78,6 +78,13 @@ export function unlisted(id: string, project: string): SessionSummary {
   return { id, project, name: null, status: "idle", question: null, ...at }
 }
 
+/** A Session's name, once `event` changes it. */
+function listedName(summary: SessionSummary, event: Event) {
+  if (event.type === "prompted") summary.name ??= event.text
+  if (event.type === "titled") summary.name = event.title
+  if (event.type === "renamed") summary.name = event.name
+}
+
 /** A Session's Status and Question, as its Conversation has them. */
 function listedStatus(summary: SessionSummary, conversation: Conversation) {
   summary.status = conversation.status
@@ -96,6 +103,7 @@ export function listed(
 ) {
   listedSubagent(summary, event, conversation)
   listedStatus(summary, conversation)
+  listedName(summary, event)
   switch (event.type) {
     case "opened":
       summary.activeAt = now
@@ -103,11 +111,7 @@ export function listed(
       if (event.agent) summary.agent = event.agent
       return
     case "prompted":
-      summary.name ??= event.text
       summary.activeAt = now
-      return
-    case "renamed":
-      summary.name = event.name
       return
     case "model_chosen":
       summary.model = event.model

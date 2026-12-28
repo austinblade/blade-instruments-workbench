@@ -9,10 +9,14 @@ import { ChangesView } from "./changes-view"
 
 /**
  * Loads a Session's git Changes and Finish report, refreshes whenever a Run
- * settles, and registers the "Changes" View in the Canvas when the Session's
+ * settles or its Worktree's `branch` is renamed, and registers the "Changes" View in the Canvas when the Session's
  * Project is a git repository.
  */
-export function useChangesView(project: string | undefined, status: Status) {
+export function useChangesView(
+  project: string | undefined,
+  status: Status,
+  branch?: string
+) {
   const host = useHost()
   const [changes, setChanges] = useState<RepoChanges | null>(null)
   const [finish, setFinish] = useState<FinishReport | null>(null)
@@ -50,6 +54,13 @@ export function useChangesView(project: string | undefined, status: Status) {
       void refresh()
     }
   }, [status, refresh])
+
+  const shownBranch = useRef(branch)
+  useEffect(() => {
+    if (shownBranch.current === branch) return
+    shownBranch.current = branch
+    void refresh()
+  }, [branch, refresh])
 
   const count = changes ? changes.staged.length + changes.unstaged.length : 0
 

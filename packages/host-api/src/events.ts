@@ -282,7 +282,16 @@ const ModelChosen = z.object({
 /** The Agent said what the Session has used so far. */
 const UsageReported = z.object({ type: z.literal("usage"), usage: Usage })
 
-/** A person named the Session: its name from now on, not its first Prompt. */
+/**
+ * The Agent gave the Session a Title: its name in place of its first
+ * Prompt, unless a person named it.
+ */
+const Titled = z.object({
+  type: z.literal("titled"),
+  title: z.string().min(1),
+  at: z.number().optional(),
+})
+/** A person named the Session: its name from now on, whatever its Title. */
 const Renamed = z.object({ type: z.literal("renamed"), name: z.string() })
 /** A person pinned the Session, or unpinned it. */
 const Pinned = z.object({ type: z.literal("pinned"), pinned: z.boolean() })
@@ -320,6 +329,7 @@ export const Event = z.discriminatedUnion("type", [
   QuestionAnswered,
   ModelChosen,
   UsageReported,
+  Titled,
   Renamed,
   Pinned,
   Archived,

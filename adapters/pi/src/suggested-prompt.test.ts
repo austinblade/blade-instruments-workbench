@@ -1,6 +1,7 @@
 import { expect, test } from "vitest"
 
-import { endedWell, guessOf } from "./suggested-prompt.ts"
+import { endedWell } from "./beside.ts"
+import { guessOf } from "./suggested-prompt.ts"
 
 test("a guess is the reply's first line, without quotes", () => {
   expect(guessOf("commit this")).toBe("commit this")

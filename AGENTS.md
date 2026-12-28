@@ -15,7 +15,7 @@ outside world in `adapters/`, and optional capability in `extensions/`.
 **Where things stand:** the Features in `features/` are built: Prompt a
 Session, Steer a Run, Choose a model, Sign in, Keep Sessions across Host
 restarts, Answer a Question, Keep my Sessions in the Rail, Know when a
-Session needs me, Read a Transcript, See what the Agent did, Attach to a
+Session needs me, Name Sessions and Worktrees, Read a Transcript, See what the Agent did, Attach to a
 Prompt, Use a skill, Recall a Prompt, Start a Session, Start as a Named Agent, Delegate to Subagents, Rework a conversation, Keyboard and search, The Canvas, Use the browser, and Open the Workbench. The Host runs the
 pinned pi adapter, unsandboxed until nono lands; `WORKBENCH_RUNTIME=fake
 pnpm host` gives canned replies. Tests use the Fake Runtime. Next is

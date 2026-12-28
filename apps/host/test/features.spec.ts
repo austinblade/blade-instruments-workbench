@@ -15,6 +15,7 @@ import { frontDoorSteps } from "./steps/front-door.ts"
 import { keepingSteps } from "./steps/keeping.ts"
 import { listingSteps } from "./steps/listing.ts"
 import { modelSteps } from "./steps/models.ts"
+import { namingSteps } from "./steps/naming.ts"
 import { projectSteps } from "./steps/projects.ts"
 import { questionSteps } from "./steps/questions.ts"
 import { reworkSteps } from "./steps/rework.ts"
@@ -62,6 +63,7 @@ for (const path of features)
       subagentListingSteps,
       frontDoorSteps,
       suggestingSteps,
+      namingSteps,
       reworkSteps,
       sourceControlSteps,
       terminalSteps,

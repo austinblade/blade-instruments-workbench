@@ -10,6 +10,7 @@ import { forRuntime, type Offering } from "./offering.ts"
 /** Metadata or transient Events that aren't copied into a Fork or Clone. */
 const SKIPPED = new Set<Event["type"]>([
   "opened",
+  "titled",
   "renamed",
   "pinned",
   "archived",

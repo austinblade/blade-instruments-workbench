@@ -292,6 +292,12 @@ export interface AgentRuntime {
    * holds up a Prompt sent meanwhile.
    */
   suggest(sessionId: string): Promise<string | null>
+  /**
+   * Title a Session whose Run settled: a few words for what it is about, or
+   * null when there is no saying yet, or it can't. As with a guess, the
+   * asking never enters the Agent's memory, nor holds up a Prompt.
+   */
+  title(sessionId: string): Promise<string | null>
   /** Follow a Session's Events from now on. */
   events(sessionId: string, listener: (event: AgentEvent) => void): Unsubscribe
   /**

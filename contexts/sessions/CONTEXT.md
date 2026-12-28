@@ -8,7 +8,8 @@ workbench sees them, whatever runtime runs them.
 **Session**:
 One conversation with an Agent in a Project. The Agent Runtime stores it,
 and the workbench knows it by an opaque id. It is named by its first
-Prompt until a person **renames** it; then that name is kept. A Fork with
+Prompt, then by its Title, until a person **renames** it; then that name
+is kept. A Fork with
 no Prompt of its own yet carries its original's name until one is sent.
 A Session whose folder is a Worktree (contexts/source-control) is listed
 with its repository and branch, and is one of the repository's Project's
@@ -16,6 +17,15 @@ Sessions: archiving or deleting a Project's Sessions takes its Worktrees'
 too. A Session is listed by its folder's real name, symlinks
 followed, however it was kept.
 _Avoid_: chat, thread, conversation (in names)
+
+**Title**:
+The few words an Agent gives its Session for what it is about, once, when
+a Run settles of its own accord with nothing waiting. A Session a person
+renamed gets none, nor does a Subagent's. Asking for it never enters the
+Agent's memory. The first Session titled in a Worktree names the Worktree
+too (contexts/source-control). The Host asks for one only if **Name
+Sessions automatically** is on.
+_Avoid_: summary, label, auto-name
 
 **Pinned Session**:
 A Session the person has pinned. It stays pinned until they unpin it,

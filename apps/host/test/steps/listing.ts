@@ -117,9 +117,12 @@ export const listingSteps: Steps = (step) => {
     expect(await world().listed()).toMatchObject({ pinned: true })
   })
 
-  step("the Session is named {string}", async (name: string) => {
-    await poll(async () => (await world().listed())?.name).toBe(name)
-  })
+  step(
+    ["the Session is named {string}", "the Session is still named {string}"],
+    async (name: string) => {
+      await poll(async () => (await world().listed())?.name).toBe(name)
+    }
+  )
 
   step("it is archived and not pinned", async () => {
     expect(await world().listed()).toMatchObject({

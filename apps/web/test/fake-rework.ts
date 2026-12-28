@@ -7,6 +7,7 @@ import type {
 
 const SKIPPED = new Set<Event["type"]>([
   "opened",
+  "titled",
   "renamed",
   "pinned",
   "archived",

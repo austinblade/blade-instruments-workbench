@@ -2,12 +2,12 @@
 type Guess = { text: string | Error; held: boolean }
 
 /**
- * The Fake Runtime's guesses at a person's next Prompt (Suggested Prompts),
- * waiting in order, and every Session it was asked to guess in. With none
- * scripted, it has no guess.
+ * The Fake Runtime's guesses, waiting in order: at a person's next Prompt
+ * (Suggested Prompts), or at a Session's Title; and every Session it was
+ * asked to guess in. With none scripted, it has no guess.
  */
 export class FakeGuesses {
-  /** Every Session its Agent was asked to guess the next Prompt in. */
+  /** Every Session its Agent was asked for a guess in. */
   readonly guessed: string[] = []
   private readonly waiting: Guess[] = []
   private readonly held: (() => void)[] = []

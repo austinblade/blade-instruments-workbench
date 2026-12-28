@@ -1,7 +1,7 @@
 import type { UpdateState, Updates } from "@workbench/desktop-bridge"
 import type { SessionSummary } from "@workbench/host-api"
 import { LoaderCircleIcon, RotateCwIcon } from "lucide-react"
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react"
+import { useState, type CSSProperties } from "react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -11,17 +11,19 @@ import {
 } from "@/components/ui/collapsible"
 import { Switch } from "@/components/ui/switch"
 import { desktop } from "@/lib/desktop"
-import { useHost } from "@/modules/connection"
 import { WORKBENCH_VERSION } from "@/lib/version"
 
 import { setAskBeforeDiscarding, useAskBeforeDiscarding } from "./ask-discard"
+import { NameRow, SuggestRow } from "./host-switches"
+import { Row } from "./row"
 import { useHoldingSession, useUpdates } from "./updates"
 
 /*
  * General, in Settings: this copy of the Workbench, and how it stays
  * current. In Desktop, its Update: checked and fetched in the background,
  * installed only when I restart. In a browser, just the version. Whether
- * the Agent suggests my next Prompt, which the Host keeps; and whether
+ * the Agent suggests my next Prompt and names my Sessions, which the Host
+ * keeps (host-switches.tsx); and whether
  * Discard in the Changes View asks first.
  */
 
@@ -41,6 +43,7 @@ export function GeneralSection() {
         />
       )}
       <SuggestRow />
+      <NameRow />
       <AskDiscardRow />
     </div>
   )
@@ -207,46 +210,6 @@ function AutomaticRow({ automatic }: { automatic: boolean }) {
   )
 }
 
-/**
- * Suggest a next Prompt: kept by the Host, which asks for each guess, so
- * turning it off spends nothing. Shown once the Host has said.
- */
-function SuggestRow() {
-  const host = useHost()
-  const [on, setOn] = useState<boolean>()
-  useEffect(() => {
-    let current = true
-    host.suggesting().then(
-      (kept) => current && setOn(kept),
-      () => {}
-    )
-    return () => void (current = false)
-  }, [host])
-  const turn = (next: boolean) => {
-    setOn(next)
-    host.setSuggesting(next).catch(() => setOn(!next))
-  }
-  return (
-    <Row
-      title="Suggest a next Prompt"
-      titleId="settings-suggest-prompt"
-      says={
-        on === false
-          ? "Off. Runs finish with an empty Composer, and no extra requests are made."
-          : "When a Run finishes, the Agent guesses what you’ll ask next and shows it in the empty Composer. Tab takes it. Each guess is a short extra request to the Session’s Model."
-      }
-      action={
-        <Switch
-          aria-labelledby="settings-suggest-prompt"
-          checked={on ?? false}
-          disabled={on === undefined}
-          onCheckedChange={turn}
-        />
-      }
-    />
-  )
-}
-
 function AskDiscardRow() {
   const ask = useAskBeforeDiscarding()
   return (
@@ -317,66 +280,4 @@ function Progress({ percent }: { percent: number }) {
       />
     </div>
   )
-}
-
-/** One setting: what it is and says on the left, its control on the right. */
-function Row({
-  title,
-  titleId,
-  says,
-  meta,
-  mark,
-  live = false,
-  action,
-  children,
-}: {
-  title: string
-  titleId?: string
-  says: string
-  meta?: ReactNode
-  /** The square before the title: an Update ready, installing or failed. */
-  mark?: UpdateMark
-  /** Whether what it says changes as an Update goes. */
-  live?: boolean
-  action?: ReactNode
-  children?: ReactNode
-}) {
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-6 last:border-b-0 last:pb-0">
-      <div className="flex min-w-0 max-w-dialog flex-col gap-1">
-        <p
-          id={titleId}
-          data-update-title
-          className="flex items-center gap-2 text-body font-medium text-foreground"
-        >
-          {mark && <Mark mark={mark} />}
-          {title}
-        </p>
-        <p
-          data-update-says
-          role={live ? "status" : undefined}
-          className="text-small text-muted-foreground"
-        >
-          {says}
-        </p>
-        {children}
-        {meta && (
-          <p className="font-mono text-xs text-muted-foreground">{meta}</p>
-        )}
-      </div>
-      {action}
-    </div>
-  )
-}
-
-export type UpdateMark = "ready" | "installing" | "failed"
-
-/** An Update's square: filled when ready, hollow installing, red failed. */
-export function Mark({ mark }: { mark: UpdateMark }) {
-  const look = {
-    ready: "bg-celadon",
-    installing: "border border-celadon",
-    failed: "bg-vermilion",
-  }[mark]
-  return <span aria-hidden className={`size-2 shrink-0 ${look}`} />
 }

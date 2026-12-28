@@ -42,6 +42,15 @@ export type SuggestingStore = {
 }
 
 /**
+ * Where Name Sessions automatically is kept between runs of the Host:
+ * whether a Session whose Run settles is given a Title.
+ */
+export type NamingStore = {
+  read(): boolean
+  save(on: boolean): void
+}
+
+/**
  * Where each Session's Events are kept, so Sessions outlive the Host
  * (adr/0010). Every Event is appended as it is recorded; a new Host loads
  * them all and folds them back into its Sessions.
@@ -109,6 +118,15 @@ export type FolderCatalog = {
 export type WorktreeCatalog = {
   /** `folder`'s repository and branch, or null if it isn't a Worktree. */
   of(folder: string): Promise<SessionWorktree | null>
+}
+
+/** Naming a Worktree after the work in it. */
+export type WorktreeNames = {
+  /**
+   * Name the Worktree at `folder` for the work called `name`: its branch
+   * from now on, or null if it keeps the one it has.
+   */
+  name(folder: string, name: string): Promise<string | null>
 }
 
 /** A Worktree made for a Subagent: its folder, and its branch. */

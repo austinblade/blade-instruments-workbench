@@ -1,6 +1,7 @@
-import { FakeAccounts, type FakeAccountsOptions } from "./fake-accounts.ts"
+import { FakeAccounts } from "./fake-accounts.ts"
 import { FakeGuesses } from "./fake-guesses.ts"
 import { FakeModels, type FakeModel } from "./fake-models.ts"
+import { replying, type FakeRuntimeOptions } from "./fake-options.ts"
 import { FakeTools } from "./fake-offered-tools.ts"
 import { FakeScripts } from "./fake-scripts.ts"
 import { allows, workRun } from "./fake-run.ts"
@@ -67,14 +68,7 @@ export type {
   Tool,
 } from "./fake-script.ts"
 
-export type FakeRuntimeOptions = FakeAccountsOptions & {
-  /** The reply to a Prompt nothing was scripted for. */
-  reply?: (prompt: string) => ReplyPart[]
-  /** Milliseconds between the words of a Message, so it visibly streams. */
-  wordDelay?: number
-}
-
-const DEFAULT_REPLY = () => ["Done."]
+export type { FakeRuntimeOptions }
 
 export class FakeRuntime implements AgentRuntime {
   readonly capabilities: Capabilities = { steer: true }
@@ -102,6 +96,8 @@ export class FakeRuntime implements AgentRuntime {
   readonly guessed = this.guesses.guessed
   readonly willGuess = this.guesses.will
   readonly letGuess = this.guesses.let
+  /** Its Titles for Sessions, scripted and asked for as its guesses are. */
+  readonly titles = new FakeGuesses()
   /** Whether it can resume a Session it doesn't have open. */
   resumes = true
   /** Unique to this instance, so a restarted Host's new Sessions are new. */
@@ -109,16 +105,11 @@ export class FakeRuntime implements AgentRuntime {
   private readonly catalog = new FakeModels()
   private readonly sessions = new Map<string, Kept>()
   private readonly scripts = new FakeScripts()
-  private readonly options: Required<
-    Pick<FakeRuntimeOptions, "reply" | "wordDelay">
-  >
+  private readonly options: ReturnType<typeof replying>
   private readonly accounts: FakeAccounts
   private ids = 0
   constructor(options: FakeRuntimeOptions = {}) {
-    this.options = {
-      reply: options.reply ?? DEFAULT_REPLY,
-      wordDelay: options.wordDelay ?? 0,
-    }
+    this.options = replying(options)
     // A waiting Agent takes up the Accounts as they change; a working one
     // when it settles (`settle`).
     this.accounts = new FakeAccounts(options, () => {
@@ -313,6 +304,11 @@ export class FakeRuntime implements AgentRuntime {
   async suggest(sessionId: string) {
     this.find(sessionId)
     return this.guesses.guess(sessionId)
+  }
+
+  async title(sessionId: string) {
+    this.find(sessionId)
+    return this.titles.guess(sessionId)
   }
 
   events(

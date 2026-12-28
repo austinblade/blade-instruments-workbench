@@ -16,26 +16,31 @@ import type {
   Clock,
   DefaultModelStore,
   FolderCatalog,
+  NamingStore,
   SessionStore,
   SkillCatalog,
   SubagentWorktrees,
   SuggestingStore,
   ToolCatalog,
   WorktreeCatalog,
+  WorktreeNames,
 } from "./ports/index.ts"
 import {
   forgetful,
   memoryAttachments,
   memoryDefaults,
+  memoryNaming,
   memorySuggesting,
   noAgents,
   noSkills,
 } from "./ports/memory.ts"
 import { UnknownSession } from "./errors.ts"
 import { createChoosing } from "./choosing.ts"
+import { LISTED, TIMED } from "./event-kinds.ts"
 import { createDelegating } from "./delegating.ts"
 import { createListing } from "./listing.ts"
 import { createNamedAgents } from "./named-agents.ts"
+import { createNaming } from "./naming.ts"
 import { createOpening } from "./opening.ts"
 import { createOffering } from "./offering.ts"
 import { createPlacing } from "./placing.ts"
@@ -53,6 +58,8 @@ export type SessionsOptions = {
   defaults?: DefaultModelStore
   /** Suggest a next Prompt; on, for this Host only, if absent. */
   suggesting?: SuggestingStore
+  /** Name Sessions automatically; on, for this Host only, if absent. */
+  naming?: NamingStore
   /** Where Sessions are kept between Hosts; for this Host only if absent. */
   store?: SessionStore
   /** Where what Prompts carry is kept; for this Host only if absent. */
@@ -67,6 +74,8 @@ export type SessionsOptions = {
   subagentWorktrees?: SubagentWorktrees
   /** Which Session folders are Worktrees; none if absent. */
   worktrees?: WorktreeCatalog
+  /** Names Worktrees after their Sessions; none is named if absent. */
+  worktreeNames?: WorktreeNames
   /** Session folders' real names; each kept as it was if absent. */
   folders?: FolderCatalog
   /** Release capabilities tied to a deleted Session. */
@@ -86,27 +95,6 @@ export type Hold = {
   detach(): void
 }
 
-/** Events the Host stamps with when they happened. */
-const TIMED = new Set<Event["type"]>([
-  "thinking_text",
-  "thinking_ended",
-  "tool_call_started",
-  "tool_call_ended",
-])
-
-/** Events that change how the Rail lists a Session. */
-const LISTED = new Set<Event["type"]>([
-  "prompted",
-  "run_started",
-  "run_settled",
-  "question_asked",
-  "question_answered",
-  "renamed",
-  "pinned",
-  "archived",
-  "read",
-])
-
 /**
  * The sessions context's use cases: open a Session, prompt it, attach to it
  * from a Position and detach, and list them all. A Session runs whether or
@@ -121,6 +109,7 @@ export function createSessions({
   clock,
   defaults = memoryDefaults(),
   suggesting: suggestingSetting = memorySuggesting(),
+  naming: namingSetting = memoryNaming(),
   store = forgetful(),
   attachments = memoryAttachments(),
   skills = noSkills(),
@@ -128,6 +117,7 @@ export function createSessions({
   tools: extensionTools,
   subagentWorktrees,
   worktrees,
+  worktreeNames,
   folders,
   onDrop,
   epoch,
@@ -212,11 +202,23 @@ export function createSessions({
     tools,
   })
   const awake = waking.awake
+  const kept = (session: Session) =>
+    !closed && sessions.get(session.id) === session
   const suggesting = createSuggesting({
     agents,
     setting: suggestingSetting,
-    kept: (session) => sessions.get(session.id) === session,
+    kept,
     record,
+  })
+  const naming = createNaming({
+    agents,
+    clock,
+    setting: namingSetting,
+    worktreeNames,
+    all: () => [...sessions.values()],
+    kept,
+    record,
+    notify,
   })
   const prompting = createPrompting({
     agents,
@@ -246,6 +248,7 @@ export function createSessions({
     const settled = prompting.settling(session, event)
     record(session, settled)
     suggesting.settled(session, settled)
+    naming.settled(session, settled)
     prompting.next(session)
   }
 
@@ -320,6 +323,7 @@ export function createSessions({
     ...createChoosing({ agents, defaults, find, awake, record }),
 
     ...suggesting.setting,
+    ...naming.setting,
 
     ...createListing({
       find,

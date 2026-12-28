@@ -14,6 +14,8 @@ const host = {
   subscribe: () => () => {},
   suggesting: async () => true,
   setSuggesting: async () => {},
+  naming: async () => true,
+  setNaming: async () => {},
 } as unknown as HostClient
 
 async function generalWith(state: UpdateState) {

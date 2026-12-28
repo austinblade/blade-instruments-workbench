@@ -36,6 +36,8 @@ export type ContractHarness = {
    * to make if null.
    */
   willGuess(text: string | null): void
+  /** The Agent's next Title for a Session: `title`, or none if null. */
+  willTitle(title: string | null): void
   /**
    * A Model Provider it can sign in to with an API key and through the
    * browser, and a key it takes for it. Nothing is signed in to at first.

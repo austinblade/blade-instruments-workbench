@@ -84,6 +84,8 @@ export async function delegation(runner: ProcessRunner) {
   })
   const client = new HostClient(webSocketTransport(host.apiUrl))
   try {
+    // Its Title would take one of the replies below.
+    await client.setNaming(false)
     const id = await client.open(project)
     model.next({
       tool: "delegate",

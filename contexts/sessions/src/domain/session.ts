@@ -26,6 +26,7 @@ export class Session {
   private state: Conversation = emptyConversation
   private firstPrompt: string | null = null
   private given: string | null = null
+  private title: { name: string; at: number } | null = null
   private inherited: string | null = null
   private parent: string | undefined
   private listing = {
@@ -53,6 +54,7 @@ export class Session {
 
   record(event: Event): LoggedEvent {
     this.events.push(event)
+    this.call(event)
     this.list(event)
     this.state = foldEvent(this.state, event)
     return this.log.append(event)
@@ -125,11 +127,22 @@ export class Session {
   }
 
   /**
-   * A Session is named by its first Prompt, until a person renames it. A
-   * Fork with no Prompt yet carries the name of the Session it came from.
+   * A Session is named by its first Prompt, until its Agent gives it a
+   * Title; a name a person gave it wins over both. A Fork with no Prompt
+   * yet carries the name of the Session it came from.
    */
   get name() {
-    return this.given ?? this.firstPrompt ?? this.inherited
+    return this.given ?? this.title?.name ?? this.firstPrompt ?? this.inherited
+  }
+
+  /** The Title its Agent gave it, and when; null until it has. */
+  get titled() {
+    return this.title
+  }
+
+  /** Whether a person named it. */
+  get renamed() {
+    return this.given !== null
   }
 
   get pinned() {
@@ -227,21 +240,33 @@ export class Session {
     return this.project === project || this.worktree?.repository === project
   }
 
+  /** What `event` changes in what names it (`name`). */
+  private call(event: Event) {
+    switch (event.type) {
+      case "opened":
+        this.inherited = event.name ?? null
+        return
+      case "prompted":
+        this.firstPrompt ??= event.text
+        return
+      case "titled":
+        this.title = { name: event.title, at: event.at ?? 0 }
+        return
+      case "renamed":
+        this.given = event.name
+    }
+  }
+
   /** What `event` changes in how the Rail lists it. */
   private list(event: Event) {
     const { listing } = this
     switch (event.type) {
       case "prompted":
-        this.firstPrompt ??= event.text
         listing.activeAt = event.at ?? listing.activeAt
         return
       case "opened":
         this.parent = event.forkedFrom
-        this.inherited = event.name ?? null
         listing.activeAt = event.at ?? listing.activeAt
-        return
-      case "renamed":
-        this.given = event.name
         return
       case "pinned":
         listing.pinned = event.pinned

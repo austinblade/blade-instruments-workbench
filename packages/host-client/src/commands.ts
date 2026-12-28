@@ -55,6 +55,16 @@ export abstract class HostCommands extends WorkspaceCommands {
     await this.request({ type: "set_suggesting", on })
   }
 
+  /** Whether the Host gives a Session a Title when a Run settles. */
+  async naming() {
+    return (await this.request({ type: "read_naming" })).on
+  }
+
+  /** Turn Name Sessions automatically on or off, for every Client. */
+  async setNaming(on: boolean) {
+    await this.request({ type: "set_naming", on })
+  }
+
   /**
    * Ask a Session's Agent something, with what the Prompt carries. While it
    * works, the Prompt steers, or waits for the Run to settle if `waiting`

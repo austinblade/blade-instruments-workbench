@@ -381,7 +381,7 @@ export async function smoke(runner: ProcessRunner, capture = false) {
     }
   }
   console.log(
-    "Real pi: open, reply, tool, stop, a Question, steer, take back steers, attachments, skills, a Named Agent, choose a model, usage, thinking, API-key sign-in, refresh, Claude Code, resume, a Suggested Prompt, forget and clean shutdown passed"
+    "Real pi: open, reply, tool, stop, a Question, steer, take back steers, attachments, skills, a Named Agent, choose a model, usage, thinking, API-key sign-in, refresh, Claude Code, resume, a Suggested Prompt, a Title, forget and clean shutdown passed"
   )
 }
 

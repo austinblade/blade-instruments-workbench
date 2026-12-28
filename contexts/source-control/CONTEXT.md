@@ -16,7 +16,10 @@ _Avoid_: save, checkpoint
 
 **Worktree**:
 A second working tree of a Project's repository, on its own branch, where a
-Session works without touching the main tree.
+Session works without touching the main tree. Made without a branch name,
+it gets a generated one (`wb/calm-ridge`), which is renamed once for the
+work in it (`wb/export-json`), unless it was pushed. Its folder keeps the
+name it was made with.
 _Avoid_: sandbox, copy
 
 **Base Branch**:

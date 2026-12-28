@@ -28,6 +28,10 @@ export type Repository = {
   remoteDefaultBranch(project: string): Promise<string | null>
   localBranches(project: string): Promise<string[]>
   checkoutBranch(project: string, branch: string): Promise<void>
+  /** Whether a remote has `branch`, as the repository last knew. */
+  isPushed(folder: string, branch: string): Promise<boolean>
+  /** Rename `from` to `to`, checked out or not. Throws if `to` is taken. */
+  renameBranch(folder: string, from: string, to: string): Promise<void>
   createWorktree(
     project: string,
     branch: string,

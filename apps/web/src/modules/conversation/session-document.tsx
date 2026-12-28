@@ -18,8 +18,10 @@ import { WaitingPrompts } from "./waiting-prompts"
 
 const NONE: never[] = []
 
-function useSessionProject(sessionId: string) {
-  return useSessions().find((s) => s.id === sessionId)?.project
+/** A Session's Project, and the branch of the Worktree that is, if it is. */
+function useSessionPlace(sessionId: string) {
+  const session = useSessions().find((s) => s.id === sessionId)
+  return { project: session?.project, branch: session?.worktree?.branch }
 }
 
 /**
@@ -37,9 +39,9 @@ export function SessionDocument({ sessionId }: { sessionId: string }) {
 
 function Document({ sessionId }: { sessionId: string }) {
   const conversation = useConversation(sessionId)
-  const project = useSessionProject(sessionId)
+  const { project, branch } = useSessionPlace(sessionId)
   const status = conversation?.status ?? "idle"
-  useChangesView(project, status)
+  useChangesView(project, status, branch)
   useTerminalView(project)
   useSubagentsView(sessionId)
   return (

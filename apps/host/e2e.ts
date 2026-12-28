@@ -98,8 +98,9 @@ try {
   await page.getByRole("textbox", { name: "API key" }).fill("synthetic-e2e-key")
   await page.getByRole("button", { name: "Save" }).click()
   await page.getByRole("button", { name: "Save" }).waitFor({ state: "hidden" })
-  // Off, no Run's end asks the model for a guess, until the end below.
-  await suggestNextPrompt(page, false)
+  // Off, no Run's end asks the model for a guess or a Title, until the end.
+  await turn(page, "settings-suggest-prompt", false)
+  await turn(page, "settings-name-sessions", false)
   await page.keyboard.press("Escape")
   await page.getByRole("dialog").waitFor({ state: "hidden" })
 
@@ -280,7 +281,7 @@ try {
   // Suggest a next Prompt, on again: the model's guess, asked once the Run
   // settles, is the empty Composer's to offer, and Tab takes it.
   await page.getByRole("button", { name: "Settings", exact: true }).click()
-  await suggestNextPrompt(page, true)
+  await turn(page, "settings-suggest-prompt", true)
   await page.keyboard.press("Escape")
   await page.getByRole("dialog").waitFor({ state: "hidden" })
   const guessing = model.requests.length
@@ -295,6 +296,21 @@ try {
   await shot(page, "8-suggested")
   await field.press("Tab")
   assert.equal(await field.inputValue(), "run the tests")
+
+  // Name Sessions automatically, on again: the model's Title names the
+  // Session in the Rail. Without a guess, it is the Run's only extra.
+  await page.getByRole("button", { name: "Settings", exact: true }).click()
+  await turn(page, "settings-suggest-prompt", false)
+  await turn(page, "settings-name-sessions", true)
+  await page.keyboard.press("Escape")
+  await page.getByRole("dialog").waitFor({ state: "hidden" })
+  const titling = model.requests.length
+  model.next({ text: "All tests pass." })
+  model.next({ text: "Export flags for tally" })
+  await prompt(page, "run the tests")
+  await page.getByText("Export flags for tally").first().waitFor()
+  assert.equal(model.requests.length, titling + 2)
+  await shot(page, "9-titled")
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()
@@ -307,23 +323,21 @@ try {
   }
 }
 console.log(
-  "End to end on real pi: sign in, open, choose a model, prompt, steer, queue, stop, restart the Host, resume, open the Viewer, autosave edits from Preview and Source, and a Suggested Prompt passed"
+  "End to end on real pi: sign in, open, choose a model, prompt, steer, queue, stop, restart the Host, resume, open the Viewer, autosave edits from Preview and Source, a Suggested Prompt and a Title passed"
 )
 
-/** Turn Suggest a next Prompt in Settings › General on or off. */
-async function suggestNextPrompt(page: Page, on: boolean) {
+/** Turn the switch labelled by `id` in Settings › General on or off. */
+async function turn(page: Page, id: string, on: boolean) {
   await page
     .getByRole("navigation", { name: "Settings sections" })
     .getByRole("button", { name: "General" })
     .click()
-  const toggle = page.locator('[aria-labelledby="settings-suggest-prompt"]')
+  const toggle = page.locator(`[aria-labelledby="${id}"]`)
   await toggle.and(page.locator(":not([disabled])")).waitFor()
   if ((await toggle.getAttribute("aria-checked")) !== String(on))
     await toggle.click()
   await page
-    .locator(
-      `[aria-labelledby="settings-suggest-prompt"][aria-checked="${on}"]`
-    )
+    .locator(`[aria-labelledby="${id}"][aria-checked="${on}"]`)
     .waitFor()
 }
 

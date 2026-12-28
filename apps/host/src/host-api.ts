@@ -27,6 +27,7 @@ import {
   LISTING_COMMANDS,
   PROJECT_COMMANDS,
   RUN_COMMANDS,
+  SETTING_COMMANDS,
   SOURCE_CONTROL_COMMANDS,
 } from "./command-groups.ts"
 import type { HostBrowsers } from "./browsers.ts"
@@ -182,6 +183,7 @@ function run(command: Command, context: Context) {
   if (ACCOUNT_COMMANDS.has(command.type)) return runAccounts(command, context)
   if (RUN_COMMANDS.has(command.type)) return runRun(command, context)
   if (LISTING_COMMANDS.has(command.type)) return runListing(command, context)
+  if (SETTING_COMMANDS.has(command.type)) return runSettings(command, context)
   return runSessions(command, context)
 }
 
@@ -303,6 +305,26 @@ async function runProjects(command: Command, context: Context) {
   }
 }
 
+async function runSettings(command: Command, { sessions }: Context) {
+  switch (command.type) {
+    case "list_models":
+      return sessions.models()
+    case "save_default_model":
+      sessions.saveDefaultModel(command.model)
+      return {}
+    case "read_suggesting":
+      return { on: sessions.suggesting() }
+    case "set_suggesting":
+      sessions.setSuggesting(command.on)
+      return {}
+    case "read_naming":
+      return { on: sessions.naming() }
+    case "set_naming":
+      sessions.setNaming(command.on)
+      return {}
+  }
+}
+
 async function runSessions(command: Command, context: Context) {
   const { sessions, send, attached } = context
   switch (command.type) {
@@ -323,16 +345,6 @@ async function runSessions(command: Command, context: Context) {
       return {
         model: await sessions.chooseModel(command.sessionId, command.model),
       }
-    case "list_models":
-      return sessions.models()
-    case "save_default_model":
-      sessions.saveDefaultModel(command.model)
-      return {}
-    case "read_suggesting":
-      return { on: sessions.suggesting() }
-    case "set_suggesting":
-      sessions.setSuggesting(command.on)
-      return {}
     case "list_sessions":
       return { sessions: sessions.list() }
     case "attach": {

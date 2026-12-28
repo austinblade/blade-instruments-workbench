@@ -14,6 +14,7 @@ import { frontDoorSteps } from "./steps/front-door"
 import { keyboardSearchSteps } from "./steps/keyboard-search"
 import { listingSteps } from "./steps/listing"
 import { modelSteps } from "./steps/models"
+import { namingSteps } from "./steps/naming"
 import { questionSteps } from "./steps/questions"
 import { recallSteps } from "./steps/recall"
 import { reworkSteps } from "./steps/rework"
@@ -55,6 +56,7 @@ for (const path of features)
       skillSteps,
       agentSteps,
       suggestingSteps,
+      namingSteps,
       recallSteps,
       frontDoorSteps,
       reworkSteps,

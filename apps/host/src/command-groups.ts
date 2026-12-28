@@ -10,6 +10,16 @@ export const ACCOUNT_COMMANDS = new Set<Command["type"]>([
   "sign_out",
 ])
 
+/** What the Host keeps for every Client (host-api's settings.ts). */
+export const SETTING_COMMANDS = new Set<Command["type"]>([
+  "list_models",
+  "save_default_model",
+  "read_suggesting",
+  "set_suggesting",
+  "read_naming",
+  "set_naming",
+])
+
 /** What a person does within a Session's Run. */
 export const RUN_COMMANDS = new Set<Command["type"]>([
   "prompt",

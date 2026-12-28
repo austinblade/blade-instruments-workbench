@@ -1,6 +1,7 @@
 import type { ProcessRunner } from "@workbench/sandbox"
 import type { Repository } from "@workbench/source-control"
 
+import { isPushed, renameBranch } from "./branch-name.ts"
 import { createGitRunner } from "./exec.ts"
 import {
   checkoutBranch,
@@ -46,6 +47,8 @@ export function createGitRepository(
     remoteDefaultBranch: (project) => readRemoteDefaultBranch(git, project),
     localBranches: (project) => readLocalBranches(git, project),
     checkoutBranch: (project, branch) => checkoutBranch(git, project, branch),
+    isPushed: (folder, branch) => isPushed(git, folder, branch),
+    renameBranch: (folder, from, to) => renameBranch(git, folder, from, to),
     createWorktree: (project, branch, from) =>
       createWorktree(git, project, branch, from),
     finishContext: (project, baseBranch) =>

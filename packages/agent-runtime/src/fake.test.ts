@@ -19,6 +19,9 @@ agentRuntimeContract("the Fake Runtime", async () => {
     willGuess: (text) => {
       if (text !== null) runtime.willGuess(text)
     },
+    willTitle: (title) => {
+      if (title !== null) runtime.titles.will(title)
+    },
     willAsk: (title, choices) =>
       runtime.willReply([
         {

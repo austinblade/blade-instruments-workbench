@@ -24,8 +24,9 @@ import { echoes, piPrompt } from "./prompt-message.ts"
 import { startChild, type ChildOptions } from "./start-child.ts"
 import { Dialogs } from "./questions.ts"
 import { removeSessionFiles } from "./session-files.ts"
-import { guessIn, heardGuess, type Guessing } from "./guessing.ts"
-import { SUGGEST_COMMAND } from "./suggested-prompt.ts"
+import { ASIDE_COMMANDS, askBeside, heardAside, type Asides } from "./asides.ts"
+import { TITLING } from "./session-title.ts"
+import { SUGGESTING } from "./suggested-prompt.ts"
 import { giveUpCalls, handleToolRequest } from "./tool-wire.ts"
 import { Translation } from "./translate.ts"
 
@@ -42,7 +43,7 @@ export type PiRuntimeOptions = ChildOptions & {
 type Skills = readonly RuntimeSkill[]
 
 type Kept = RuntimeSession &
-  Guessing & {
+  Asides & {
     connection: RpcConnection
     /** The Skills its Agent is offered: pi's child has each by `--skill`. */
     skills: Skills
@@ -61,7 +62,9 @@ type Kept = RuntimeSession &
   }
 
 /** The adapter's own commands, which no Prompt may run. */
-const RESERVED = new Set([`/${REFRESH_COMMAND}`, `/${SUGGEST_COMMAND}`])
+const RESERVED = new Set(
+  [REFRESH_COMMAND, ...ASIDE_COMMANDS].map((command) => `/${command}`)
+)
 
 /** One private RPC child per Session (adr/0004); see start-child.ts. */
 export class PiRuntime implements AgentRuntime {
@@ -252,14 +255,12 @@ export class PiRuntime implements AgentRuntime {
     if (response) session.connection.answer(response)
   }
 
-  /**
-   * The child's guess at the person's next Prompt (guessing.ts). Not while
-   * a Run goes or a Prompt is on its way.
-   */
   async suggest(sessionId: string) {
-    const session = this.live(sessionId)
-    if (session.translation.working || session.prompting) return null
-    return guessIn(session)
+    return askBeside(this.live(sessionId), SUGGESTING)
+  }
+
+  async title(sessionId: string) {
+    return askBeside(this.live(sessionId), TITLING)
   }
 
   events(
@@ -329,7 +330,7 @@ export class PiRuntime implements AgentRuntime {
   }
 
   private hear(session: Kept, record: PiRecord) {
-    if (heardGuess(session, record)) return
+    if (heardAside(session, record)) return
     if (record.type === "extension_ui_request") {
       if (handleToolRequest(record, session, this.log)) return
       const question = session.dialogs.asked(record)
