@@ -237,7 +237,8 @@ export const canvasSteps: Steps = (step) => {
           "[data-slot=workbench-tabs-fade]"
         ) ?? []),
       ]
-        .filter((fade) => getComputedStyle(fade).opacity === "1")
+        // Not its opacity, which is still on its way for a moment.
+        .filter((fade) => fade.dataset.shown)
         .map((fade) => fade.dataset.edge)
     ).toEqual(sides)
   step("the Canvas Tabs fade at neither side", () => fades([]))
