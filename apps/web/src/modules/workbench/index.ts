@@ -1,6 +1,7 @@
 export {
   CanvasRegistryProvider,
   useCanvas,
+  useCanvasTabs,
   useCanvasView,
   type CanvasView,
 } from "./canvas"

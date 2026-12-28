@@ -40,7 +40,7 @@ _Avoid_: option, preference, config
 
 **Viewer**:
 The Extension that shows a Session's Markdown and HTML in the Canvas,
-with a Preview and a Source view of each open file.
+each in its own Tab, with a Preview and a Source view.
 _Avoid_: previews extension
 
 **Artifacts**:

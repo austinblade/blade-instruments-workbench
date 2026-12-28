@@ -16,11 +16,13 @@ import { Reconnecting } from "@/modules/connection"
 
 import {
   CanvasRegistryProvider,
+  CanvasTabsContext,
   ShowAskedView,
   toWorkbenchViews,
   useDocumentCanvasState,
   useOptionalCanvasRegistry,
 } from "./canvas"
+import { keepRefused } from "./canvas-storage"
 import { RailChrome, RailFooter, TrafficLights } from "./rail-chrome"
 import { SearchPaletteProvider } from "./search-palette"
 import { WorkbenchShortcuts } from "./shortcuts"
@@ -59,6 +61,14 @@ function WorkbenchShell({
   const canvasViews = registry?.views ?? []
   const docCanvas = useDocumentCanvasState(pathname)
 
+  const { tabs, openTab } = docCanvas
+  const canvasTabs = useMemo(
+    () => ({ ids: tabs.ids, open: openTab }),
+    [tabs, openTab]
+  )
+  const mayClose = (id: string) =>
+    canvasViews.find((view) => view.id === id)?.close?.() ?? true
+
   const views = useMemo(
     () => [
       {
@@ -87,43 +97,47 @@ function WorkbenchShell({
       open={{ right: docCanvas.open }}
       tabs={{ right: docCanvas.tabs }}
       onOpenChange={docCanvas.onOpenChange}
-      onTabsChange={docCanvas.onTabsChange}
+      onTabsChange={(side, next) =>
+        docCanvas.onTabsChange(side, keepRefused(tabs, next, mayClose))
+      }
       hideEmpty
       overlayBelow={768}
     >
       <SearchPaletteProvider>
-        <WorkbenchShortcuts />
-        <ShowAskedView />
-        <div className="flex h-dvh w-full overflow-hidden bg-background">
-          <ResizablePanelGroup className="min-w-0 flex-1">
-            <WorkbenchPanel
-              side="left"
-              defaultSize={288}
-              minSize={200}
-              header={<RailChrome />}
-              footer={<RailFooter />}
-            />
-            <WorkbenchHandle side="left" />
-            <WorkbenchMain minSize={320}>
-              <main className="flex h-full min-h-0 flex-col">
-                <DocumentBar />
-                <Reconnecting />
-                <div className="min-h-0 flex-1">{children}</div>
-              </main>
-            </WorkbenchMain>
-            <WorkbenchHandle side="right" />
-            <WorkbenchPanel
-              side="right"
-              defaultSize={420}
-              minSize={240}
-              // Past half the window: the Document's own minimum is what
-              // stops it.
-              maxSize="80%"
-              keepMounted
-              actions={<HideCanvas />}
-            />
-          </ResizablePanelGroup>
-        </div>
+        <CanvasTabsContext value={canvasTabs}>
+          <WorkbenchShortcuts />
+          <ShowAskedView />
+          <div className="flex h-dvh w-full overflow-hidden bg-background">
+            <ResizablePanelGroup className="min-w-0 flex-1">
+              <WorkbenchPanel
+                side="left"
+                defaultSize={288}
+                minSize={200}
+                header={<RailChrome />}
+                footer={<RailFooter />}
+              />
+              <WorkbenchHandle side="left" />
+              <WorkbenchMain minSize={320}>
+                <main className="flex h-full min-h-0 flex-col">
+                  <DocumentBar />
+                  <Reconnecting />
+                  <div className="min-h-0 flex-1">{children}</div>
+                </main>
+              </WorkbenchMain>
+              <WorkbenchHandle side="right" />
+              <WorkbenchPanel
+                side="right"
+                defaultSize={420}
+                minSize={240}
+                // Past half the window: the Document's own minimum is what
+                // stops it.
+                maxSize="80%"
+                keepMounted
+                actions={<HideCanvas />}
+              />
+            </ResizablePanelGroup>
+          </div>
+        </CanvasTabsContext>
       </SearchPaletteProvider>
     </WorkbenchProvider>
   )

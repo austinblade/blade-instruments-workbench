@@ -6,7 +6,11 @@ import { world } from "../world"
 
 const notes = "docs/notes.md"
 const markdown = "## Hello Viewer"
-const pane = () => document.querySelector("[data-viewer]")
+/** The document on screen: one behind another Tab stays mounted, hidden. */
+const pane = () =>
+  [...document.querySelectorAll<HTMLElement>("[data-viewer]")].find((viewer) =>
+    viewer.checkVisibility()
+  )
 
 export async function start(path: string, id: string, enabled: boolean) {
   const w = world()

@@ -19,6 +19,8 @@ import { webExtensions } from "@/registry"
 
 import { useCanvasView, type CanvasView } from "@/modules/workbench"
 
+import { documentNames } from "./document-names"
+import { documentTab, useOpenDocuments } from "./open-documents"
 import { sessionPage } from "./session-page"
 
 type Part = (typeof webExtensions)[number]
@@ -118,50 +120,109 @@ function ExtensionView({
     return browser ? sessionPage(browser, sessionId) : undefined
   }, [view, sessionId])
   const id = `${extensionId}:${view.id}`
-  const offered = useMemo<CanvasView>(
+  const { documents } = part.web
+  const { paths, openDocument } = useOpenDocuments(
+    sessionId,
+    id,
+    opens,
+    documents
+  )
+  const props = useMemo<ExtensionWebViewProps>(
     () => ({
-      id,
-      label: view.label,
-      icon: part.web.icon ?? <FileTextIcon aria-hidden className="size-4" />,
-      content: part.web.renderView(view.id, {
-        sessionId,
-        project,
-        client,
-        sendPrompt,
-        attach,
-        stopRun,
-        page,
-        opens,
-        renderMarkdown,
-      }),
+      sessionId,
+      project,
+      client,
+      sendPrompt,
+      attach,
+      stopRun,
+      page,
+      opens,
+      openDocument,
+      renderMarkdown,
     }),
     [
       attach,
       client,
-      id,
+      openDocument,
       opens,
       page,
-      part,
       project,
       renderMarkdown,
       sendPrompt,
       sessionId,
       stopRun,
-      view,
     ]
   )
-  useCanvasView(offered)
+  const offered = useMemo<CanvasView>(
+    () => ({
+      id,
+      label: view.label,
+      icon: part.web.icon ?? <FileTextIcon aria-hidden className="size-4" />,
+      content: part.web.renderView(view.id, props),
+    }),
+    [id, part, props, view]
+  )
+  // Its documents' Tabs stand for the View while any is open.
+  useCanvasView(paths.length ? null : offered)
   const { show, layout } = useWorkbench()
   const shown = useRef<number>(0)
   useEffect(() => {
     if (
       !latestOpen ||
+      documents?.asked(latestOpen.payload) !== undefined ||
       latestOpen.seq <= shown.current ||
       !layout.right.includes(id)
     )
       return
     shown.current = latestOpen.seq
     show(id)
-  }, [id, latestOpen, layout, show])
+  }, [documents, id, latestOpen, layout, show])
+  const names = documentNames(paths)
+  return paths.map((path, i) => (
+    <DocumentTab
+      key={path}
+      id={documentTab(id, path)}
+      path={path}
+      label={names[i] ?? path}
+      part={part}
+      viewId={view.id}
+      props={props}
+    />
+  ))
+}
+
+/** Offers one document to the Canvas, as a View of its own. */
+function DocumentTab({
+  id,
+  path,
+  label,
+  part,
+  viewId,
+  props,
+}: {
+  id: string
+  path: string
+  label: string
+  part: Part
+  viewId: string
+  props: ExtensionWebViewProps
+}) {
+  const content = useMemo(
+    () => part.web.renderView(viewId, { ...props, document: path }),
+    [part, path, props, viewId]
+  )
+  const { sessionId } = props
+  useCanvasView(
+    useMemo<CanvasView>(
+      () => ({
+        id,
+        label,
+        icon: part.web.documents?.icon(path),
+        content,
+        close: () => part.web.documents?.close(path, sessionId) ?? true,
+      }),
+      [content, id, label, part, path, sessionId]
+    )
+  )
   return null
 }

@@ -11,6 +11,7 @@ import { designBoardSteps } from "./steps/design-board"
 import { contextSteps } from "./steps/context"
 import { discardSteps } from "./steps/discard"
 import { extensionSteps } from "./steps/extensions"
+import { viewerTabsSteps } from "./steps/viewer-tabs"
 import { frontDoorSteps } from "./steps/front-door"
 import { keyboardSearchSteps } from "./steps/keyboard-search"
 import { listingSteps } from "./steps/listing"
@@ -68,6 +69,7 @@ for (const path of features)
       discardSteps,
       terminalSteps,
       extensionSteps,
+      viewerTabsSteps,
       designBoardSteps,
       browserSteps,
       updateSteps,

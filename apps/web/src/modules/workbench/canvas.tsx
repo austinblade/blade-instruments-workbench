@@ -20,6 +20,7 @@ import {
   canvasStateFor,
   loadCanvasStates,
   saveCanvasStates,
+  withTab,
   type DocumentCanvasState,
 } from "./canvas-storage"
 
@@ -32,6 +33,8 @@ export type CanvasView = {
   readonly badgeLabel?: string
   readonly shortcut?: string
   readonly content: ReactNode
+  /** Asked as its Tab closes. False, and the Tab stays. */
+  readonly close?: () => boolean
 }
 
 type CanvasRegistryValue = {
@@ -132,6 +135,24 @@ export function ShowAskedView() {
   return null
 }
 
+export type CanvasTabs = {
+  /** Every open Tab's View, even one not offered right now. */
+  readonly ids: readonly string[]
+  /**
+   * Open a Tab for a View before it is offered, and show it: at the end, or
+   * in the place of `instead`.
+   */
+  readonly open: (id: string, instead?: string) => void
+}
+
+export const CanvasTabsContext = createContext<CanvasTabs>({
+  ids: [],
+  open: () => {},
+})
+
+/** The Canvas Tabs the active Document remembers. */
+export const useCanvasTabs = () => useContext(CanvasTabsContext)
+
 /** Control the right-side Canvas from inside the Workbench. */
 export function useCanvas() {
   const wb = useWorkbench()
@@ -202,10 +223,17 @@ export function useDocumentCanvasState(documentKey: string) {
     [update]
   )
 
+  const openTab = useCallback(
+    (id: string, instead?: string) =>
+      update((prev) => ({ ...prev, tabs: withTab(prev.tabs, id, instead) })),
+    [update]
+  )
+
   return {
     open: current.open,
     tabs: current.tabs,
     onOpenChange,
     onTabsChange,
+    openTab,
   }
 }

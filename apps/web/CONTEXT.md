@@ -73,7 +73,8 @@ Tools.
 _Avoid_: aside, inspector, right panel
 
 **Tab**:
-A View open in the Canvas. Tabs belong to the Document.
+A View open in the Canvas. Tabs belong to the Document. A file the Viewer
+shows has a Tab of its own, named after the file.
 _Avoid_: pane, window
 
 **Settings**:

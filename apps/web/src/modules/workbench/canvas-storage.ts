@@ -65,6 +65,39 @@ export function saveCanvasStates(
   }
 }
 
+/** `tabs` showing `id`, which takes `instead`'s place if that is open. */
+export function withTab(
+  tabs: WorkbenchTabs,
+  id: string,
+  instead?: string
+): WorkbenchTabs {
+  if (tabs.ids.includes(id)) return { ids: tabs.ids, showing: id }
+  const ids =
+    instead !== undefined && tabs.ids.includes(instead)
+      ? tabs.ids.map((open) => (open === instead ? id : open))
+      : [...tabs.ids, id]
+  return { ids, showing: id }
+}
+
+/**
+ * `next`, with the Tabs it closes that refuse to put back where they were,
+ * and the first of them showing, to say why.
+ */
+export function keepRefused(
+  tabs: WorkbenchTabs,
+  next: WorkbenchTabs,
+  mayClose: (id: string) => boolean
+): WorkbenchTabs {
+  const refused = tabs.ids.filter(
+    (id) => !next.ids.includes(id) && !mayClose(id)
+  )
+  if (!refused.length) return next
+  return {
+    ids: tabs.ids.filter((id) => next.ids.includes(id) || refused.includes(id)),
+    showing: refused[0],
+  }
+}
+
 export function canvasStateFor(
   states: Record<string, DocumentCanvasState>,
   key: string

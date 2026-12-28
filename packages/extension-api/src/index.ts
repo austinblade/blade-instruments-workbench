@@ -220,6 +220,13 @@ export type ExtensionWebViewProps = {
   readonly stopRun: () => Promise<void>
   /** The Session's Page, for a View that `needs` the Browser. */
   readonly page?: ExtensionBrowserPage
+  /**
+   * The document this Tab shows, for a Web Part with `documents`; undefined
+   * in the View's own Tab, which is offered while none is open.
+   */
+  readonly document?: string
+  /** Open another of the View's documents in a Tab of its own, or show it. */
+  readonly openDocument: (path: string) => void
   readonly opens: readonly {
     readonly seq: number
     readonly payload?: unknown
@@ -236,10 +243,24 @@ export type ExtensionWebViewProps = {
   ) => ReactNode
 }
 
+/**
+ * How a Web Part gives each document its Views show a Tab of its own. The
+ * Workbench names the Tab after the document's file, and remembers it.
+ */
+export type ExtensionDocuments = {
+  /** The path of the document a request to open the View names, if any. */
+  asked(payload: unknown): string | undefined
+  /** Drawn on the document's Tab: a symbol for its type. */
+  icon(path: string): ReactNode
+  /** The person closes its Tab. False, and the Tab stays. */
+  close(path: string, sessionId: SessionId): boolean
+}
+
 /** The Web Part of an Extension (contexts/extensions/CONTEXT.md). */
 export type ExtensionWebPart = {
   readonly id: string
   /** Drawn on its Views' Tabs; a document's if absent. */
   readonly icon?: ReactNode
+  readonly documents?: ExtensionDocuments
   renderView(viewId: string, props: ExtensionWebViewProps): ReactNode
 }

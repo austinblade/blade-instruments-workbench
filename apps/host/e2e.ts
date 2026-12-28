@@ -241,13 +241,13 @@ try {
   model.next({ tool: "open_viewer", args: { path: "report.html" } })
   model.next({ text: "Opened both reports." })
   await prompt(page, "Open the report beside the conversation")
-  const viewer = page.locator("[data-viewer]")
+  const viewer = page.locator("[data-viewer]:visible")
   const htmlFrame = viewer.frameLocator('[data-viewer-frame="report.html"]')
   await htmlFrame
     .getByRole("heading", { name: "HTML report", exact: true })
     .waitFor()
   await htmlFrame.locator('body[data-ready="yes"]').waitFor()
-  await viewer.getByRole("tab", { name: "report.md", exact: true }).click()
+  await page.getByRole("tab", { name: "report.md", exact: true }).click()
   await viewer
     .getByRole("heading", { name: "Test report", exact: true })
     .waitFor()

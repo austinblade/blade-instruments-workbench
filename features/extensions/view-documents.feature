@@ -37,10 +37,10 @@ Feature: View documents
   Rule: The Canvas renders markdown and sandboxed HTML, switches to Source, and follows updates
 
     @web
-    Scenario: Opening a markdown file from the Agent opens the Viewer Tab and renders it
+    Scenario: Opening a markdown file from the Agent opens its Tab and renders it
       Given a Session in "~/dev/tally" with the "viewer" Extension Enabled
       When the Agent opens "docs/notes.md" in the Viewer
-      Then the Canvas is open on the "Viewer" Tab
+      Then the Canvas is open on the "notes.md" Tab
       And the Viewer shows rendered markdown for "docs/notes.md"
       And the Viewer sets "Hello Viewer" as a Prose heading
 
@@ -68,6 +68,76 @@ Feature: View documents
     Scenario: When the Viewer Extension is disabled, the Canvas does not offer a Viewer Tab
       Given a Session in "~/dev/tally" with the "viewer" Extension disabled
       Then the Canvas does not offer a "Viewer" View
+
+  Rule: Each open document has its own Tab, named after its file
+
+    @web
+    Scenario: Opening a second document adds a Tab and keeps the first
+      Given a Session in "~/dev/tally" with "docs/notes.md" open in the Viewer
+      When the Agent opens "report.html" in the Viewer
+      Then the Canvas is open on the "report.html" Tab
+      And the Canvas Tabs are "notes.md" and "report.html"
+
+    @web
+    Scenario: Opening a document that is already open shows its Tab
+      Given a Session in "~/dev/tally" with "docs/notes.md" open in the Viewer
+      When the Agent opens "report.html" in the Viewer
+      And the Agent opens "docs/notes.md" in the Viewer
+      Then the Canvas is open on the "notes.md" Tab
+      And the Canvas Tabs are "notes.md" and "report.html"
+
+    @web
+    Scenario: Files with one name add their folders
+      Given a Session in "~/dev/tally" with "web/CONTEXT.md" open in the Viewer
+      Then the Canvas is open on the "CONTEXT.md" Tab
+      When the Agent opens "sessions/CONTEXT.md" in the Viewer
+      Then the Canvas Tabs are "CONTEXT.md web" and "CONTEXT.md sessions"
+
+    @web
+    Scenario: A document's Tab has the symbol for its type
+      Given a Session in "~/dev/tally" with "docs/notes.md" open in the Viewer
+      When the Agent opens "report.html" in the Viewer
+      Then the "notes.md" Tab has the "markdown" symbol
+      And the "report.html" Tab has the "html" symbol
+
+    @web
+    Scenario: The first document takes the empty Viewer's place
+      Given a Session in "~/dev/tally" with the "viewer" Extension Enabled
+      And the Canvas is open with Tab "Viewer"
+      When the Agent opens "docs/notes.md" in the Viewer
+      Then the Canvas is open on the "notes.md" Tab
+      And the only Canvas Tab is "notes.md"
+
+    @web
+    Scenario: Closing a Tab closes only its document
+      Given a Session in "~/dev/tally" with "docs/notes.md" open in the Viewer
+      When the Agent opens "report.html" in the Viewer
+      Then the Canvas is open on the "report.html" Tab
+      When I close the Canvas Tab "report.html"
+      Then the only Canvas Tab is "notes.md"
+      And the Viewer shows rendered markdown for "docs/notes.md"
+
+    @web
+    Scenario: Closing a Tab asks before it discards edits that aren't saved
+      Given a Session in "~/dev/tally" with "docs/notes.md" open in the Viewer
+      When I switch the Viewer to "Source"
+      And I replace Source with "My draft" just as "docs/notes.md" changes on disk to "Agent's update"
+      Then the Viewer keeps "My draft" and shows a save conflict
+      When I close the Canvas Tab "notes.md" but keep my edits
+      Then the only Canvas Tab is "notes.md"
+      And Source still holds "My draft"
+      When I close the Canvas Tab "notes.md" and discard my edits
+      Then the Canvas shows the empty state
+
+    @web
+    Scenario: Reloading the Workbench brings back the open documents
+      Given a Session in "~/dev/tally" with "docs/notes.md" open in the Viewer
+      When the Agent opens "report.html" in the Viewer
+      Then the Viewer renders "report.html" in a sandboxed frame
+      When the Workbench reloads
+      Then the Canvas is open on the "report.html" Tab
+      And the Canvas Tabs are "notes.md" and "report.html"
+      And the sandboxed Preview contains "<h1>Report</h1>"
 
   Rule: The rendered Markdown and numbered Source are always editable and share one autosaved draft
 
