@@ -78,17 +78,14 @@ Feature: The Canvas
       Then the Canvas tab picker is open
 
     @web
-    Scenario: Tabs that don't fit fade out on the side with more to scroll to
+    Scenario: When Tabs don't fit, those beside the active one still show in part
       Given a Session "fix the importer" in "~/dev/tally" is open
       And the Document offers Canvas Views "Terminal output", "Changes to review", and "Files in this Project"
       And the Canvas is open with Tab "Terminal output"
-      Then the Canvas Tabs fade at neither side
-      When the Canvas is open with Tabs "Changes to review" and "Files in this Project"
-      Then the Canvas Tabs fade only at the start
+      And the Canvas is open with Tabs "Changes to review" and "Files in this Project"
       When I select the Canvas Tab "Changes to review"
-      Then the Canvas Tabs fade at both sides
-      When I select the Canvas Tab "Terminal output"
-      Then the Canvas Tabs fade only at the end
+      Then the Canvas shows the whole of the Tab "Changes to review"
+      And the Canvas shows part of the Tabs "Terminal output" and "Files in this Project"
 
   Rule: Each Document remembers its own Canvas Tabs and open state
 

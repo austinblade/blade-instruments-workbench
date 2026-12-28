@@ -230,21 +230,29 @@ export const canvasSteps: Steps = (step) => {
     await poll(activeTabLabel).toBe(label)
   })
 
-  const fades = (sides: string[]) =>
-    poll(() =>
-      [
-        ...(canvasTabs()?.querySelectorAll<HTMLElement>(
-          "[data-slot=workbench-tabs-fade]"
-        ) ?? []),
-      ]
-        // Not its opacity, which is still on its way for a moment.
-        .filter((fade) => fade.dataset.shown)
-        .map((fade) => fade.dataset.edge)
-    ).toEqual(sides)
-  step("the Canvas Tabs fade at neither side", () => fades([]))
-  step("the Canvas Tabs fade only at the start", () => fades(["start"]))
-  step("the Canvas Tabs fade only at the end", () => fades(["end"]))
-  step("the Canvas Tabs fade at both sides", () => fades(["start", "end"]))
+  /** How much of a Tab the strip shows, from 0 to 1. */
+  const inView = (label: string) => {
+    const strip = canvasTabs()!.querySelector("[role=tablist]")!
+    const tab = [...strip.querySelectorAll("[data-slot=workbench-tab]")].find(
+      (el) => el.textContent?.trim() === label
+    )!
+    const [port, box] = [strip, tab].map((el) => el.getBoundingClientRect())
+    const shown =
+      Math.min(port!.right, box!.right) - Math.max(port!.left, box!.left)
+    return Math.max(0, shown) / box!.width
+  }
+  step("the Canvas shows the whole of the Tab {string}", (label: string) =>
+    poll(() => inView(label)).toBeCloseTo(1)
+  )
+  step(
+    "the Canvas shows part of the Tabs {string} and {string}",
+    (a: string, b: string) => {
+      for (const label of [a, b]) {
+        expect(inView(label)).toBeGreaterThan(0.1)
+        expect(inView(label)).toBeLessThan(1)
+      }
+    }
+  )
 
   step("the Canvas shows the {string} View", async (label: string) => {
     await poll(() =>
