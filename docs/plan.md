@@ -190,8 +190,8 @@ slices:
 
 1. **The Agent sandboxed** (built): `adapters/processes-nono` on the
    pinned nono, the Policy "Project", `WORKBENCH_SANDBOX`, and the lock,
-   the warning and the Sandbox View. Desktop doesn't ship nono yet, so the
-   installed app runs its Agents unsandboxed until it does.
+   the warning and the Sandbox View; its tools' caches; and nono shipped
+   in Desktop.
 2. The network narrowed to model providers, through nono's proxy.
 3. Audit Trails beside the conversation.
 4. Approvals as a blocked Status, then Sandbox Policies per Project.

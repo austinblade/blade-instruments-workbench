@@ -16,8 +16,12 @@ that can read and change everything its person can.
   `SHA256SUMS.txt`, for `aarch64-apple-darwin`,
   `x86_64-unknown-linux-gnu` and `aarch64-unknown-linux-gnu`. From source,
   `pnpm nono` fetches it outside the repo's tracked files. Desktop ships it
-  in the app's resources (it is Apache-2.0, and its LICENSE goes with it).
-  The Host is told the binary's absolute path, and never looks nono up on
+  in the app's resources, `Resources/nono/`, and tells its Host so through
+  `WORKBENCH_NONO`. nono is Apache-2.0 and its release archives carry no
+  licence, so its LICENSE is fetched from the pinned tag, checksum-pinned
+  too, and ships beside it. Packaging fails rather than ship an app
+  without nono. In the app the Agent's node is Electron's own binary,
+  which runs under nono as node does. The Host is told the binary's absolute path, and never looks nono up on
   `PATH`.
 - **`WORKBENCH_SANDBOX` chooses: `auto`, `nono` or `none`.** `auto`, the
   default, sandboxes when nono can run here and otherwise runs unsandboxed.
@@ -122,8 +126,6 @@ that can read and change everything its person can.
 - The Agent's commands that write outside the Project and its tools'
   caches fail until per-Project grants, and `git push` over ssh can't
   reach `~/.ssh` or the agent's socket.
-- The installed app needs nono in its resources, with `WORKBENCH_NONO`
-  set by Desktop; until then it runs its Agents unsandboxed under `auto`.
 
 ## Not now
 

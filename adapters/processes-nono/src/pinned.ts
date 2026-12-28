@@ -21,6 +21,15 @@ export const NONO_BUILDS: Record<string, { target: string; sha256: string }> = {
   },
 }
 
+/**
+ * nono's licence (Apache-2.0) at the pinned tag, which ships beside it:
+ * its release archives carry none.
+ */
+export const NONO_LICENSE = {
+  url: `https://raw.githubusercontent.com/nolabs-ai/nono/v${NONO_VERSION}/LICENSE`,
+  sha256: "7310e9389f298b89bb2f90ac4b6081ed5b6a1c4a7b8547df5d52966a57cb0929",
+}
+
 /** This machine's build, if the workbench pins one for it. */
 export function nonoBuild(platform = process.platform, arch = process.arch) {
   return NONO_BUILDS[`${platform}-${arch}`]
