@@ -180,7 +180,10 @@ function listedSandbox(
     sandbox: sandboxed
       ? {
           state: "sandboxed",
-          changes: [{ path: project, why: "folder" }],
+          changes: [
+            { path: project, why: "folder" },
+            { path: "/Users/me/.npm", why: "caches" },
+          ],
           protects: [],
           reads: [],
           reaches: "network",

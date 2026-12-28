@@ -13,6 +13,8 @@ export type ProjectFacts = {
   folder: string
   /** Its repository's git common folder, if it is in one. */
   commonDir?: string
+  /** Each of its tools' caches that is there (toolCaches). */
+  caches?: readonly string[]
   /** Each AGENTS.md or CLAUDE.md above the folder that is there. */
   instructions: readonly string[]
   /**
@@ -27,12 +29,14 @@ export type ProjectPolicy = Extract<SessionSandbox, { state: "sandboxed" }>
 export function projectPolicy({
   folder,
   commonDir,
+  caches = [],
   instructions,
   carvesOut,
 }: ProjectFacts): ProjectPolicy {
   const changes: SandboxGrant[] = [{ path: folder, why: "folder" }]
   const gitOutside = commonDir !== undefined && !inside(commonDir, folder)
   if (gitOutside) changes.push({ path: commonDir, why: "repository" })
+  for (const path of caches) changes.push({ path, why: "caches" })
   // The Host's git, and the person's, run config and hooks unsandboxed:
   // the Agent may read them, never write them. A Linux sandbox can only
   // keep them so when they lie outside the folder it allows.

@@ -76,13 +76,14 @@ function startUnder(
   const id = randomUUID()
   const tmp = join(dirs.tmp, id)
   mkdirSync(tmp, { recursive: true })
-  const env = { ...start.env, TMPDIR: tmp }
+  const policy = policyFor(start)
+  const env = { ...start.env, ...policy.env, TMPDIR: tmp }
   const profile = join(dirs.profiles, `${id}.json`)
   writeFileSync(
     profile,
     JSON.stringify(
       renderProfile({
-        policy: policyFor(start),
+        policy,
         needs: start.needs ?? { read: [], write: [] },
         tmp,
         env,

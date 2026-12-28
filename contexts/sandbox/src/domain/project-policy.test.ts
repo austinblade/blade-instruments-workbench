@@ -50,3 +50,16 @@ test("a folder outside git changes only itself", () => {
     reaches: "network",
   })
 })
+
+test("its tools' caches are changed beside the folder", () => {
+  const policy = projectPolicy({
+    folder: "/dev/tally",
+    caches: ["/home/me/.npm"],
+    instructions: [],
+    carvesOut: true,
+  })
+  expect(policy.changes).toEqual([
+    { path: "/dev/tally", why: "folder" },
+    { path: "/home/me/.npm", why: "caches" },
+  ])
+})

@@ -12,7 +12,7 @@ Feature: Sandbox the Agent
     What the sandbox allows. `adapters/processes-nono`'s tests prove it on
     the pinned nono, on macOS and on Linux: the Agent reads and changes its
     Project, commits from a linked Worktree, reads the AGENTS.md files
-    above it, and reaches the network. It can't read `~/.ssh` or
+    above it, writes its tools' caches, and reaches the network. It can't read `~/.ssh` or
     `~/.zshrc`, can't write outside its Project, and can't change its
     repository's git config or hooks. Its output reaches the Host byte for
     byte, and stopping it ends nono too. One real Session under nono is
@@ -82,6 +82,32 @@ Feature: Sandbox the Agent
       When I open that Session
       And I click the lock
       Then the Sandbox View says the Agent is not sandboxed
+
+  Rule: The Agent may change its tools' caches, and nothing else in my home
+
+    So that installing a Project's packages works under the sandbox, the
+    Agent may change the caches of pnpm, npm and corepack, each by name.
+    Those caches are shared with my other Projects, and with what I run
+    unsandboxed: a poisoned one is a way out of the sandbox, until
+    per-Project grants can keep them apart (adr/0016).
+
+    @host
+    Scenario: A sandboxed Session's Policy names its tools' caches
+      Given the sandbox is on
+      And a Project "~/dev/tally"
+      And my tools keep caches in "~/.npm" and "~/.cache/node/corepack"
+      When I open a Session in "~/dev/tally"
+      Then the Session's Agent may change "~/.npm", for its tools' caches
+      And it may change "~/.cache/node/corepack", for its tools' caches
+      And it may not change "~/.cache"
+
+    @web
+    Scenario: The Sandbox View says the Agent changes its tools' caches
+      Given the sandbox is on
+      And a Session in "~/dev/tally"
+      When I open that Session
+      And I click the lock
+      Then the Sandbox View says the Agent changes "tally" and its tools' caches
 
   Rule: A Host that requires the sandbox and can't run it starts no Agent
 

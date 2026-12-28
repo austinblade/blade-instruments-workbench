@@ -16,6 +16,8 @@ import {
 import {
   INSTRUCTION_FILES,
   projectPolicy,
+  toolCacheEnv,
+  toolCaches,
   type ProcessRunner,
   type ProjectPolicy,
 } from "@workbench/sandbox"
@@ -66,8 +68,12 @@ export function hostSandbox(
   }
   /** Each folder's Policy, as an Agent there was last given it. */
   const policies = new Map<string, ProjectPolicy>()
+  const caches = () =>
+    toolCaches({ home, platform: process.platform, env: process.env })
+      .filter((path) => existsSync(path))
+      .map((path) => realpathSync.native(path))
   const policyOf = (folder: string) => {
-    const policy = projectPolicy(factsOf(folder))
+    const policy = projectPolicy({ ...factsOf(folder), caches: caches() })
     policies.set(folder, policy)
     return policy
   }
@@ -124,6 +130,7 @@ export function nonoPolicy(policy: ProjectPolicy): NonoPolicy {
     readOnly: policy.protects,
     reads: policy.reads.map((grant) => grant.path),
     network: "open",
+    env: toolCacheEnv(process.platform),
   }
 }
 

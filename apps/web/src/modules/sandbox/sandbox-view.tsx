@@ -58,6 +58,7 @@ export function SandboxView({ sessionId }: { sessionId: string }) {
 function SandboxedView({ sandbox }: { sandbox: Sandboxed }) {
   const folder = sandbox.changes.find((g) => g.why === "folder")
   const repository = sandbox.changes.find((g) => g.why === "repository")
+  const caches = sandbox.changes.some((g) => g.why === "caches")
   const name = folder ? nameOf(folder.path) : "its folder"
   const instructions = sandbox.reads.filter((g) => g.why === "instructions")
   return (
@@ -81,11 +82,7 @@ function SandboxedView({ sandbox }: { sandbox: Sandboxed }) {
             Changes <b className="font-medium">{name}</b>
           </>
         }
-        sub={
-          repository
-            ? `and commits to ${nameOf(repository.path.replace(/\/\.git$/, ""))}`
-            : "and nothing outside it"
-        }
+        sub={changesSub(repository, caches)}
         open
       >
         {sandbox.changes.map((grant) => (
@@ -151,12 +148,25 @@ function SandboxedView({ sandbox }: { sandbox: Sandboxed }) {
   )
 }
 
-const whyOf = (grant: SandboxGrant) =>
-  grant.why === "folder"
-    ? "its folder"
-    : grant.why === "repository"
-      ? "not config, hooks"
-      : "read"
+/** What else the Agent changes, besides its folder. */
+function changesSub(repository: SandboxGrant | undefined, caches: boolean) {
+  const also = [
+    repository &&
+      `commits to ${nameOf(repository.path.replace(/\/\.git$/, ""))}`,
+    caches && "its tools’ caches",
+  ].filter(Boolean)
+  return also.length === 0
+    ? "and nothing outside it"
+    : `and ${also.join(", and ")}`
+}
+
+const WHY: Record<SandboxGrant["why"], string> = {
+  folder: "its folder",
+  repository: "not config, hooks",
+  caches: "tools’ cache",
+  instructions: "read",
+}
+const whyOf = (grant: SandboxGrant) => WHY[grant.why]
 
 function Hero({
   sandboxed,

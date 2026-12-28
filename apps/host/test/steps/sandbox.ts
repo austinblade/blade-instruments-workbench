@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs"
+import { mkdirSync, writeFileSync } from "node:fs"
 import { dirname } from "node:path"
 
 import type { SessionSandbox } from "@workbench/host-api"
@@ -52,6 +52,14 @@ export const sandboxSteps: Steps = (step) => {
     writeFileSync(file, "# Instructions\n")
   })
 
+  step(
+    "my tools keep caches in {string} and {string}",
+    (first: string, second: string) => {
+      for (const path of [first, second])
+        mkdirSync(world().path(path), { recursive: true })
+    }
+  )
+
   // ---- When ----------------------------------------------------------------
 
   step("I try to open a Session in {string}", async (path: string) => {
@@ -85,6 +93,25 @@ export const sandboxSteps: Steps = (step) => {
   step("the Session's Agent may change {string}", async (path: string) => {
     const { changes } = await policy()
     expect(changes.map((grant) => grant.path)).toContain(world().path(path))
+  })
+
+  step(
+    [
+      "the Session's Agent may change {string}, for its tools' caches",
+      "it may change {string}, for its tools' caches",
+    ],
+    async (path: string) => {
+      const { changes } = await policy()
+      expect(changes).toContainEqual({
+        path: world().path(path),
+        why: "caches",
+      })
+    }
+  )
+
+  step("it may not change {string}", async (path: string) => {
+    const { changes } = await policy()
+    expect(changes.map((grant) => grant.path)).not.toContain(world().path(path))
   })
 
   step("it may read {string}", async (path: string) => {

@@ -80,6 +80,15 @@ export const sandboxSteps: Steps = (step) => {
   )
 
   step(
+    "the Sandbox View says the Agent changes {string} and its tools' caches",
+    async (name: string) => {
+      await poll(() => answer("changes")).toMatch(
+        new RegExp(`Changes ${name}.*its tools[’'] caches`)
+      )
+    }
+  )
+
+  step(
     "the Sandbox View says the Agent can't touch the rest of my home",
     async () => {
       await poll(() => answer("cant")).toMatch(

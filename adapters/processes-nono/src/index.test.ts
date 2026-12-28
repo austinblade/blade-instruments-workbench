@@ -32,16 +32,21 @@ const worktree = join(root, "dev", ".worktrees", "tally-rounding")
 const instructions = join(root, "dev", "AGENTS.md")
 const secret = join(root, "secret.txt")
 const sibling = join(root, "dev", "other", "notes.txt")
+/** The person's home, with one tool's cache in it, and a folder of others'. */
+const home = join(root, "home")
+const npmCache = join(home, ".npm")
+const otherCaches = join(home, ".cache")
 
 /** The Agent's Policy: "Project", as the Host renders it for `worktree`. */
 const policy: NonoPolicy = {
-  changes: [worktree, join(repository, ".git")],
+  changes: [worktree, join(repository, ".git"), npmCache],
   readOnly: [
     join(repository, ".git", "config"),
     join(repository, ".git", "hooks"),
   ],
   reads: [instructions],
   network: "open",
+  env: { FROM_THE_POLICY: "yes" },
 }
 
 /** git, on a PATH of its own folder and the system's. */
@@ -56,6 +61,7 @@ if (!nono) throw new Error("No pinned nono here: run `pnpm nono` first")
 const runner = createNonoRunner({
   nono,
   stateDir,
+  home,
   policyFor: () => policy,
 })
 
@@ -69,7 +75,7 @@ const agent = (
     command: node,
     args: ["-e", script],
     cwd: worktree,
-    env: { PATH, HOME: join(root, "home"), LANG: "en_US.UTF-8" },
+    env: { PATH, HOME: home, LANG: "en_US.UTF-8" },
     needs: { read: [nodeInstall, dirname(git)], write: [] },
     ...overrides,
   })
@@ -97,6 +103,8 @@ beforeAll(() => {
   mkdirSync(stateDir, { recursive: true })
   mkdirSync(repository, { recursive: true })
   mkdirSync(dirname(sibling), { recursive: true })
+  mkdirSync(npmCache, { recursive: true })
+  mkdirSync(otherCaches, { recursive: true })
   const g = (cwd: string, ...args: string[]) =>
     execFileSync(git, args, { cwd, env: { PATH, HOME: root } })
   g(repository, "init", "-q", "-b", "main")
@@ -141,6 +149,12 @@ describe("what the Agent may touch", () => {
     expect(out.trim()).toBe("ok")
   })
 
+  test("it changes a tool's cache in the home", async () => {
+    const entry = JSON.stringify(join(npmCache, "_cacache"))
+    const { out } = await run(tries(`fs.mkdirSync(${entry})`))
+    expect(out.trim()).toBe("ok")
+  })
+
   test("it reaches the network", async () => {
     const server = createServer((socket) => socket.end("hello\n"))
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
@@ -173,6 +187,13 @@ describe("what the Agent may not touch", () => {
       tries(
         `fs.writeFileSync(${JSON.stringify(join(root, "dev", "escaped.txt"))}, "x")`
       )
+    )
+    expect(out.trim()).toMatch(/^(EPERM|EACCES)$/)
+  })
+
+  test("it can't change the rest of the home, other caches too", async () => {
+    const { out } = await run(
+      tries(`fs.writeFileSync(${JSON.stringify(join(otherCaches, "x"))}, "x")`)
     )
     expect(out.trim()).toMatch(/^(EPERM|EACCES)$/)
   })
@@ -216,6 +237,9 @@ describe("the Runner's promises hold under nono", () => {
     delete process.env.WORKBENCH_TEST_LEAK
     const keys = JSON.parse(out) as string[]
     expect(keys).toContain("ONLY")
+    expect(keys).toContain("FROM_THE_POLICY")
+    // Its commands are found on it: nono passes it only when allowed.
+    expect(keys).toContain("PATH")
     expect(keys).not.toContain("WORKBENCH_TEST_LEAK")
   })
 

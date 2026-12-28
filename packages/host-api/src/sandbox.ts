@@ -6,10 +6,10 @@ import { z } from "zod"
  * Host gives nono for the Agent.
  */
 
-/** One path the Policy grants, and why: the Session's folder, its repository's git, or the instructions above it. */
+/** One path the Policy grants, and why: the Session's folder, its repository's git, its tools' caches, or the instructions above it. */
 export const SandboxGrant = z.object({
   path: z.string(),
-  why: z.enum(["folder", "repository", "instructions"]),
+  why: z.enum(["folder", "repository", "caches", "instructions"]),
 })
 export type SandboxGrant = z.infer<typeof SandboxGrant>
 

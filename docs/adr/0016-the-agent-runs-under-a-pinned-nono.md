@@ -64,12 +64,24 @@ that can read and change everything its person can.
     and `/tmp`, where every program's temp files are: the profile lists
     the system folders programs need instead. The `dangerous_commands`
     groups go, since they only stop nono starting `rm` and the like;
+  - read and write its tools' caches, each by name: pnpm's store and
+    cache, npm's cache and corepack's, where they are. Never a whole
+    cache folder: `~/.cache` and `~/Library/Caches` hold other programs'
+    too. These caches are shared with the person's other Projects and
+    with what they run unsandboxed, so a poisoned package there is a way
+    out of the sandbox; per-Project grants can keep them apart later.
+    On Linux, where pnpm hard-links its store into `node_modules`, the
+    Agent's pnpm copies instead (`npm_config_package_import_method`), so
+    changing its Project's packages doesn't change the store. Packages
+    installed before, by the person's pnpm, are still linked. `~/.npmrc`
+    stays unreadable, since it holds registry tokens: a private registry
+    doesn't work for the Agent yet;
   - the network open. Narrowing it to model providers through nono's proxy
     is the next slice: Node's HTTPS through its token-guarded proxy, and
     what `claude` needs, are unproven.
 - **The environment is still the starter's allowlist.** The profile's
-  `environment.allow_vars` is exactly the start's env keys, less `PATH`,
-  which nono passes itself; a start's own `XDG_*` go back through
+  `environment.allow_vars` is exactly the start's env keys, `PATH` with
+  them (nono passes nothing it isn't allowed); a start's own `XDG_*` go back through
   `set_vars`, since nono's are its State Dir's. nono adds
   `NONO_CAP_FILE`, `BROWSER` and `__CF_USER_TEXT_ENCODING`, and strips
   `NODE_OPTIONS`.
@@ -107,9 +119,9 @@ that can read and change everything its person can.
 - An Agent on Linux needs kernel 5.13 or later, and 6.2 for full file
   control. Below that, `auto` runs it unsandboxed and `nono` refuses.
 
-- The Agent's commands that write outside the Project (pnpm's store, a
-  global cache) fail until per-Project grants, and `git push` over ssh
-  can't reach `~/.ssh` or the agent's socket.
+- The Agent's commands that write outside the Project and its tools'
+  caches fail until per-Project grants, and `git push` over ssh can't
+  reach `~/.ssh` or the agent's socket.
 - The installed app needs nono in its resources, with `WORKBENCH_NONO`
   set by Desktop; until then it runs its Agents unsandboxed under `auto`.
 

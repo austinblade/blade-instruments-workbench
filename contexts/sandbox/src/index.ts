@@ -9,3 +9,9 @@ export {
   type ProjectFacts,
   type ProjectPolicy,
 } from "./domain/project-policy.ts"
+export {
+  toolCacheEnv,
+  toolCaches,
+  type Platform,
+  type ToolCachesOf,
+} from "./domain/tool-caches.ts"

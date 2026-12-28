@@ -13,6 +13,8 @@ export type NonoPolicy = {
   /** Folders or files it may only read. */
   reads: readonly string[]
   network: "open"
+  /** What it adds to the child's environment. */
+  env?: Readonly<Record<string, string>>
 }
 
 /** What a start needs to run at all, whatever its Policy (ProcessStart). */
@@ -148,7 +150,7 @@ function environmentFor(env: Readonly<Record<string, string>>) {
   )
   return {
     allow_vars: Object.keys(env).filter(
-      (key) => key !== "PATH" && !key.startsWith("NONO_") && !(key in xdg)
+      (key) => !key.startsWith("NONO_") && !(key in xdg)
     ),
     ...(Object.keys(xdg).length > 0 && { set_vars: xdg }),
   }
