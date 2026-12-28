@@ -1,6 +1,7 @@
 import { FakeAccounts } from "./fake-accounts.ts"
 import { FakeCompaction } from "./fake-compaction.ts"
 import { FakeGuesses } from "./fake-guesses.ts"
+import { holding } from "./fake-held.ts"
 import { FakeModels, type FakeModel } from "./fake-models.ts"
 import { replying, type FakeRuntimeOptions } from "./fake-options.ts"
 import { FakeTools } from "./fake-offered-tools.ts"
@@ -154,27 +155,12 @@ export class FakeRuntime implements AgentRuntime {
     this.scripts.add(parts, pause, agent)
   }
 
-  /**
-   * The Agent goes on from where it is waiting, in every Session, or only
-   * in `sessionId`'s; with `then` as the rest of its reply, if given.
-   */
-  letReply(then?: ReplyPart[], sessionId?: string) {
-    for (const { id, run } of this.sessions.values()) {
-      const release = run?.release
-      if ((sessionId && id !== sessionId) || !release) continue
-      run.release = undefined
-      if (then) run.rest = [...then]
-      release()
-    }
-  }
-
-  /** The tool an Agent holds in, in any Session, prints `line`. */
-  print = (line: string) =>
-    [...this.sessions.values()].forEach((s) => s.run?.print?.(line))
-
-  /** Whether an Agent is waiting to be let reply. */
+  private readonly held = holding(() => this.sessions.values())
+  /** fake-held.ts: the Agent goes on, its held tool prints, it waits. */
+  readonly letReply = this.held.letReply
+  readonly print = this.held.print
   get waiting() {
-    return [...this.sessions.values()].some((s) => s.run?.release)
+    return this.held.waiting()
   }
 
   async open(directory: string, opening: RuntimeOpening = {}) {

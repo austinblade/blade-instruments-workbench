@@ -48,7 +48,8 @@ import { createOpening } from "./opening.ts"
 import { createOffering } from "./offering.ts"
 import { createPlacing } from "./placing.ts"
 import { createPrompting, type Run } from "./prompting.ts"
-import { createQuestions, type HostQuestion } from "./questions.ts"
+import { createQuestions } from "./questions.ts"
+import { restoreKept } from "./restoring.ts"
 import { createRework } from "./rework.ts"
 import { createSuggesting } from "./suggesting.ts"
 import { createWaking } from "./waking.ts"
@@ -301,21 +302,7 @@ export function createSessions({
     notify()
   }
 
-  // The Sessions kept by an earlier Host, asleep. A Run it stopped in is
-  // over: it ends Interrupted, with any Question it asked, and what waited
-  // for it still waits.
-  for (const { id, events } of store.load()) {
-    const opened = events[0]
-    if (opened?.type !== "opened") continue
-    const session = add(id, opened.project, events)
-    waking.sleep(id)
-    if (session.status !== "idle")
-      record(session, {
-        type: "run_settled",
-        interrupted: true,
-        at: clock.now(),
-      })
-  }
+  restoreKept({ store, clock, add, sleep: waking.sleep, record })
   loading = false
   delegating.resume(sessions.values())
 
@@ -370,19 +357,7 @@ export function createSessions({
       notify,
     }),
 
-    /** Answer the Question a Session's Agent waits on. The first answer wins. */
-    answerQuestion(id: string, questionId: string, answer: string) {
-      return questions.close(find(id), questionId, { answer })
-    },
-
-    /** Close the Question a Session's Agent waits on, giving it no answer. */
-    dismissQuestion(id: string, questionId: string) {
-      return questions.close(find(id), questionId, { unanswered: "dismissed" })
-    },
-
-    /** Ask the person a Question in a Session, for a tool its Agent waits on. */
-    ask: (id: string, question: HostQuestion, signal?: AbortSignal) =>
-      questions.ask(find(id), question, signal),
+    ...questions.answering(find),
 
     /** Follow a Session from `from`, catching up on what was missed. */
     attach(id: string, from: Position | undefined, follow: Follower): Hold {

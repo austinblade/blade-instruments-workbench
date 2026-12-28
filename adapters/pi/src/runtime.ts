@@ -4,40 +4,30 @@ import type {
   Capabilities,
   ModelChoice,
   PromptAttachment,
-  RuntimeAgent,
   RuntimeKeep,
   RuntimeOpening,
-  RuntimeSession,
-  RuntimeSessionTools,
-  RuntimeSkill,
   Unsubscribe,
 } from "@workbench/agent-runtime"
 import type { ProcessExit } from "@workbench/sandbox"
 
 import { type Branch } from "./branch.ts"
 import { reserves } from "./compaction.ts"
-import {
-  cacheOf,
-  compactAt,
-  compactNow,
-  settled as budgetSettled,
-  type Budgeted,
-  type BudgetNeeds,
-} from "./context-budget.ts"
+import { compactAt, compactNow, type BudgetNeeds } from "./context-budget.ts"
+import { hear } from "./hear.ts"
+import type { Kept } from "./kept.ts"
 import { piPaths } from "./launch.ts"
-import { REFRESH_COMMAND, REFRESHED_ENTRY } from "./model-refresh.ts"
+import { REFRESH_COMMAND } from "./model-refresh.ts"
 import { scheduleRefresh, waitRefresh } from "./refresh.ts"
 import type { PiRecord, RpcConnection } from "./rpc.ts"
-import { providersOf, reportUsage, runOn, runsOn } from "./session-model.ts"
+import { providersOf, runOn, runsOn } from "./session-model.ts"
 import { echoes, piPrompt } from "./prompt-message.ts"
 import { startChild, type ChildOptions } from "./start-child.ts"
 import { Dialogs } from "./questions.ts"
 import { removeSessionFiles } from "./session-files.ts"
-import { ASIDE_COMMANDS, askBeside, heardAside, type Asides } from "./asides.ts"
-import { handleKeepRequest } from "./keep-wire.ts"
+import { ASIDE_COMMANDS, askBeside } from "./asides.ts"
 import { TITLING } from "./session-title.ts"
 import { SUGGESTING } from "./suggested-prompt.ts"
-import { giveUpCalls, handleToolRequest } from "./tool-wire.ts"
+import { giveUpCalls } from "./tool-wire.ts"
 import { Translation } from "./translate.ts"
 
 export type PiAccounts = Pick<
@@ -49,30 +39,6 @@ export type PiRuntimeOptions = ChildOptions & {
   /** Account operations supplied by composition; Sessions never handle Credentials. */
   accounts: PiAccounts
 }
-
-type Skills = readonly RuntimeSkill[]
-
-type Kept = RuntimeSession &
-  Asides &
-  Budgeted & {
-    connection: RpcConnection
-    /** The Skills its Agent is offered: pi's child has each by `--skill`. */
-    skills: Skills
-    tools?: RuntimeSessionTools
-    calls: Set<AbortController>
-    /** The Named Agent it is: pi's child has its flags (launch.ts). */
-    agent?: RuntimeAgent
-    translation: Translation
-    dialogs: Dialogs
-    listeners: Set<(event: AgentEvent) => void>
-    ended: boolean
-    prompting: number
-    refreshPending: boolean
-    refreshing?: Promise<void>
-    refreshAcknowledged: boolean
-    /** What its last model request read from and wrote to the cache. */
-    cache?: { read: number; write: number }
-  }
 
 /** The adapter's own commands, which no Prompt may run. */
 const RESERVED = new Set(
@@ -348,41 +314,13 @@ export class PiRuntime implements AgentRuntime {
   }
 
   private hear(session: Kept, record: PiRecord) {
-    if (heardAside(session, record)) return
-    if (record.type === "extension_ui_request") {
-      const { keep, log } = this
-      const emit = (event: AgentEvent) => this.emit(session, [event])
-      if (handleToolRequest(record, session, log)) return
-      if (handleKeepRequest(record, session, { keep, emit, log })) return
-      const question = session.dialogs.asked(record)
-      if (question) this.emit(session, [{ type: "question_asked", question }])
-      return
-    }
-    if (record.type === "extension_error")
-      return this.log(`pi extension failed: ${record.error}`)
-    if (
-      record.type === "entry_appended" &&
-      record.entry.type === "custom" &&
-      record.entry.customType === REFRESHED_ENTRY
-    ) {
-      session.refreshAcknowledged = true
-      return
-    }
-    const events = session.translation.read(record)
-    if (record.type === "turn_end") session.cache = cacheOf(record.message)
-    if (record.type === "agent_settled") {
-      void this.logRefreshFailure(session, this.tryRefresh(session))
-      void budgetSettled(session, this.budgetNeeds).catch((error) =>
-        this.log(`Session ${session.id}: ${String(error)}`)
-      )
-    }
-    this.emit(session, events)
-    if (record.type === "turn_end" || record.type === "agent_settled")
-      void reportUsage(
-        session,
-        (event) => this.emit(session, [event]),
-        this.log
-      )
+    hear(session, record, {
+      keep: this.keep,
+      log: this.log,
+      emit: (events) => this.emit(session, events),
+      refresh: () => this.logRefreshFailure(session, this.tryRefresh(session)),
+      budget: this.budgetNeeds,
+    })
   }
 
   private tryRefresh(session: Kept) {

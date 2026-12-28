@@ -123,6 +123,21 @@ export function createQuestions(
       await close(session, question.id, { unanswered: "ended" }).catch(() => {})
     },
 
+    /** The use cases of a Session's Questions, for the Session `find` finds. */
+    answering(find: (id: string) => Session) {
+      return {
+        /** Answer the Question a Session's Agent waits on. The first wins. */
+        answerQuestion: (id: string, questionId: string, answer: string) =>
+          this.close(find(id), questionId, { answer }),
+        /** Close the Question a Session's Agent waits on, with no answer. */
+        dismissQuestion: (id: string, questionId: string) =>
+          this.close(find(id), questionId, { unanswered: "dismissed" }),
+        /** Ask the person a Question, for a tool its Agent waits on. */
+        ask: (id: string, question: HostQuestion, signal?: AbortSignal) =>
+          this.ask(find(id), question, signal),
+      }
+    },
+
     /** The Host is closing: no time limit runs out after it. */
     dispose() {
       for (const cancel of timers.values()) cancel()
