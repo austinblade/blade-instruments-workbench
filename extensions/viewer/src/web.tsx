@@ -8,9 +8,10 @@ import type {
 
 import type { Document } from "./autosave.ts"
 import { closeDocument, pathOf, useDocument } from "./document.ts"
+import { FormattingControls } from "./formatting-controls.tsx"
 import { resolveRelativeLink } from "./links.ts"
 import { VIEWER_EXTENSION_ID, VIEWER_VIEW_ID } from "./manifest.ts"
-import { ViewerMarkdownEditor } from "./markdown-editor.tsx"
+import { ViewerMarkdownEditor, type Editing } from "./markdown-editor.tsx"
 import { SandboxedFrame } from "./sandboxed-frame.tsx"
 import { ViewerSourceEditor } from "./source-editor.tsx"
 import { DocumentSymbol } from "./symbols.tsx"
@@ -149,6 +150,7 @@ function DocumentView({
   ...props
 }: ExtensionWebViewProps & { readonly path: string }) {
   const [mode, setMode] = useState<ViewMode>("preview")
+  const [editing, setEditing] = useState<Editing>()
   const { doc, draft, edit, error, dismissError, readAgain, retry, loadDisk } =
     useDocument(props, path)
 
@@ -173,6 +175,7 @@ function DocumentView({
       <PathBar doc={doc} draft={draft} />
       <div className="flex h-9 shrink-0 items-center gap-2 border-b border-rule px-2">
         <ModeSwitch kind={doc.kind} mode={mode} onMode={setMode} />
+        {editing && <FormattingControls editing={editing} />}
       </div>
       {error && (
         <Notice role="alert" action="Dismiss" onAction={dismissError}>
@@ -194,6 +197,7 @@ function DocumentView({
         <ViewerMarkdownEditor
           content={doc.content}
           onChange={edit}
+          onEditing={setEditing}
           onNavigate={(href) => {
             const target = resolveRelativeLink(doc.path, href)
             if (target) props.openDocument(target)

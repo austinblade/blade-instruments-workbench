@@ -8,6 +8,12 @@ import {
 } from "prosemirror-markdown"
 import { type Node, Schema } from "prosemirror-model"
 
+import {
+  listNodes,
+  listTokens,
+  readTasks,
+  writeListItem,
+} from "./markdown-lists.ts"
 import { tableNodes, tableTokens, writeTable } from "./markdown-table.ts"
 
 const heading = commonmark.spec.nodes.get("heading")!
@@ -16,6 +22,9 @@ const link = commonmark.spec.marks.get("link")!
 
 const schema = new Schema({
   nodes: commonmark.spec.nodes
+    .update("bullet_list", listNodes.bullet_list)
+    .update("ordered_list", listNodes.ordered_list)
+    .update("list_item", listNodes.list_item)
     .update("heading", {
       ...heading,
       content: "inline*",
@@ -44,6 +53,8 @@ const schema = new Schema({
       inline: true,
       group: "inline",
       selectable: false,
+      // A code block's lines become a paragraph's, and back.
+      linebreakReplacement: true,
       leafText: () => "\n",
       toDOM: () => ["span", " "],
     })
@@ -92,15 +103,18 @@ const tokenizer = MarkdownIt("commonmark", { html: true }).enable([
   "table",
   "strikethrough",
 ])
+readTasks(tokenizer)
 const parser = new MarkdownParser(schema, tokenizer, {
   ...defaultMarkdownParser.tokens,
   ...tableTokens,
+  ...listTokens,
   s: { mark: "strike" },
   softbreak: { node: "soft_break" },
 })
 const serializer = new MarkdownSerializer(
   {
     ...defaultMarkdownSerializer.nodes,
+    list_item: writeListItem,
     table(state, node) {
       writeTable(state, node, (doc) => serializer.serialize(doc))
     },
@@ -135,18 +149,13 @@ function block(source: string, environment: object): Node {
   const tokens = tokenizer.parse(source, local)
   // A definition inside a list or quote doesn't have its own token. Keep the
   // enclosing block literal so editing its other text can't eat it. The
-  // CommonMark model also can't represent task markers or rich image alt text.
-  const tasks = tokens.some(
-    (token, i) =>
-      token.type === "list_item_open" &&
-      /^\[[ xX]\][\t ]/.test(tokens[i + 2]?.content ?? "")
-  )
+  // CommonMark model also can't represent rich image alt text.
   const richAlt = tokens.some((token) =>
     token.children?.some(
       (child) => child.type === "image" && (child.children?.length ?? 0) > 1
     )
   )
-  if (local.references || tasks || richAlt || source.includes("\0"))
+  if (local.references || richAlt || source.includes("\0"))
     return literal(source)
   try {
     const parsed = parser.parse(source, { ...environment })
@@ -227,6 +236,21 @@ export function readMarkdown(source: string) {
   const prefix = source.slice(0, blocks[0]!.from)
   const suffix = source.slice(blocks.at(-1)!.to)
 
+  /**
+   * What the source has after block `at`, if it still keeps `before` and
+   * `after` apart. One line break does between a paragraph and a list, say,
+   * but would run two paragraphs together.
+   */
+  const separator = (at: number, before: Node, after: Node) => {
+    const [above, below] = [blocks[at]!, blocks[at + 1]!]
+    const text = source.slice(above.to, below.from)
+    const same =
+      above.node.type === before.type && below.node.type === after.type
+    return same || /(?:\r\n|\n|\r)[\t ]*(?:\r\n|\n|\r)/.test(text)
+      ? text
+      : undefined
+  }
+
   return {
     doc,
     write(edited: Node, basis = doc): string {
@@ -242,6 +266,9 @@ export function readMarkdown(source: string) {
       let previous: number | undefined
       edited.forEach((node, _, i) => {
         const original = index!.get(node)
+        // An empty line to write on at the end isn't Markdown yet.
+        const blank = !node.childCount && node.type.name === "paragraph"
+        if (i && blank && i === edited.childCount - 1) return
         // Prefer the untouched next block's preceding separator. If only the
         // previous block is intact use its following separator instead.
         const neighbor =
@@ -252,9 +279,9 @@ export function readMarkdown(source: string) {
               : undefined
         if (i)
           output +=
-            neighbor === undefined
-              ? newline + newline
-              : source.slice(blocks[neighbor]!.to, blocks[neighbor + 1]!.from)
+            (neighbor !== undefined &&
+              separator(neighbor, edited.child(i - 1), node)) ||
+            newline + newline
         output +=
           original !== undefined
             ? source.slice(blocks[original]!.from, blocks[original]!.to)

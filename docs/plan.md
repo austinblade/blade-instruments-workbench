@@ -129,7 +129,7 @@ green.
     (adr/0009). The Agent opens Markdown and sandboxed HTML from the
     Project or Session Artifacts in the Canvas. Each open document
     has its own Tab, with Preview and Source, and follows changes to its
-    file.
+    file. A Markdown Preview has editing controls, and task lists that tick.
 13. **Building:** The Design Board (adr/0014), ported from driver: the
     Agent's `design` tool draws HTML Artboards on a Session's Current
     Design, kept in the Project's Design Folder; the board pans, zooms,

@@ -1,4 +1,4 @@
-import { baseKeymap, toggleMark } from "prosemirror-commands"
+import { baseKeymap } from "prosemirror-commands"
 import { history, redo, undo } from "prosemirror-history"
 import { keymap } from "prosemirror-keymap"
 import type { Node } from "prosemirror-model"
@@ -6,12 +6,23 @@ import { EditorState } from "prosemirror-state"
 import { EditorView } from "prosemirror-view"
 import "prosemirror-view/style/prosemirror.css"
 import { useEffect, useRef } from "react"
+import { formats, listKeys } from "./markdown-commands.ts"
+import { listItemView } from "./markdown-lists.ts"
+import { tableKeys } from "./markdown-table-commands.ts"
 import { readMarkdown } from "./markdown-source.ts"
 
 interface ViewerMarkdownEditorProps {
   content: string
   onChange(content: string): void
   onNavigate(href: string): boolean
+  /** Hear of the editor as it opens, on every change, and as it closes. */
+  onEditing(editing: Editing | undefined): void
+}
+
+/** The open editor and its state now, for its controls. */
+export type Editing = {
+  readonly view: EditorView
+  readonly state: EditorState
 }
 
 function linkTarget(event: Event) {
@@ -67,10 +78,11 @@ export function ViewerMarkdownEditor({
   content,
   onChange,
   onNavigate,
+  onEditing,
 }: ViewerMarkdownEditorProps) {
   const host = useRef<HTMLDivElement>(null)
-  const latest = useRef({ content, onChange, onNavigate })
-  latest.current = { content, onChange, onNavigate }
+  const latest = useRef({ content, onChange, onNavigate, onEditing })
+  latest.current = { content, onChange, onNavigate, onEditing }
   const running = useRef<{
     view: EditorView
     projection: ReturnType<typeof readMarkdown>
@@ -82,7 +94,6 @@ export function ViewerMarkdownEditor({
     if (!host.current) return
     const initial = latest.current.content
     const projection = readMarkdown(initial)
-    const { marks } = projection.doc.type.schema
     const navigate = (event: Event) => {
       const href = linkTarget(event)
       if (href === null) return false
@@ -99,12 +110,15 @@ export function ViewerMarkdownEditor({
             "Mod-z": undo,
             "Mod-y": redo,
             "Mod-Shift-z": redo,
-            "Mod-b": toggleMark(marks.strong!),
-            "Mod-i": toggleMark(marks.em!),
+            "Mod-b": formats.bold.run,
+            "Mod-i": formats.italic.run,
           }),
+          keymap(tableKeys),
+          keymap(listKeys),
           keymap(baseKeymap),
         ],
       }),
+      nodeViews: { list_item: listItemView },
       attributes: {
         class: "doc min-h-full focus:outline-none",
         role: "textbox",
@@ -132,6 +146,7 @@ export function ViewerMarkdownEditor({
         if (!editor) return
         const next = view.state.apply(transaction)
         view.updateState(next)
+        latest.current.onEditing({ view, state: next })
         if (!transaction.docChanged) return
         const text = editor.projection.write(next.doc, editor.basis)
         if (text !== editor.lastContent) {
@@ -146,8 +161,10 @@ export function ViewerMarkdownEditor({
       basis: view.state.doc,
       lastContent: initial,
     }
+    latest.current.onEditing({ view, state: view.state })
     return () => {
       running.current = null
+      latest.current.onEditing(undefined)
       view.destroy()
     }
   }, [])
@@ -160,6 +177,8 @@ export function ViewerMarkdownEditor({
     editor.projection = projection
     editor.basis = editor.view.state.doc
     editor.lastContent = content
+    const { view } = editor
+    latest.current.onEditing({ view, state: view.state })
   }, [content])
 
   return (

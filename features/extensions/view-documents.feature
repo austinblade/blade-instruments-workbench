@@ -159,6 +159,101 @@ Feature: View documents
       When I switch the Viewer to "Preview"
       Then the sandboxed Preview contains "<h1>Updated</h1>"
 
+  Rule: A Markdown Preview has controls that format what I select, and save it as Markdown
+
+    @web
+    Scenario Outline: The <control> control formats the selection, and again undoes it
+      Given a Session in "~/dev/tally" with "docs/notes.md" open in the Viewer as "Ship it"
+      When I select "Ship it" in the Preview
+      And I use the "<control>" control
+      Then "docs/notes.md" is saved as "<markdown>"
+      And the "<control>" control is lit
+      When I use the "<control>" control again
+      Then "docs/notes.md" is saved as "Ship it" again
+      And the "<control>" control is not lit
+
+      Examples:
+        | control       | markdown             |
+        | Bold          | **Ship it**          |
+        | Italic        | *Ship it*            |
+        | Quote         | > Ship it            |
+        | Inline code   | `Ship it`            |
+        | Code block    | ```\nShip it\n```    |
+        | Bulleted list | - Ship it            |
+        | Numbered list | 1. Ship it           |
+        | Task list     | - [ ] Ship it        |
+
+    @web
+    Scenario: The Heading control offers three levels and plain text
+      Given a Session in "~/dev/tally" with "docs/notes.md" open in the Viewer as "Ship it"
+      When I select "Ship it" in the Preview
+      And I choose "Heading 2" from the Heading control
+      Then "docs/notes.md" is saved as "## Ship it"
+      And the "Heading" control is lit
+      When I choose "Text" from the Heading control
+      Then "docs/notes.md" is saved as "Ship it" again
+
+    @web
+    Scenario: The Link control asks where to, and again removes the link
+      Given a Session in "~/dev/tally" with "docs/notes.md" open in the Viewer as "Ship it"
+      When I select "Ship it" in the Preview
+      And I link it to "./plan.md"
+      Then "docs/notes.md" is saved as "[Ship it](./plan.md)"
+      When I use the "Link" control again
+      Then "docs/notes.md" is saved as "Ship it" again
+
+    @web
+    Scenario: Indent and Outdent move a list item
+      Given a Session in "~/dev/tally" with "docs/notes.md" open in the Viewer as "- Build\n- Ship"
+      When I select "Ship" in the Preview
+      And I use the "Indent" control
+      Then "docs/notes.md" is saved as "- Build\n  - Ship"
+      When I use the "Outdent" control
+      Then "docs/notes.md" is saved as "- Build\n- Ship" again
+
+    @web
+    Scenario: The Table control adds a table to fill in
+      Given a Session in "~/dev/tally" with "docs/notes.md" open in the Viewer as "Ship it"
+      When I select "Ship it" in the Preview
+      And I use the "Table" control
+      And I type "Name"
+      Then "docs/notes.md" is saved as "Ship it\n\n| Name | Column 2 | Column 3 |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |"
+      And the "Table" control is dimmed
+
+    @web
+    Scenario: A control that can't apply where the cursor is is dimmed
+      Given a Session in "~/dev/tally" with "docs/notes.md" open in the Viewer as "Ship it\n\n```\nmake\n```"
+      When I select "Ship it" in the Preview
+      Then the "Indent" control is dimmed
+      And the "Bold" control is not dimmed
+      When I select "make" in the Preview
+      Then the "Bold" control is dimmed
+
+    @web
+    Scenario: A task list has checkboxes that save
+      Given a Session in "~/dev/tally" with "docs/notes.md" open in the Viewer as "- [x] Build\n- [ ] Ship"
+      Then the Preview shows "Build" ticked and "Ship" not ticked
+      When I tick "Ship" in the Preview
+      Then "docs/notes.md" is saved as "- [x] Build\n- [x] Ship"
+
+    @web
+    Scenario: Only a Markdown Preview has the controls
+      Given a Session in "~/dev/tally" with "docs/notes.md" open in the Viewer
+      Then the Viewer has editing controls
+      When I switch the Viewer to "Source"
+      Then the Viewer has no editing controls
+      When the Agent opens "report.html" in the Viewer
+      Then the Viewer renders "report.html" in a sandboxed frame
+      And neither does the HTML Preview have editing controls
+
+    @web
+    Scenario: Controls that don't fit are in a More menu
+      Given a Session in "~/dev/tally" with "docs/notes.md" open in the Viewer as "Ship it"
+      When the Canvas is too narrow for every control
+      And I select "Ship it" in the Preview
+      And I choose "Task list" from the More control
+      Then "docs/notes.md" is saved as "- [ ] Ship it"
+
   Rule: Autosave never replaces a newer disk version with an older draft
 
     @web
