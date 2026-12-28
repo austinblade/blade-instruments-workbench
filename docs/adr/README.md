@@ -33,3 +33,6 @@ stays, with its status pointing at what replaced it. A new one is
   login
 - [0013](0013-a-subagent-is-a-session.md): a Subagent is a Session, and
   Delegation is core, not an Extension
+- [0014](0014-the-design-board-keeps-designs-in-the-project.md): the Design
+  Board keeps Designs in the Project, and Extensions gain Settings, a data
+  folder and a way to prompt

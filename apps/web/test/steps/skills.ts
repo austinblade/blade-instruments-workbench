@@ -28,6 +28,15 @@ async function openSettingsAt(section: string) {
   await poll(() => workbench.settingsSection).toBe(section.toLowerCase())
 }
 
+/** "⌘⇧Z" as userEvent.keyboard types it. */
+const shortcut = (key: string) => {
+  const shift = key.includes("⇧")
+  const letter = key.replace(/[⌘⇧]/g, "").toLowerCase()
+  return shift
+    ? `{Meta>}{Shift>}${letter}{/Shift}{/Meta}`
+    : `{Meta>}${letter}{/Meta}`
+}
+
 export const skillSteps: Steps = (step) => {
   // ---- Given ---------------------------------------------------------------
 
@@ -56,6 +65,8 @@ export const skillSteps: Steps = (step) => {
   // ---- When ----------------------------------------------------------------
 
   step("I press {string}", async (key: string) => {
+    // A shortcut, ⌘Z or ⌘⇧Z: to whatever has the focus (design-board.ts).
+    if (key.startsWith("⌘")) return world().workbench.press(shortcut(key))
     await poll(() => composer().skillsOffered).toBeDefined()
     await world().workbench.press(`{${key}}`)
   })

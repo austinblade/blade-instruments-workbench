@@ -1,0 +1,23 @@
+{
+  "name": "@workbench/ext-design-board",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./manifest": "./src/manifest.ts",
+    "./web": "./src/web.tsx"
+  },
+  "dependencies": {
+    "@workbench/extension-api": "workspace:*",
+    "@xyflow/react": "12.12.0",
+    "lucide-react": "1.54.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0"
+  }
+}

@@ -2,14 +2,21 @@ import type { RuntimeSessionTools } from "@workbench/agent-runtime"
 import type { Extensions } from "@workbench/extensions"
 
 import {
+  extensionDataDir,
   sessionArtifactsDir,
   type ExtensionBroadcaster,
 } from "./extensions-api.ts"
 
+/**
+ * The Agent Tools of a Project's Enabled Extensions, as a Session gets
+ * them. `runOf` names the Run a Session's Agent is in, the same for every
+ * Tool Call of that Run.
+ */
 export function extensionTools(
   extensions: Extensions,
   broadcaster: ExtensionBroadcaster,
-  stateDir: string
+  stateDir: string,
+  runOf: (sessionId: string) => string
 ) {
   return {
     async forProject(project: string, enabled?: readonly string[]) {
@@ -28,6 +35,9 @@ export function extensionTools(
             project,
             projectPath: project,
             artifactsDir: sessionArtifactsDir(stateDir, sessionId),
+            dataDir: extensionDataDir(stateDir, owner),
+            settings: await extensions.settingsFor(project, owner),
+            runId: runOf(sessionId),
             toolName: name,
             input,
           },

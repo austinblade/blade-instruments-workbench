@@ -5,6 +5,8 @@ import type { ExtensionInfo } from "@workbench/host-api"
 import { Switch } from "@/components/ui/switch"
 import { useHost, useLinkStatus, useSessions } from "@/modules/connection"
 
+import { ExtensionSettings } from "./extension-settings"
+
 export function ExtensionsSection() {
   const sessions = useSessions()
   const pathname = useLocation({ select: (location) => location.pathname })
@@ -109,7 +111,7 @@ function ExtensionChoices({ project }: { project: string }) {
           className="flex items-start justify-between gap-4 border-b border-rule py-3"
           data-extension={extension.id}
         >
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <p className="text-small font-medium text-foreground">
               {extension.name}
             </p>
@@ -122,6 +124,11 @@ function ExtensionChoices({ project }: { project: string }) {
                 .concat(extension.tools.map((tool) => `Tool: ${tool}`))
                 .join(" · ")}
             </p>
+            <ExtensionSettings
+              project={project}
+              extension={extension}
+              onListed={setListed}
+            />
           </div>
           <Switch
             aria-label={extension.name}

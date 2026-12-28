@@ -31,6 +31,8 @@ type Run = { stopped: boolean; release?: () => void }
 export class FakeAgent {
   /** What the Sessions' Prompts carry. */
   readonly attachments = new FakeAttachments()
+  /** Every `prompt` command a Client sent, in order. */
+  readonly prompts: { sessionId: string; text: string }[] = []
   private readonly scripts: Script[] = []
   private readonly runs = new Map<string, Run>()
   private ids = 0
@@ -44,6 +46,7 @@ export class FakeAgent {
   run(command: Command) {
     switch (command.type) {
       case "prompt":
+        this.prompts.push({ sessionId: command.sessionId, text: command.text })
         this.prompt(
           command.sessionId,
           command.text,

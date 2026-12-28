@@ -23,6 +23,7 @@
     { "path": "../../packages/host-api" },
     { "path": "../../packages/host-client" },
     { "path": "../../packages/extension-api" },
-    { "path": "../../extensions/viewer" }
+    { "path": "../../extensions/viewer" },
+    { "path": "../../extensions/design-board" }
   ]
 }

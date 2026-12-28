@@ -19,7 +19,10 @@ import { defaultModelFile } from "./default-model.ts"
 import { suggestingFile } from "./suggesting.ts"
 import { eventLogFiles } from "./event-logs.ts"
 import { createExtensionBroadcaster } from "./extensions-api.ts"
-import { extensionsSettingsFile } from "./extensions-store.ts"
+import {
+  extensionsSettingsFile,
+  extensionValuesFile,
+} from "./extensions-store.ts"
 import { extensionTools } from "./extensions-tools.ts"
 import { registeredExtensions } from "./registry.ts"
 import { hostApi } from "./host-api.ts"
@@ -87,13 +90,15 @@ export async function startHost(options: StartOptions): Promise<StartedHost> {
   const broadcaster = createExtensionBroadcaster()
   const runner = createProcessRunner()
   const repository = createGitRepository(runner)
+  const projectKey = async (folder: string) =>
+    (await repository.commonDir(folder)) ?? realpath(folder)
   const extensions = createExtensions({
     extensions: registeredExtensions(),
     store: createProjectSettings({
       store: extensionsSettingsFile(options.stateDir),
-      projectKey: async (folder) =>
-        (await repository.commonDir(folder)) ?? realpath(folder),
+      projectKey,
     }),
+    values: extensionValuesFile(options.stateDir, projectKey),
   })
   const sourceControl = createSourceControl({
     repository,
@@ -108,7 +113,13 @@ export async function startHost(options: StartOptions): Promise<StartedHost> {
     attachments: attachmentFiles(options.stateDir),
     skills: skills.catalog,
     namedAgents: agents.catalog,
-    tools: extensionTools(extensions, broadcaster, options.stateDir),
+    tools: extensionTools(
+      extensions,
+      broadcaster,
+      options.stateDir,
+      // A Run starts with a Prompt, which makes the Session active.
+      (id) => `${id}@${sessions.describe(id).activeAt}`
+    ),
     worktrees: { of: (folder) => repository.worktreeOf(folder) },
     subagentWorktrees: {
       open: (folder, name) =>

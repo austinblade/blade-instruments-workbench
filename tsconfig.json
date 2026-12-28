@@ -19,6 +19,7 @@
     { "path": "adapters/project-files" },
     { "path": "adapters/git" },
     { "path": "extensions/viewer" },
+    { "path": "extensions/design-board" },
     { "path": "apps/host" },
     { "path": "apps/web" },
     { "path": "apps/desktop" },

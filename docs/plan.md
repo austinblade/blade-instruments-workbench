@@ -129,6 +129,12 @@ green.
     (adr/0009). The Agent opens Markdown and sandboxed HTML from the
     Project or Session Artifacts in the Canvas. Viewer tabs offer Preview
     and Source and follow changes to open files.
+13. **Building:** The Design Board (adr/0014), ported from driver: the
+    Agent's `design` tool draws HTML Artboards on a Session's Current
+    Design, kept in the Project's Design Folder; the board pans, zooms,
+    presents, tweaks, takes Design Comments to the Agent, edits text in
+    place and undoes from the Design History. `check` and screenshots
+    come after, with their own ADR.
 
 Not now: web search and fetch (pi has none of its own, so the Agent works
 without the web), checkpoints and rewinding code, and driver's other
@@ -167,7 +173,7 @@ Approvals as a blocked Status, and Audit Trails beside the conversation.
 - Pinned Sessions (contexts/sessions/CONTEXT.md): the Rail's Pinned section,
   kept by the Host so every Client sees the same pins.
 - From driver: web search and fetch, checkpoints, files, canvas cards,
-  whiteboard, design board, walkthroughs, threads and delegation, the
+  whiteboard, walkthroughs, threads and delegation, the
   browser view, the tasks board, the skills editor, smart model routing,
   evals.
 
