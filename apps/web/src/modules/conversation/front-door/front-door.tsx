@@ -173,9 +173,9 @@ export function FrontDoor({
   return (
     <div
       data-document="front-door"
-      className="flex h-full flex-col overflow-y-auto px-3 pt-12 pb-8 sm:px-6 sm:pt-24"
+      className="flex h-full flex-col overflow-y-auto px-3 pt-4 pb-24 sm:px-6"
     >
-      <div className="mx-auto flex w-full max-w-column flex-col gap-2">
+      <div className="m-auto flex w-full max-w-column flex-col gap-2">
         <WorkbenchMark />
         <form
           aria-label="Composer"

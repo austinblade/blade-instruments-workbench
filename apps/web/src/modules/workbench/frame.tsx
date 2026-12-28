@@ -116,6 +116,9 @@ function WorkbenchShell({
               side="right"
               defaultSize={420}
               minSize={240}
+              // Past half the window: the Document's own minimum is what
+              // stops it.
+              maxSize="80%"
               keepMounted
               actions={<HideCanvas />}
             />

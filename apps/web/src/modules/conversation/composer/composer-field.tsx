@@ -70,10 +70,13 @@ export function ComposerField({
         data-dropping={dropping || undefined}
         className={cn(
           "h-auto flex-col items-stretch",
+          // Told apart by its fill, not an edge; focus draws the edge, and
+          // only that: no second outline around it.
+          "border-transparent bg-paper-well hover:border-transparent",
+          "has-[[data-slot=input-group-control]:focus-visible]:border-ring has-[[data-slot=input-group-control]:focus-visible]:outline-none",
           // A button that can't send yet doesn't make the field look off.
-          "has-disabled:border-graphite has-disabled:bg-background has-disabled:text-foreground",
-          "has-[textarea:disabled]:border-rule has-[textarea:disabled]:bg-paper-well",
-          "data-dropping:border-dashed data-dropping:border-ring data-dropping:bg-paper-well"
+          "has-disabled:border-transparent has-disabled:text-foreground",
+          "data-dropping:border-dashed data-dropping:border-ring"
         )}
       >
         <Attached drafts={drafts} />
@@ -104,7 +107,7 @@ export function ComposerField({
                 size="icon-sm"
                 aria-label="Stop"
                 title="Stop (esc)"
-                className="text-destructive"
+                className="text-destructive hover:bg-background"
                 onClick={stop}
               >
                 <SquareIcon className="fill-current" />
