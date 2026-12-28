@@ -20,7 +20,7 @@ import {
 } from "./context-reading"
 
 /*
- * The context meter, below the Composer (adr/0014): a bar that fills
+ * The context meter, below the Composer (adr/0016): a bar that fills
  * toward the Context Budget and its share in percent, straw from 85%. It
  * packs while the Agent compacts (app.css, the Clamp). Open, it says the
  * tokens against the budget, the window, what came from the cache and how

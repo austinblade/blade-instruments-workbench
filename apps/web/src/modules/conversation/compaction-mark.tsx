@@ -7,7 +7,7 @@ import { tokensText } from "@/modules/subagents"
 type Compaction = Extract<ConversationItem, { kind: "compaction" }>
 
 /*
- * Where the Agent compacted its context, across the Transcript (adr/0014):
+ * Where the Agent compacted its context, across the Transcript (adr/0016):
  * "Compacted · 401k → 34k", its sizes only; its reason is kept, not shown.
  * While it works, straw arrows clamp the word "Compacting" on a slow beat
  * (app.css, the Clamp). When it lands, they close and vanish, the label

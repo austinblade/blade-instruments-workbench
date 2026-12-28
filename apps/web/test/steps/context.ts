@@ -6,7 +6,7 @@ import { world } from "../world"
 import { delegated, subagentId } from "./subagents"
 
 /*
- * Steps for See the context at the `@web` Seam (adr/0014): the context
+ * Steps for See the context at the `@web` Seam (adr/0016): the context
  * meter below the Composer and the Compaction's mark in the Transcript, as
  * a person reads them, over a Host that reports Usage and Compactions as
  * Events.

@@ -1,7 +1,7 @@
 import type { Conversation } from "@workbench/host-api"
 
 /*
- * How full a Session's context reads, below the Composer (adr/0014): its
+ * How full a Session's context reads, below the Composer (adr/0016): its
  * share of the Context Budget, or of its Model's window if it won't
  * compact; a warning from 85% of either. While its Agent compacts, it says
  * so, and just after, it reads "Compacted" with an estimate until the

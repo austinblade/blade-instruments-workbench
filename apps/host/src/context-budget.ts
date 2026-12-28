@@ -7,7 +7,7 @@ import type { ContextChoices, ContextStore } from "@workbench/sessions"
 const DEFAULT: ContextChoices = { models: [], compactsAutomatically: true }
 
 /**
- * The Context Budget a person chose (adr/0014), kept in the State Dir so it
+ * The Context Budget a person chose (adr/0016), kept in the State Dir so it
  * outlives the Host. A file that is missing or unreadable means the
  * default.
  */

@@ -41,7 +41,7 @@ export const agentList = (
 
 /**
  * The Delegation tool, offering `agents`, each compacting where
- * `compactsAt` says (adr/0014).
+ * `compactsAt` says (adr/0016).
  */
 export function delegationTool(
   agents: readonly SessionAgent[],

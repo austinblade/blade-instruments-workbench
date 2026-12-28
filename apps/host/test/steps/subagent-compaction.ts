@@ -8,7 +8,7 @@ import { delegate, delegateTo, subagent, subagentId } from "./subagents.ts"
 
 /*
  * Steps for a Subagent and its Context Budget at the `@host` Seam
- * (adr/0014): what the Agent is told when it delegates, and what a
+ * (adr/0016): what the Agent is told when it delegates, and what a
  * Subagent that compacted says of it. The Fake Runtime's `compacts` makes
  * a Subagent's Agent compact at once.
  */

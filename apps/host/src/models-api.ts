@@ -3,7 +3,7 @@ import type { Sessions } from "@workbench/sessions"
 
 /*
  * A Session's context over the Host API: its Context Budget and
- * Compaction (adr/0014). Its Model is a Session command, and the Default
+ * Compaction (adr/0016). Its Model is a Session command, and the Default
  * Model a Setting (command-groups.ts).
  */
 

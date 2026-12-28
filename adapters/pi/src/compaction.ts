@@ -7,7 +7,7 @@ import type { AgentEvent } from "@workbench/agent-runtime"
 import type { KeepDetails } from "./keep-extension.ts"
 
 /*
- * pi's compaction in the workbench's words (adr/0014). pi compacts once a
+ * pi's compaction in the workbench's words (adr/0016). pi compacts once a
  * turn takes its context past `contextWindow - reserveTokens`, between
  * turns, and its Run carries on; and on overflow, then retries. Its settings
  * hold no budget, only that reserve, per Model: so the adapter writes each

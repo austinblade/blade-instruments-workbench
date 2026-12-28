@@ -10,7 +10,7 @@ import type { RuntimeKept } from "@workbench/agent-runtime"
 import { keptContext, summaryInstructions } from "./kept-context.ts"
 
 /*
- * The adapter's private extension for Keep the person's words (adr/0014).
+ * The adapter's private extension for Keep the person's words (adr/0016).
  * pi's own compaction asks it for the summary: it asks the Host what to
  * keep word for word, has the Session's Model summarise only the span
  * being removed, and writes both into the context (kept-context.ts).

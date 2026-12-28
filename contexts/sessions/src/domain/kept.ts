@@ -1,7 +1,7 @@
 import type { Event } from "@workbench/host-api"
 
 /*
- * What a Session's Agent keeps word for word when it compacts (adr/0014,
+ * What a Session's Agent keeps word for word when it compacts (adr/0016,
  * Keep the person's words), from its Events: every Prompt it read, a
  * Steer as much as any; the summaries its earlier Compactions made; and
  * the files its Tool Calls read and changed.

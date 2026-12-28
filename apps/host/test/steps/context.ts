@@ -5,7 +5,7 @@ import type { Steps } from "../features.ts"
 import { world } from "../world.ts"
 
 /*
- * Steps for See the context at the `@host` Seam (adr/0014). Anthropic
+ * Steps for See the context at the `@host` Seam (adr/0016). Anthropic
  * offers a Model for each window a Scenario names. The Fake Runtime's
  * Agent reaches a context size where its script says `{ context }`, and
  * records where the Host told each Session to compact (`compactAt`, null

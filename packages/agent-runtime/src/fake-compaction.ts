@@ -4,7 +4,7 @@ import type { Context, Received, Run } from "./fake-script.ts"
 import type { AgentEvent, RuntimeKeep, RuntimeKept } from "./port.ts"
 
 /*
- * How the Fake Runtime's Agent compacts (adr/0014). A scripted
+ * How the Fake Runtime's Agent compacts (adr/0016). A scripted
  * `{ context }` turn says how many tokens its context holds; once that is
  * past where the Host told it to compact (`budgets`), it compacts before
  * its next model request, and its Run carries on. `{ tooLong: true }` is a

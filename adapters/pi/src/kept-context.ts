@@ -1,7 +1,7 @@
 import type { RuntimeKept } from "@workbench/agent-runtime"
 
 /*
- * What a Compaction leaves in a pi Session's context (adr/0014): the
+ * What a Compaction leaves in a pi Session's context (adr/0016): the
  * Prompts word for word, the summaries in order, and the files read and
  * changed, as the Host said to keep them (keep-extension.ts).
  */

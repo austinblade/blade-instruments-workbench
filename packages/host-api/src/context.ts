@@ -3,7 +3,7 @@ import { z } from "zod"
 import { SessionId } from "./events.ts"
 
 /*
- * A Session's context over the Host API (adr/0014): the Context Budget, for
+ * A Session's context over the Host API (adr/0016): the Context Budget, for
  * the Host and each Model, whether Sessions compact automatically, and
  * compacting one now.
  */

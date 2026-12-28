@@ -36,6 +36,6 @@ stays, with its status pointing at what replaced it. A new one is
 - [0014](0014-the-design-board-keeps-designs-in-the-project.md): the Design
   Board keeps Designs in the Project, and Extensions gain Settings, a data
   folder and a way to prompt
-- [0014](0014-a-context-budget-sets-when-the-agent-compacts.md): a
+- [0016](0016-a-context-budget-sets-when-the-agent-compacts.md): a
   Context Budget sets when the Agent compacts, and the summary keeps the
   person's words

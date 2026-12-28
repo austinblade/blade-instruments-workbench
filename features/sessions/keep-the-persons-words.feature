@@ -2,7 +2,7 @@ Feature: Keep the person's words
   I want what I told the Agent to survive every Compaction exactly as I
   said it, so a long Session doesn't drift from a constraint I gave once,
   and a Subagent never loses its Brief. What the Agent did in between may
-  be summarised; what I asked may not (adr/0014).
+  be summarised; what I asked may not (adr/0016).
 
   Not checked automatically:
     How well a Model summarises a span, and that the summary follows its

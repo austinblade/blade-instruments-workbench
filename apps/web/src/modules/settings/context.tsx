@@ -12,7 +12,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { useHost, useModels } from "@/modules/connection"
 
 /*
- * Context, in Settings (adr/0014): the Context Budget every Model compacts
+ * Context, in Settings (adr/0016): the Context Budget every Model compacts
  * at, or 80% of its window if that is less; where each Model compacts, and
  * its own budget if it has one, never more than its window; and whether
  * new Sessions compact automatically. Changes apply from each Session's

@@ -2,12 +2,12 @@ import type { Conversation, ConversationItem } from "./conversation-items.ts"
 import type { Event } from "./events.ts"
 
 /*
- * A Session's conversation as its Agent's context changes (adr/0014): what
+ * A Session's conversation as its Agent's context changes (adr/0016): what
  * it says it used, each Compaction as it goes and once done, and whether
  * it compacts automatically. conversation.ts folds the rest.
  */
 
-/** Events about the Agent's context (adr/0014). */
+/** Events about the Agent's context (adr/0016). */
 export const CONTEXT_EVENTS = new Set<Event["type"]>([
   "usage",
   "compacting",

@@ -13,7 +13,7 @@ import type { Agents, ContextStore } from "./ports/index.ts"
 import { commanding, type Prompt } from "./workbench-commands.ts"
 
 /*
- * Where each Session's Agent compacts (adr/0014): at the Host's Context
+ * Where each Session's Agent compacts (adr/0016): at the Host's Context
  * Budget, or 80% of its Model's window if that is less, or at its Model's
  * own; nowhere if its Session doesn't compact automatically. The Agent is
  * told whenever it opens, resumes, forks or clones, and before each

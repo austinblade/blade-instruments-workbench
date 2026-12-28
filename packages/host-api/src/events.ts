@@ -315,7 +315,7 @@ const Compacted = z.object({
   failed: z.boolean().optional(),
   /**
    * What it summarised of the span it removed; the summaries before it are
-   * kept as they were (adr/0014).
+   * kept as they were (adr/0016).
    */
   summary: z.string().optional(),
 })

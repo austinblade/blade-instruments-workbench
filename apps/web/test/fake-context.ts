@@ -6,7 +6,7 @@ import {
 } from "@workbench/host-api"
 
 /*
- * The fake Host's Context Budget (fake-host.ts, adr/0014): the Host's and
+ * The fake Host's Context Budget (fake-host.ts, adr/0016): the Host's and
  * each Model's, whether Sessions compact automatically, and each Session
  * a person asked to compact now, in `compacted`.
  */

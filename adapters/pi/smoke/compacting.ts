@@ -8,7 +8,7 @@ import type { AgentEvent, AgentRuntime } from "@workbench/agent-runtime"
 import type { FakeModel } from "./fake-model.ts"
 
 /*
- * Compaction reaches pi (adr/0014). A Session told to compact at a small
+ * Compaction reaches pi (adr/0016). A Session told to compact at a small
  * budget compacts between the turns of a Run once a turn passes it, and
  * the same Run carries on to its end; Compact now on an idle Session
  * compacts as a person asked; and one told not to compact doesn't.

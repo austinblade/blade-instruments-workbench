@@ -11,7 +11,7 @@ import { runsOn } from "./session-model.ts"
 import { registerTools } from "./tool-wire.ts"
 
 /*
- * Where a pi child compacts (adr/0014, compaction.ts). Its Context Budget
+ * Where a pi child compacts (adr/0016, compaction.ts). Its Context Budget
  * becomes its Model's reserve in pi's private settings, which the child
  * reads again, when it is idle, if it started with another; whether it
  * compacts at all is pi's auto-compaction, set for the child alone. pi's

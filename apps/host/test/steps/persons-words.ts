@@ -5,7 +5,7 @@ import { world, type World } from "../world.ts"
 import { events, open, promptAndSettle, tokens } from "./context.ts"
 
 /*
- * Steps for Keep the person's words at the `@host` Seam (adr/0014). When
+ * Steps for Keep the person's words at the `@host` Seam (adr/0016). When
  * the Fake Runtime's Agent compacts, it asks the Host what to keep word
  * for word, and records the answer in its Compaction (`kept`): the
  * Prompts, how many were left to the summaries, the summaries before it,

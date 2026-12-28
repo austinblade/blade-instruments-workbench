@@ -123,7 +123,7 @@ export type RuntimeOpening = {
 
 /**
  * What a Session's Agent keeps word for word when it compacts, as the Host
- * says (adr/0014): the Prompts, each clipped to 2k tokens and together at
+ * says (adr/0016): the Prompts, each clipped to 2k tokens and together at
  * most a quarter of its budget; how many Prompts between them it left to
  * the summaries; the summaries of its earlier Compactions, oldest first;
  * and the files it read and changed.
@@ -328,7 +328,7 @@ export interface AgentRuntime {
    */
   choose(sessionId: string, model: ModelChoice): Promise<ModelChoice>
   /**
-   * Where a Session's Agent compacts its context (adr/0014): once a turn
+   * Where a Session's Agent compacts its context (adr/0016): once a turn
    * takes it past `tokens`, before its next model request, saying so with
    * `compacting` and `compacted` Events, and its Run carries on. A request
    * its Model refused for too long a context, it compacts and retries.
@@ -339,7 +339,7 @@ export interface AgentRuntime {
   /**
    * Compact a Session's context now, as a person asked: at once if its
    * Agent is idle, or once its current turn ends, and its Run carries on;
-   * if the Run ends first, once it settles (adr/0014). `instructions`
+   * if the Run ends first, once it settles (adr/0016). `instructions`
    * say what its summary should keep.
    */
   compact(sessionId: string, instructions?: string): Promise<void>

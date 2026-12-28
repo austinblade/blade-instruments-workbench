@@ -57,7 +57,7 @@ export type DelegatingNeeds = {
   stop(id: string, why: { outOfTime: boolean }): Promise<unknown>
   /** Where a Subagent that changes files works; its Session's if absent. */
   worktrees?: SubagentWorktrees
-  /** Where a Subagent as `agent` compacts; null if it doesn't (adr/0014). */
+  /** Where a Subagent as `agent` compacts; null if it doesn't (adr/0016). */
   compactsAt(agent: SessionAgent): Promise<number | null>
 }
 

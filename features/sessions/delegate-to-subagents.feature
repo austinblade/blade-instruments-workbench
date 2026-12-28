@@ -266,7 +266,7 @@ Feature: Delegate to Subagents
   Rule: The Agent is told to size each Brief so its Subagent finishes without compacting
     A Brief that fits in one context does better than any summary, so the
     Agent is told each Subagent's Context Budget, and to split work across
-    more Subagents rather than give one a long task (adr/0014).
+    more Subagents rather than give one a long task (adr/0016).
 
     @host
     Scenario: The Agent is told where each Agent it can delegate to compacts

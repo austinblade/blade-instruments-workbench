@@ -151,7 +151,7 @@ _Avoid_: stats, spend
 **Context Budget**:
 The most context, in tokens, a Session carries before it compacts. It is
 set in tokens, never as a share of the window, and is never more than the
-window allows. One for the Host, with an override per Model (adr/0014).
+window allows. One for the Host, with an override per Model (adr/0016).
 _Avoid_: threshold, limit, reserve
 
 **Compaction**:

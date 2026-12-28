@@ -52,7 +52,7 @@ export type NamingStore = {
 }
 
 /**
- * The Context Budget a person chose (adr/0014): the Host's, in tokens,
+ * The Context Budget a person chose (adr/0016): the Host's, in tokens,
  * absent for the default; each Model's own; and whether new Sessions
  * compact automatically.
  */
