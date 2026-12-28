@@ -45,7 +45,7 @@ export function IconButton({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "inline-flex h-6 min-w-6 shrink-0 items-center justify-center gap-1 px-1 text-graphite hover:bg-paper-well hover:text-ink disabled:cursor-default disabled:text-faint disabled:hover:bg-transparent aria-pressed:bg-paper-well aria-pressed:text-ink [&_svg]:size-4",
+        "inline-flex h-6 min-w-6 shrink-0 items-center justify-center gap-1 px-1 text-graphite hover:bg-paper-well hover:text-ink disabled:cursor-default disabled:text-faint disabled:hover:bg-transparent aria-pressed:bg-ink aria-pressed:text-paper aria-pressed:hover:bg-ink [&_svg]:size-4",
         className
       )}
     >

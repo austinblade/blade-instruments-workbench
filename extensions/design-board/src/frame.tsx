@@ -102,7 +102,14 @@ export function Frame({
       sandbox="allow-scripts allow-forms allow-modals allow-popups"
       referrerPolicy="no-referrer"
       className={className}
-      style={{ ...style, pointerEvents: interactive ? "auto" : "none" }}
+      style={{
+        // What a browser tab draws behind a page that sets no background:
+        // the light scheme's canvas, whatever the Workbench's theme.
+        colorScheme: "light",
+        background: "Canvas",
+        ...style,
+        pointerEvents: interactive ? "auto" : "none",
+      }}
       data-design-frame={artboard.id}
       data-ready={ready ? "true" : "false"}
     />

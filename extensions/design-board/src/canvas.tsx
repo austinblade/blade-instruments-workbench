@@ -6,6 +6,8 @@
  */
 
 import {
+  Background,
+  BackgroundVariant,
   ReactFlow,
   applyNodeChanges,
   useReactFlow,
@@ -106,6 +108,12 @@ export function Canvas({
           : "bg-paper-well"
       }
     >
+      <Background
+        variant={BackgroundVariant.Dots}
+        gap={20}
+        size={1}
+        color="var(--rule)"
+      />
       <Refit count={nodes.length} held={held} />
     </ReactFlow>
   )

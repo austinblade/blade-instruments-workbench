@@ -6,7 +6,7 @@
  * Artboard in Comment and Edit text, none in Hand or while the board moves.
  */
 
-import { NodeResizer, type Node, type NodeProps } from "@xyflow/react"
+import { NodeResizer, useStore, type Node, type NodeProps } from "@xyflow/react"
 import {
   Download,
   MessageCircle,
@@ -159,7 +159,7 @@ export function ArtboardNode({ data, selected }: NodeProps<ArtboardFlowNode>) {
             pins={pins}
             interactive={interactive}
             onMessage={onMessage}
-            className="block h-full w-full border-0 bg-paper"
+            className="block h-full w-full border-0"
           />
         </div>
       </div>
@@ -180,71 +180,79 @@ function Label({
 }) {
   const board = useContext(BoardContext)!
   const [confirming, setConfirming] = useState(false)
+  // Drawn at its own size below 100%, so it reads at any zoom: scaled up
+  // by 1/zoom from the bottom-left, across the Artboard's width.
+  const zoom = useStore((state) => state.transform[2])
+  const up = 1 / Math.min(zoom, 1)
   return (
-    <div
-      className="relative flex h-7 shrink-0 items-center gap-2 text-xs text-graphite"
-      data-artboard-label
-    >
-      <span className="truncate font-medium text-ink">{artboard.name}</span>
-      <span className="font-mono">
-        {artboard.width}×{artboard.height}
-      </span>
-      {errors.length > 0 && (
-        <span
-          className="flex items-center gap-1 text-vermilion"
-          title={errors.join("\n")}
-          data-errors={errors.length}
-        >
-          <TriangleAlert className="size-3" aria-hidden />
-          {errors.length}
-        </span>
-      )}
-      {open > 0 && (
-        <span
-          className="flex items-center gap-1"
-          title={`${open} open Design Comment${open === 1 ? "" : "s"}`}
-          data-open-comments={open}
-        >
-          <MessageCircle className="size-3" aria-hidden />
-          {open}
-        </span>
-      )}
-      <span
-        className={cn(
-          "nodrag ml-auto flex items-center opacity-0 group-hover:opacity-100 focus-within:opacity-100",
-          (selected || confirming) && "opacity-100"
-        )}
+    <div className="relative z-10 h-7 shrink-0">
+      <div
+        className="absolute bottom-0 left-0 flex h-7 w-max origin-bottom-left items-center gap-2 text-xs whitespace-nowrap text-graphite"
+        // At least the Artboard's width, wider for a narrow one's name.
+        style={{ minWidth: `${100 / up}%`, transform: `scale(${up})` }}
+        data-artboard-label
       >
-        <IconButton
-          label={`Present ${artboard.name}`}
-          title="Present"
-          onClick={() => board.present(artboard.id)}
-        >
-          <Play />
-        </IconButton>
-        <IconButton
-          label={`Download ${artboard.name}`}
-          title="Download HTML"
-          onClick={() => download(artboard)}
-        >
-          <Download />
-        </IconButton>
-        {!board.readOnly && (
-          <IconButton
-            label={`Remove ${artboard.name}`}
-            title="Remove"
-            onClick={() => setConfirming(true)}
+        <span className="font-medium text-ink">{artboard.name}</span>
+        <span className="font-mono">
+          {artboard.width}×{artboard.height}
+        </span>
+        {errors.length > 0 && (
+          <span
+            className="flex items-center gap-1 text-vermilion"
+            title={errors.join("\n")}
+            data-errors={errors.length}
           >
-            <Trash2 />
-          </IconButton>
+            <TriangleAlert className="size-3" aria-hidden />
+            {errors.length}
+          </span>
         )}
-      </span>
-      {confirming && (
-        <ConfirmRemove
-          artboard={artboard}
-          onDone={() => setConfirming(false)}
-        />
-      )}
+        {open > 0 && (
+          <span
+            className="flex items-center gap-1"
+            title={`${open} open Design Comment${open === 1 ? "" : "s"}`}
+            data-open-comments={open}
+          >
+            <MessageCircle className="size-3" aria-hidden />
+            {open}
+          </span>
+        )}
+        <span
+          className={cn(
+            "nodrag ml-auto flex items-center opacity-0 group-hover:opacity-100 focus-within:opacity-100",
+            (selected || confirming) && "opacity-100"
+          )}
+        >
+          <IconButton
+            label={`Present ${artboard.name}`}
+            title="Present"
+            onClick={() => board.present(artboard.id)}
+          >
+            <Play />
+          </IconButton>
+          <IconButton
+            label={`Download ${artboard.name}`}
+            title="Download HTML"
+            onClick={() => download(artboard)}
+          >
+            <Download />
+          </IconButton>
+          {!board.readOnly && (
+            <IconButton
+              label={`Remove ${artboard.name}`}
+              title="Remove"
+              onClick={() => setConfirming(true)}
+            >
+              <Trash2 />
+            </IconButton>
+          )}
+        </span>
+        {confirming && (
+          <ConfirmRemove
+            artboard={artboard}
+            onDone={() => setConfirming(false)}
+          />
+        )}
+      </div>
     </div>
   )
 }
