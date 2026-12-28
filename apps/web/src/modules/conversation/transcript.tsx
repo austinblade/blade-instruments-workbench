@@ -251,7 +251,7 @@ function Item({
           {!writing && (
             <div
               data-actions
-              className="-ml-2 flex opacity-0 group-hover/message:opacity-100 focus-within:opacity-100"
+              className="flex opacity-0 group-hover/message:opacity-100 focus-within:opacity-100"
             >
               <CopyButton text={item.text} label="message" iconOnly />
             </div>

@@ -36,6 +36,7 @@ export function CopyButton({
     timer.current = setTimeout(() => setSaid(undefined), SAID_FOR)
   }
   const copied = said === "copied"
+  const Icon = said === "failed" ? XIcon : copied ? CheckIcon : CopyIcon
   const name = said ? SAID[said] : `Copy ${label}`
   return (
     <Button
@@ -48,11 +49,11 @@ export function CopyButton({
       onClick={() => void copy()}
       className={
         iconOnly
-          ? "text-muted-foreground"
+          ? "size-6 text-muted-foreground"
           : "h-6 gap-1 px-2 text-small text-muted-foreground"
       }
     >
-      {said === "failed" ? <XIcon /> : copied ? <CheckIcon /> : <CopyIcon />}
+      <Icon className={iconOnly ? "size-3" : undefined} />
       {!iconOnly && (said ? SAID[said] : "Copy")}
     </Button>
   )

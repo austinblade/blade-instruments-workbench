@@ -82,9 +82,9 @@ function PromptActionBar({
               title={reason ?? "Edit and send again"}
               disabled={blocked}
               onClick={run("onEdit")}
-              className="text-graphite"
+              className="size-6 text-graphite"
             >
-              <PencilIcon />
+              <PencilIcon className="size-3" />
             </Button>
             <Button
               type="button"
@@ -94,9 +94,9 @@ function PromptActionBar({
               title={reason ?? "Send again"}
               disabled={blocked}
               onClick={run("onRetry")}
-              className="text-graphite"
+              className="size-6 text-graphite"
             >
-              <RotateCcwIcon />
+              <RotateCcwIcon className="size-3" />
             </Button>
             <Button
               type="button"
@@ -106,9 +106,9 @@ function PromptActionBar({
               title={reason ?? "Fork from here"}
               disabled={blocked}
               onClick={run("onFork")}
-              className="text-graphite"
+              className="size-6 text-graphite"
             >
-              <GitForkIcon />
+              <GitForkIcon className="size-3" />
             </Button>
           </>
         )}
