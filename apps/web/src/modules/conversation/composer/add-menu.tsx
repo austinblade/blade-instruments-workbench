@@ -51,6 +51,8 @@ export function AddMenu({
             size="icon-sm"
             aria-label="Add to this Prompt"
             title="Add"
+            // The field is filled with what a ghost button hovers to.
+            className="hover:bg-background"
           >
             <PlusIcon />
           </Button>
