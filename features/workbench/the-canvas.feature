@@ -3,6 +3,10 @@ Feature: The Canvas
   and open new Tabs from the strip, maximize the Canvas for reading, and have
   each Document remember its own Tabs.
 
+  Not checked automatically:
+    How far the Canvas drags: well past half the window, until the Document
+    is at its narrowest; dragging on narrows the Rail, then hides it.
+
   Rule: The Canvas stays out of the way until a Document offers Views
 
     @web
