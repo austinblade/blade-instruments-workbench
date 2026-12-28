@@ -230,6 +230,21 @@ export const canvasSteps: Steps = (step) => {
     await poll(activeTabLabel).toBe(label)
   })
 
+  const fades = (sides: string[]) =>
+    poll(() =>
+      [
+        ...(canvasTabs()?.querySelectorAll<HTMLElement>(
+          "[data-slot=workbench-tabs-fade]"
+        ) ?? []),
+      ]
+        .filter((fade) => getComputedStyle(fade).opacity === "1")
+        .map((fade) => fade.dataset.edge)
+    ).toEqual(sides)
+  step("the Canvas Tabs fade at neither side", () => fades([]))
+  step("the Canvas Tabs fade only at the start", () => fades(["start"]))
+  step("the Canvas Tabs fade only at the end", () => fades(["end"]))
+  step("the Canvas Tabs fade at both sides", () => fades(["start", "end"]))
+
   step("the Canvas shows the {string} View", async (label: string) => {
     await poll(() =>
       document.querySelector(`[data-canvas-fixture="${label}"]`)
