@@ -172,7 +172,7 @@ describe("what the Agent may not touch", () => {
     const { out } = await run(
       tries(`fs.readFileSync(${JSON.stringify(secret)})`)
     )
-    expect(out.trim()).toBe("EPERM")
+    expect(out.trim()).toMatch(/^(EPERM|EACCES)$/)
   })
 
   test("it can't read another folder beside its Project", async () => {

@@ -59,6 +59,14 @@ const MACOS_READS = [
   "/private/var/db",
 ]
 
+/**
+ * What a program on Linux needs to read beyond nono's `system_read_linux`,
+ * which grants only some of `/etc`: git reads `/etc/gitconfig`, and fails
+ * if it is there and can't be read. Its secrets (`shadow`) are still kept
+ * from the person, and so from the Agent, by their own permissions.
+ */
+const LINUX_READS = ["/etc"]
+
 /** Devices a program writes: /dev/null, its tty, its fds. */
 const DEVICE_WRITES: Record<string, readonly string[]> = {
   darwin: ["/dev"],
@@ -117,7 +125,8 @@ function grantsFor({
   const darwin = platform === "darwin"
   for (const path of [...policy.reads, ...needs.read, ...pathFolders(env.PATH)])
     grants.add("read", path)
-  for (const path of darwin ? MACOS_READS : []) grants.add("read", path)
+  for (const path of darwin ? MACOS_READS : LINUX_READS)
+    grants.add("read", path)
   for (const path of DEVICE_WRITES[platform] ?? []) grants.add("write", path)
   for (const path of [...needs.write, tmp]) grants.add("allow", path)
 

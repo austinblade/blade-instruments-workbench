@@ -58,6 +58,8 @@ that can read and change everything its person can.
     making files there, so there the Policy doesn't promise it;
   - read each `AGENTS.md` and `CLAUDE.md` above the Session's folder, so
     the Agent's instructions don't change under the sandbox;
+  - read `/etc` on Linux, as on macOS: nono's Linux group grants only some
+    of it, and git fails when `/etc/gitconfig` is there and unreadable;
   - read each folder on the start's `PATH`, so the Agent's commands
     (git, pnpm) still run. Their caches outside the Project are not
     writable yet: that waits for per-Project grants;
@@ -126,6 +128,9 @@ that can read and change everything its person can.
 - The Agent's commands that write outside the Project and its tools'
   caches fail until per-Project grants, and `git push` over ssh can't
   reach `~/.ssh` or the agent's socket.
+- pnpm 12 keeps its store's lock in `/tmp/pnpm-store-operation-locks-<uid>`
+  whatever `TMPDIR` says, so its installs fail under the sandbox; pnpm 10
+  works. Granting that folder waits for one proven on macOS too.
 
 ## Not now
 
