@@ -2,7 +2,7 @@ import { z } from "zod"
 
 /*
  * Whether a Session's Agent is sandboxed, and what its Sandbox Policy
- * lets it touch (adr/0016): what the Sandbox View shows, and what the
+ * lets it touch (adr/0017): what the Sandbox View shows, and what the
  * Host gives nono for the Agent.
  */
 

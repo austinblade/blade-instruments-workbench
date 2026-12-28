@@ -1,7 +1,7 @@
 Feature: Sandbox the Agent
   I let an Agent work on a Project without letting it read or change the
   rest of my machine, so that I can leave it running, and later reach its
-  Host from somewhere else (adr/0016).
+  Host from somewhere else (adr/0017).
 
   The sandbox is nono, pinned. `WORKBENCH_SANDBOX` chooses it: `auto`
   (the default) sandboxes when nono can run here, `nono` requires it, and
@@ -89,7 +89,7 @@ Feature: Sandbox the Agent
     Agent may change the caches of pnpm, npm and corepack, each by name.
     Those caches are shared with my other Projects, and with what I run
     unsandboxed: a poisoned one is a way out of the sandbox, until
-    per-Project grants can keep them apart (adr/0016).
+    per-Project grants can keep them apart (adr/0017).
 
     @host
     Scenario: A sandboxed Session's Policy names its tools' caches

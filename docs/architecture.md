@@ -85,7 +85,7 @@ packages/              published contracts and the shared kernel
 adapters/              one port, one outside dependency each
   pi/                  pi behind the Agent Runtime port: the anticorruption layer
   processes-node/      the Process Runner unsandboxed (child_process, node-pty)
-  processes-nono/      the Process Runner under the pinned nono, for the Agent (adr/0016)
+  processes-nono/      the Process Runner under the pinned nono, for the Agent (adr/0017)
   project-files/       projects' ProjectFolder port: git ls-files via the Process Runner, else a walk
   git/                 source-control's Repository port, over git via the Process Runner
   storage-fs/          the State Dir on disk

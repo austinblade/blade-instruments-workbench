@@ -51,7 +51,7 @@ mkdirSync(project, { recursive: true })
 
 const model = await startFakeModel()
 // Its Agents run sandboxed when nono can run here, as the Host's do, and
-// must where WORKBENCH_SANDBOX=nono says so (adr/0016).
+// must where WORKBENCH_SANDBOX=nono says so (adr/0017).
 const sandbox = hostSandbox(
   await sandboxFrom(
     { WORKBENCH_SANDBOX: process.env.WORKBENCH_SANDBOX ?? "auto" },

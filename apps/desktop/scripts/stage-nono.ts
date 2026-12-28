@@ -1,4 +1,4 @@
-// The pinned nono, staged for the app's resources (adr/0016): fetched and
+// The pinned nono, staged for the app's resources (adr/0017): fetched and
 // checksum-checked by `pnpm nono`, with its licence, then checked here.
 import { execFileSync } from "node:child_process"
 import { existsSync } from "node:fs"

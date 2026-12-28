@@ -239,7 +239,7 @@ export function rpcEntry() {
 
 /**
  * What a pi child needs to run at all, whatever its Sandbox Policy: its
- * Runtime Paths (adr/0016). It reads the Node that runs it, the
+ * Runtime Paths (adr/0017). It reads the Node that runs it, the
  * workbench's own code (the pinned pi, its extensions and theirs, all
  * under the folder its packages are installed in), its Skills and the
  * person's `claude`; it changes its agent dir and its Sessions.

@@ -22,7 +22,7 @@
 //                     holding only the adapters' outside dependencies
 //   Resources/web/    the built Workbench, which the Host serves
 //   Resources/nono/   the pinned nono the Host runs Agents under, checksum-
-//                     checked by `pnpm nono`, and its licence (adr/0016)
+//                     checked by `pnpm nono`, and its licence (adr/0017)
 import { execFileSync } from "node:child_process"
 import {
   chmodSync,

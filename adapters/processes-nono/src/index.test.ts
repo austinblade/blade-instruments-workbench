@@ -17,7 +17,7 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest"
 import { createNonoRunner, pinnedNono, type NonoPolicy } from "./index.ts"
 
 /*
- * The Agent under the pinned nono, for real (adr/0016): what it may touch,
+ * The Agent under the pinned nono, for real (adr/0017): what it may touch,
  * what it may not, and that the Runner's promises to its starter (stdout
  * byte for byte, its own environment, stopping by closing stdin) still
  * hold. Fixtures sit in the system's temp folder, which nono's default

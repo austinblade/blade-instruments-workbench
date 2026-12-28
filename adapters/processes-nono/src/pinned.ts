@@ -1,4 +1,4 @@
-// The nono the Host runs Agents under, pinned like pi (adr/0016): one
+// The nono the Host runs Agents under, pinned like pi (adr/0017): one
 // version, each build's checksum from its release's SHA256SUMS.txt.
 import { existsSync } from "node:fs"
 import { join } from "node:path"

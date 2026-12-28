@@ -22,7 +22,7 @@ _Avoid_: needs (as a term; it is the field's name), grants, mounts
 
 **Sandbox Policy**:
 What a Project's processes may touch for one Purpose: files, network,
-credentials, commands. "Project" is the Agent's (adr/0016); every other
+credentials, commands. "Project" is the Agent's (adr/0017); every other
 Purpose's is "none".
 _Avoid_: permissions, profile (nono's word for its file)
 

@@ -129,7 +129,7 @@ export type SessionWorktree = { repository: string; branch: string }
 
 /** A folder's one name on the Host, however it was reached. */
 /**
- * Whether a Session's Agent is sandboxed, and to what (adr/0016): the
+ * Whether a Session's Agent is sandboxed, and to what (adr/0017): the
  * Host decided at start. Listed with each Session.
  */
 export type SandboxCatalog = {

@@ -38,7 +38,7 @@ the pinned adapter against a local model with no real credentials, and
 > and Linux: it changes its Project and its tools' caches, and can't read
 > the rest of your home. But it reaches the whole network, and the caches
 > it changes are shared with what you run, so a poisoned package there
-> escapes the sandbox (adr/0016). Where nono can't run, the Agent runs as
+> escapes the sandbox (adr/0017). Where nono can't run, the Agent runs as
 > you, and the lock in the Composer says so. Point it only at Projects you
 > would let it change.
 

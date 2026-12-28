@@ -1,6 +1,6 @@
 /*
  * The caches the Agent's tools write outside its Project, which the
- * Policy "Project" lets it change (adr/0016): pnpm's store and cache,
+ * Policy "Project" lets it change (adr/0017): pnpm's store and cache,
  * npm's cache, and corepack's. Named one by one, never a whole cache
  * folder: `~/.cache` and `~/Library/Caches` hold other programs' too.
  */

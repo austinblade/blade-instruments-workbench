@@ -11,7 +11,7 @@
 //   WORKBENCH_SANDBOX    auto (the default) sandboxes Agents when the pinned
 //                        nono runs here; nono requires it; none turns it off
 //   WORKBENCH_NONO       the pinned nono's path; where `pnpm nono` puts it
-//                        by default (adr/0016)
+//                        by default (adr/0017)
 //
 // It claims the State Dir first, and refuses to start if a live Host holds
 // it. Once it is serving it writes the Host Record and prints one JSON line,

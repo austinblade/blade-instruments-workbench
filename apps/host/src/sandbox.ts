@@ -1,4 +1,4 @@
-// Whether the Host sandboxes its Agents, decided once at start (adr/0016):
+// Whether the Host sandboxes its Agents, decided once at start (adr/0017):
 // WORKBENCH_SANDBOX, and whether the pinned nono can run here. The same
 // Policy is listed with each Session and given to nono for its Agent.
 import { existsSync, readFileSync, realpathSync, statSync } from "node:fs"

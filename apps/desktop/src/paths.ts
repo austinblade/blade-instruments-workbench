@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url"
  * checkout. Packaged (scripts/package.ts), the main process and its preload
  * are one bundle in the app, and the Host and the built Workbench are
  * resources beside it, with the pinned nono its Agents run under
- * (adr/0016), so the app runs from wherever it is installed.
+ * (adr/0017), so the app runs from wherever it is installed.
  */
 
 export type DesktopPaths = {

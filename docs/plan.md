@@ -185,7 +185,7 @@ local-only and the Agent unsandboxed. Waiting:
 ## Phase 4: Sandbox and audit
 
 Before remote Hosts, because a Host reached from elsewhere must not run an
-Agent that can read and change everything its person can (adr/0016). In
+Agent that can read and change everything its person can (adr/0017). In
 slices:
 
 1. **The Agent sandboxed** (built): `adapters/processes-nono` on the

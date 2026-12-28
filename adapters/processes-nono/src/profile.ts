@@ -1,5 +1,5 @@
 // A start's nono profile, rendered from its Sandbox Policy and the paths it
-// needs to run (adr/0016). nono only expands a few variables in a profile,
+// needs to run (adr/0017). nono only expands a few variables in a profile,
 // so every path is written out, real and absolute.
 import { existsSync, readdirSync, realpathSync, statSync } from "node:fs"
 import { delimiter, isAbsolute, join, relative, sep } from "node:path"

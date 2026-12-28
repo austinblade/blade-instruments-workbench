@@ -1,7 +1,7 @@
 import type { SandboxGrant, SessionSandbox } from "@workbench/host-api"
 
 /*
- * The Sandbox Policy "Project" (CONTEXT.md, adr/0016), for one Session's
+ * The Sandbox Policy "Project" (CONTEXT.md, adr/0017), for one Session's
  * folder: what its Agent may change, read and reach. The Host lists it
  * with the Session and gives nono the same, so what a person is shown is
  * what is enforced.
