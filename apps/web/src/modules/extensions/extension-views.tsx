@@ -12,10 +12,14 @@ import type {
 } from "@workbench/extension-api"
 
 import { useWorkbench } from "@/components/ui/workbench"
+import { desktop } from "@/lib/desktop"
 import { useHost, useSessions } from "@/modules/connection"
+import { reachComposer } from "@/modules/conversation"
 import { webExtensions } from "@/registry"
 
 import { useCanvasView, type CanvasView } from "@/modules/workbench"
+
+import { sessionPage } from "./session-page"
 
 type Part = (typeof webExtensions)[number]
 
@@ -34,7 +38,9 @@ export function ExtensionViews({
       session.enabledExtensions?.includes(manifest.id) ??
       manifest.enabledByDefault
     if (!enabled) return []
-    return manifest.views.map((view) => (
+    // A View that needs Desktop isn't offered in a browser (adr/0002).
+    const views = manifest.views.filter((v) => !v.needs || desktop()?.[v.needs])
+    return views.map((view) => (
       <ExtensionView
         key={`${sessionId}:${manifest.id}:${view.id}`}
         part={part}
@@ -99,30 +105,48 @@ function ExtensionView({
     (text: string) => host.prompt(sessionId, text, "queue"),
     [host, sessionId]
   )
+  const attach = useCallback(
+    (files: readonly File[]) => reachComposer(sessionId)?.attach([...files]),
+    [sessionId]
+  )
+  const stopRun = useCallback(
+    async () => void (await reachComposer(sessionId)?.stop()),
+    [sessionId]
+  )
+  const page = useMemo(() => {
+    const browser = view.needs === "browser" && desktop()?.browser
+    return browser ? sessionPage(browser, sessionId) : undefined
+  }, [view, sessionId])
   const id = `${extensionId}:${view.id}`
   const offered = useMemo<CanvasView>(
     () => ({
       id,
       label: view.label,
-      icon: <FileTextIcon aria-hidden className="size-4" />,
+      icon: part.web.icon ?? <FileTextIcon aria-hidden className="size-4" />,
       content: part.web.renderView(view.id, {
         sessionId,
         project,
         client,
         sendPrompt,
+        attach,
+        stopRun,
+        page,
         opens,
         renderMarkdown,
       }),
     }),
     [
+      attach,
       client,
       id,
       opens,
+      page,
       part,
       project,
       renderMarkdown,
       sendPrompt,
       sessionId,
+      stopRun,
       view,
     ]
   )

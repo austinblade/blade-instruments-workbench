@@ -32,6 +32,15 @@ const EXTENSIONS = [
     views: [{ id: "board", label: "Design" }],
     settings: [DESIGN_FOLDER],
   },
+  {
+    id: "browser",
+    name: "Browser",
+    enabledByDefault: true,
+    description: "A web page beside the conversation.",
+    tools: ["browser_navigate"],
+    views: [{ id: "page", label: "Browser" }],
+    settings: [],
+  },
 ]
 
 /** A folder inside the Project, as the Host's Settings take it (contexts/extensions). */
@@ -113,6 +122,22 @@ export class FakeExtensions {
     return extensions
   }
 
+  /** The Host asks for an Extension's View to be opened. */
+  openView(sessionId: string, extensionId: string, viewId: string) {
+    this.send({ type: "view_opened", sessionId, extensionId, viewId })
+  }
+
+  /** The Session's Agent does `text` on its Page, until told otherwise. */
+  browsing(sessionId: string, text?: string) {
+    this.send({
+      type: "extension_event",
+      sessionId,
+      extensionId: "browser",
+      event: "doing",
+      payload: { text },
+    })
+  }
+
   open(sessionId: string, path: string, content: string) {
     this.documents.set(JSON.stringify([sessionId, path]), content)
     this.send({
@@ -175,6 +200,7 @@ export class FakeExtensions {
     action,
     payload,
   }: Extract<Command, { type: "extension_request" }>) {
+    if (action === "doing") return {}
     const path = (payload as { path: string }).path
     const key = JSON.stringify([sessionId, path])
     if (action === "watch") {

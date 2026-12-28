@@ -58,23 +58,33 @@ function parseCall(title: string): {
   return { name: call.name, input: call.input as Record<string, unknown> }
 }
 
+/** The Run is over: nothing waits on what its Tool Calls answer. */
+export function giveUpCalls({ calls }: { calls: Set<AbortController> }) {
+  for (const call of calls) call.abort()
+  calls.clear()
+}
+
 export function handleToolRequest(
   request: RpcExtensionUIRequest,
   session: {
     id: string
     connection: RpcConnection
     tools?: RuntimeSessionTools
+    /** The Tool Calls its Run waits on, to give up on when it ends. */
+    calls: Set<AbortController>
   },
   log: (message: string) => void
 ): boolean {
   if (request.method !== "input" || !request.title.startsWith(TOOL_CALL))
     return false
+  const call = new AbortController()
+  session.calls.add(call)
   void (async () => {
     try {
       const { name, input } = parseCall(request.title)
       if (!session.tools?.tools.some((tool) => tool.name === name))
         throw new Error("Tool not offered to this Session")
-      return await session.tools.call(session.id, name, input)
+      return await session.tools.call(session.id, name, input, call.signal)
     } catch (error) {
       return {
         text: error instanceof Error ? error.message : "Workbench tool failed",
@@ -82,6 +92,7 @@ export function handleToolRequest(
       }
     }
   })()
+    .finally(() => session.calls.delete(call))
     .then((result) =>
       session.connection.answer({
         type: "extension_ui_response",

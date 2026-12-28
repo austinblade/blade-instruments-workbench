@@ -15,6 +15,7 @@ import { createTerminals } from "@workbench/terminals"
 
 import { attachmentFiles } from "./attachment-files.ts"
 import { baseBranchesFile } from "./base-branches.ts"
+import { createHostBrowsers } from "./browsers.ts"
 import { defaultModelFile } from "./default-model.ts"
 import { suggestingFile } from "./suggesting.ts"
 import { eventLogFiles } from "./event-logs.ts"
@@ -87,7 +88,19 @@ export async function startHost(options: StartOptions): Promise<StartedHost> {
   const epoch = randomUUID().slice(0, 8)
   const skills = hostSkillsIn(options.stateDir)
   const agents = hostAgentsIn(options.stateDir)
-  const broadcaster = createExtensionBroadcaster()
+  const browsers = createHostBrowsers()
+  const broadcaster = createExtensionBroadcaster({
+    browse: browsers.browse,
+    ask: (id, question, signal) => sessions.ask(id, question, signal),
+    seesImages: async (sessionId) => {
+      const { model } = sessions.describe(sessionId)
+      const { models } = await sessions.models()
+      return models.some(
+        ({ providerId, id, images }) =>
+          images && providerId === model?.providerId && id === model.modelId
+      )
+    },
+  })
   const runner = createProcessRunner()
   const repository = createGitRepository(runner)
   const projectKey = async (folder: string) =>
@@ -147,6 +160,7 @@ export async function startHost(options: StartOptions): Promise<StartedHost> {
     terminals,
     extensions,
     broadcaster,
+    browsers,
     stateDir: options.stateDir,
     epoch,
     resolveProject: projectResolver(options.home),

@@ -48,6 +48,21 @@ Documents kept outside the Project in a folder belonging to one Session,
 under the Host's State Dir. The Viewer accepts files from that folder or
 from the Session's Project, not from another Session's Artifacts.
 
+**Browser**:
+The Extension that shows a web page in the Canvas, which the person and
+the Agent both use. Desktop lends the page; a plain browser can't.
+_Avoid_: web view, preview, browser extension
+
+**Page**:
+The web page a Session has open in its Browser. Each Session has at most
+one, and it goes on while another Session is on screen.
+_Avoid_: tab, site, window
+
+**Control**:
+Something on a Page that can be used, such as a button or a field, by the
+number the Agent was given when it read the Page.
+_Avoid_: element (what the person picks), node, ref
+
 **Design Board**:
 The Extension where the Agent designs screens as Artboards in the Canvas,
 for the person to pan, zoom, present, tweak and comment on.

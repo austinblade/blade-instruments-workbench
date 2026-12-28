@@ -14,6 +14,7 @@ import {
 
 import { HostCommands } from "./commands.ts"
 import { Hold } from "./hold.ts"
+import { Lending, type LentBrowser } from "./lending.ts"
 import type { Link, Transport } from "./transport.ts"
 
 /** Whether the Client can reach its Host right now. */
@@ -85,6 +86,7 @@ export class HostClient extends HostCommands {
   private readonly extensionEventListeners = new Set<ExtensionEventListener>()
   private readonly extensionsChangedListeners =
     new Set<ExtensionsChangedListener>()
+  private lending: Lending | undefined
   private readonly transport: Transport
   private readonly retry: number[]
   private attempt = 0
@@ -142,6 +144,12 @@ export class HostClient extends HostCommands {
   onExtensionsChanged(listener: ExtensionsChangedListener) {
     this.extensionsChangedListeners.add(listener)
     return () => void this.extensionsChangedListeners.delete(listener)
+  }
+
+  /** Lend the Host a Browser to ask, for as long as this Client is open. */
+  async lendBrowser(browser: LentBrowser) {
+    this.lending = new Lending(this, browser)
+    if (this.status === "open") await this.lending.lend()
   }
 
   /** Send a command and wait for the Host's answer. */
@@ -251,6 +259,7 @@ export class HostClient extends HostCommands {
     this.link = undefined
     this.status = "lost"
     this.resetReady()
+    this.lending?.lost()
     this.fail("Lost the Host")
     // The Host cancels a Sign-in whose Client goes.
     for (const signIn of Object.values(this.signIns))
@@ -293,6 +302,9 @@ export class HostClient extends HostCommands {
         return this.settle(message.id, (p) =>
           p.reject(new Error(message.error))
         )
+      case "browser_ask":
+      case "browser_cancel":
+        return this.lending?.receive(message)
       default:
         return this.receivePush(message)
     }
@@ -345,6 +357,7 @@ export class HostClient extends HostCommands {
     this.status = "open"
     this.attempt = 0
     this.markReady()
+    this.lending?.lend().catch(() => {})
     this.notify()
     // Everything followed before the link was lost catches up again. If the
     // link is lost meanwhile, the next hello tries again.

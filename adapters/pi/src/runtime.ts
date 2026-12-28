@@ -26,7 +26,7 @@ import { Dialogs } from "./questions.ts"
 import { removeSessionFiles } from "./session-files.ts"
 import { guessIn, heardGuess, type Guessing } from "./guessing.ts"
 import { SUGGEST_COMMAND } from "./suggested-prompt.ts"
-import { handleToolRequest } from "./tool-wire.ts"
+import { giveUpCalls, handleToolRequest } from "./tool-wire.ts"
 import { Translation } from "./translate.ts"
 
 export type PiAccounts = Pick<
@@ -47,6 +47,7 @@ type Kept = RuntimeSession &
     /** The Skills its Agent is offered: pi's child has each by `--skill`. */
     skills: Skills
     tools?: RuntimeSessionTools
+    calls: Set<AbortController>
     /** The Named Agent it is: pi's child has its flags (launch.ts). */
     agent?: RuntimeAgent
     translation: Translation
@@ -148,6 +149,7 @@ export class PiRuntime implements AgentRuntime {
       connection,
       skills,
       tools,
+      calls: new Set(),
       agent,
       translation: new Translation(id, this.log),
       dialogs: new Dialogs(),
@@ -229,6 +231,7 @@ export class PiRuntime implements AgentRuntime {
   async stop(sessionId: string) {
     const session = this.live(sessionId)
     if (!session.translation.working) return
+    giveUpCalls(session)
     // pi's abort goes on to whatever is still queued (rpc-commands.md).
     await this.takeBackSteers(sessionId)
     await session.connection.send({ type: "abort" })
@@ -238,6 +241,7 @@ export class PiRuntime implements AgentRuntime {
     const session = this.sessions.get(sessionId)
     this.sessions.delete(sessionId)
     session?.listeners.clear()
+    if (session) giveUpCalls(session)
     await session?.connection.stop(1_000)
     removeSessionFiles(this.options.stateDir, sessionId)
   }
@@ -364,6 +368,7 @@ export class PiRuntime implements AgentRuntime {
 
   private ended(session: Kept, exit: ProcessExit) {
     session.ended = true
+    giveUpCalls(session)
     if (exit.code !== 0)
       this.log(
         `Session ${session.id}: pi exited (${exit.signal ?? exit.code}): ${session.connection.diagnostics}`

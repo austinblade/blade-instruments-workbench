@@ -67,7 +67,11 @@ const dummyExt: ExtensionHostPart = {
 const hostCtx: ExtensionHostContext = {
   openView() {},
   emit() {},
+  ask: async () => undefined,
+  seesImages: async () => false,
+  browse: () => Promise.reject(new Error("No Browser here")),
 }
+const { signal } = new AbortController()
 
 describe("createExtensions", () => {
   it("resolves default enabled state and per-Project overrides", async () => {
@@ -106,10 +110,8 @@ describe("createExtensions", () => {
         toolName: "open_viewer",
         input: { path: "README.md" },
       },
-      {
-        openView: (s, v, p) => opened.push({ s, v, p }),
-        emit() {},
-      }
+      { ...hostCtx, openView: (s, v, p) => opened.push({ s, v, p }) },
+      signal
     )
     expect(result.text).toBe("opened README.md")
     expect(opened).toEqual([{ s: "s1", v: "viewer", p: { path: "README.md" } }])
@@ -152,7 +154,8 @@ describe("createExtensions", () => {
         toolName: "nope",
         input: {},
       },
-      hostCtx
+      hostCtx,
+      signal
     )
     expect(missingTool.isError).toBe(true)
   })

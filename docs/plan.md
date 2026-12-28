@@ -135,6 +135,10 @@ green.
     presents, tweaks, takes Design Comments to the Agent, edits text in
     place and undoes from the Design History. `check` and screenshots
     come after, with their own ADR.
+14. **Built:** The Browser (adr/0015), ported from driver and taken
+    further: a web page in the Canvas that the person and the Agent share.
+    The Agent opens, reads, clicks and types, in the background too, and
+    asks once per Session before acting on any site but localhost.
 
 Not now: web search and fetch (pi has none of its own, so the Agent works
 without the web), checkpoints and rewinding code, and driver's other
@@ -174,7 +178,7 @@ Approvals as a blocked Status, and Audit Trails beside the conversation.
   kept by the Host so every Client sees the same pins.
 - From driver: web search and fetch, checkpoints, files, canvas cards,
   whiteboard, walkthroughs, threads and delegation, the
-  browser view, the tasks board, the skills editor, smart model routing,
+  tasks board, the skills editor, smart model routing,
   evals.
 
 ## Open questions

@@ -36,6 +36,9 @@ const host: ExtensionHostContext = {
     views.push({ sessionId, viewId, payload }),
   emit: (sessionId, event, payload) =>
     events.push({ sessionId, event, payload }),
+  ask: async () => undefined,
+  seesImages: async () => false,
+  browse: () => Promise.reject(new Error("No Browser here")),
 }
 
 beforeEach(() => {
@@ -71,7 +74,7 @@ async function tool(
     toolName: "design",
     input,
   }
-  return board.callTool!(call, host)
+  return board.callTool!(call, host, new AbortController().signal)
 }
 
 async function ask<T = unknown>(

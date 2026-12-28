@@ -22,6 +22,14 @@ import {
   runExtensions,
   type ExtensionBroadcaster,
 } from "./extensions-api.ts"
+import {
+  ACCOUNT_COMMANDS,
+  LISTING_COMMANDS,
+  PROJECT_COMMANDS,
+  RUN_COMMANDS,
+  SOURCE_CONTROL_COMMANDS,
+} from "./command-groups.ts"
+import type { HostBrowsers } from "./browsers.ts"
 import type { HostAgents } from "./agents.ts"
 import type { HostSkills } from "./skills.ts"
 import { runSourceControl } from "./source-control-api.ts"
@@ -44,6 +52,8 @@ export type HostApiOptions = {
   terminals: Terminals
   extensions: Extensions
   broadcaster: ExtensionBroadcaster
+  /** The Browser a Client lends, for Extensions to ask. */
+  browsers: HostBrowsers
   stateDir: string
   epoch: string
   /** A Project's folder as a Client named it, as an absolute path; or throw. */
@@ -114,6 +124,7 @@ export function hostApi(options: HostApiOptions): HostEndpoint {
           unwatchAccounts()
           unwatchExtensions()
           options.extensions.closeClient(clientId)
+          options.browsers.gone(clientId)
           for (const id of signingIn) {
             try {
               options.accounts.cancel(id)
@@ -141,65 +152,11 @@ type Context = HostApiOptions & {
   signingIn: Set<string>
 }
 
-const ACCOUNT_COMMANDS = new Set<Command["type"]>([
-  "list_providers",
-  "sign_in",
-  "answer_sign_in",
-  "cancel_sign_in",
-  "sign_out",
-])
-
-/** What a person does within a Session's Run. */
-const RUN_COMMANDS = new Set<Command["type"]>([
-  "prompt",
-  "read_attachment",
-  "remove_prompt",
-  "stop_run",
-  "answer_question",
-  "dismiss_question",
-])
-
-/** How a person keeps their Sessions: names, pins, archives and deletes. */
-const LISTING_COMMANDS = new Set<Command["type"]>([
-  "rename_session",
-  "pin_session",
-  "archive_session",
-  "delete_session",
-  "archive_project",
-  "delete_project",
-  "read_session",
-  "fork_session",
-  "clone_session",
-  "export_session",
-])
-
-const PROJECT_COMMANDS = new Set<Command["type"]>([
-  "find_files",
-  "list_project_skills",
-  "list_project_agents",
-  "list_folders",
-  "project_branch",
-])
-
-const SOURCE_CONTROL_COMMANDS = new Set<Command["type"]>([
-  "read_changes",
-  "read_file_diff",
-  "stage_files",
-  "unstage_files",
-  "discard_files",
-  "commit_changes",
-  "create_worktree",
-  "read_base_branch",
-  "set_base_branch",
-  "read_finish_report",
-  "merge_worktree",
-  "list_branches",
-  "checkout_branch",
-])
-
 function run(command: Command, context: Context) {
   if (EXTENSION_COMMANDS.has(command.type))
     return runExtensions(command, context)
+  if (command.type === "lend_browser" || command.type === "answer_browser")
+    return context.browsers.run(command, context)
   if (TERMINAL_COMMANDS.has(command.type)) return runTerminals(command, context)
   if (SOURCE_CONTROL_COMMANDS.has(command.type))
     return runSourceControl(

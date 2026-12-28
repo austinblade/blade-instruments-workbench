@@ -3,6 +3,7 @@ import { z } from "zod"
 import { ModelProvider, SignIn, SignInUsing } from "./accounts.ts"
 import { FolderAgent, NamedAgent } from "./agents.ts"
 import { Attachment, NewAttachment } from "./attachments.ts"
+import { BrowserCommands, BrowserMessages, BrowserResults } from "./browser.ts"
 import { Conversation, Status } from "./conversation-items.ts"
 import { LoggedEvent, Position, SessionId, Waiting } from "./events.ts"
 import { SubagentSummary } from "./subagents.ts"
@@ -278,19 +279,14 @@ export const Command = z.discriminatedUnion("type", [
    * Clone a Session at its current end, into a new Session in the same
    * Project. Refused while a Run is going.
    */
-  z.object({
-    type: z.literal("clone_session"),
-    sessionId: SessionId,
-  }),
+  z.object({ type: z.literal("clone_session"), sessionId: SessionId }),
   /** Export a Session's Conversation as one self-contained HTML file. */
-  z.object({
-    type: z.literal("export_session"),
-    sessionId: SessionId,
-  }),
+  z.object({ type: z.literal("export_session"), sessionId: SessionId }),
   ...SourceControlCommands,
   ...TerminalCommands,
   ...SettingCommands,
   ...ExtensionCommands,
+  ...BrowserCommands,
 ])
 export type Command = z.infer<typeof Command>
 export type CommandType = Command["type"]
@@ -349,6 +345,7 @@ export const Results = {
   ...TerminalResults,
   ...SettingResults,
   ...ExtensionResults,
+  ...BrowserResults,
 } satisfies Record<CommandType, z.ZodType>
 export type ResultOf<T extends CommandType> = z.infer<(typeof Results)[T]>
 
@@ -377,6 +374,7 @@ export const HostMessage = z.discriminatedUnion("type", [
   z.object({ type: z.literal("sign_in"), signIn: SignIn }),
   ...TerminalMessages,
   ...ExtensionMessages,
+  ...BrowserMessages,
 ])
 export type HostMessage = z.infer<typeof HostMessage>
 

@@ -248,11 +248,16 @@ export function createDelegating(needs: DelegatingNeeds) {
           const own = await catalog?.forProject(project, enabledIds)
           const offered = canDelegate ? await named.toDelegate(project) : []
           if (!offered.length) return own
-          const call: RuntimeSessionTools["call"] = async (id, name, input) => {
+          const call: RuntimeSessionTools["call"] = async (
+            id,
+            name,
+            input,
+            signal
+          ) => {
             const session = get(id)
             if (session && name === DELEGATE) return delegate(session, input)
             if (session && name === MERGE) return merge(session, input)
-            if (own) return own.call(id, name, input)
+            if (own) return own.call(id, name, input, signal)
             return refused("Tool not offered to this Session")
           }
           return {

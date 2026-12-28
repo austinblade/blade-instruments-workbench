@@ -2,6 +2,8 @@ import type {
   ExtensionManifest,
   ExtensionWebPart,
 } from "@workbench/extension-api"
+import { browserManifest } from "@workbench/ext-browser/manifest"
+import { browserWebExtension } from "@workbench/ext-browser/web"
 import { designBoardManifest } from "@workbench/ext-design-board/manifest"
 import { designBoardWebExtension } from "@workbench/ext-design-board/web"
 import { viewerManifest } from "@workbench/ext-viewer/manifest"
@@ -14,4 +16,5 @@ export const webExtensions: readonly {
 }[] = [
   { manifest: viewerManifest, web: viewerWebExtension },
   { manifest: designBoardManifest, web: designBoardWebExtension },
+  { manifest: browserManifest, web: browserWebExtension },
 ]

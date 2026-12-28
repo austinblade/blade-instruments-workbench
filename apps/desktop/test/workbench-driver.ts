@@ -28,8 +28,9 @@ export class WorkbenchDriver {
   async sessionsUnder(name: string) {
     const project = this.project(name)
     await project.waitFor()
-    const folder = project.getByRole("button", { expanded: false })
-    if (await folder.count()) await folder.click()
+    const folder = project.getByTestId(/^fold /)
+    if ((await folder.getAttribute("aria-expanded")) === "false")
+      await folder.click()
     return project.locator("[data-session]").count()
   }
 
@@ -125,6 +126,50 @@ export class WorkbenchDriver {
     const open = this.page.locator("[data-rail] [aria-current=page]").first()
     if (!(await open.count())) return undefined
     return open.getAttribute("data-session-name")
+  }
+
+  /** Show the Browser in the Canvas, as its Tab does. */
+  async openBrowser() {
+    await this.session.waitFor()
+    if (await this.browser.isVisible()) return
+    const show = this.page.getByRole("button", { name: "Show the Canvas" })
+    const hide = this.page.getByRole("button", { name: "Hide the Canvas" })
+    await show.or(hide).first().waitFor()
+    if (await show.isVisible()) await show.click()
+    const tab = this.page.getByRole("tab", { name: "Browser", exact: true })
+    if (await tab.isVisible()) await tab.click()
+    else {
+      await this.page.getByRole("button", { name: "Open a view" }).click()
+      await this.page
+        .locator("[data-slot=workbench-tab-picker] [data-view]")
+        .filter({ hasText: "Browser" })
+        .click()
+    }
+    await this.browser.waitFor()
+  }
+
+  /** Type `address` in the Browser, and go there. */
+  async enterAddress(address: string) {
+    const field = this.browser.getByRole("textbox", { name: "Address" })
+    await field.fill(address)
+    await field.press("Enter")
+  }
+
+  /** Start picking an element, with the Browser's own button. */
+  async pickElement() {
+    await this.browser.getByRole("button", { name: "Pick an element" }).click()
+  }
+
+  /** What the Composer has attached, as each chip reads. */
+  async attached() {
+    return this.page
+      .getByRole("form", { name: "Composer" })
+      .locator("[data-attached]")
+      .allTextContents()
+  }
+
+  private get browser() {
+    return this.page.locator("[data-browser]")
   }
 
   /** The open Session's Document, once it has caught up. */

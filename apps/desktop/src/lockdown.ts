@@ -1,5 +1,6 @@
 import { app, ipcMain, session, shell, type IpcMainEvent } from "electron"
 
+import { isPage } from "./browser/page-session.ts"
 import { folderToShow, fromHost, offOrigin as off } from "./bridge-asks.ts"
 
 /**
@@ -19,6 +20,8 @@ export function lockTo(origin: string) {
     done(false)
   )
   app.on("web-contents-created", (_event, contents) => {
+    // The Browser's Pages have rules of their own (browser/page-session.ts).
+    if (isPage(contents)) return
     contents.on("will-navigate", (event, url) => {
       if (!offOrigin(url)) return
       event.preventDefault()

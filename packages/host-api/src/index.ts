@@ -13,6 +13,14 @@ export {
   FolderAgent,
   NamedAgent,
 } from "./agents.ts"
+export {
+  BrowserAct,
+  BrowserAnswer,
+  BrowserAsk,
+  BrowserControl,
+  BrowserPicture,
+  BrowserReading,
+} from "./browser.ts"
 export { FolderSkill, Skill, SkillProblem, SkillSource } from "./skills.ts"
 export {
   BaseBranch,

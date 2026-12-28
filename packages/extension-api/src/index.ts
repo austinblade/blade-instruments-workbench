@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 
-import type { SessionId } from "@workbench/host-api"
+import type { BrowserAsk, BrowserReading, SessionId } from "@workbench/host-api"
 
 /*
  * The Extension API (adr/0009): the one surface an Extension may import.
@@ -12,6 +12,8 @@ import type { SessionId } from "@workbench/host-api"
 export type ExtensionViewDeclaration = {
   readonly id: string
   readonly label: string
+  /** What Desktop must lend for it to be offered (adr/0002). */
+  readonly needs?: "browser"
 }
 
 /** An Agent Tool an Extension declares as data (JSON Schema parameters). */
@@ -20,6 +22,11 @@ export type AgentToolDefinition = {
   readonly label: string
   readonly description: string
   readonly parameters: Readonly<Record<string, unknown>>
+  /**
+   * How long a call may take, in milliseconds, not counting while it waits
+   * on a Question. The Agent Runtime's own limit if absent: 15 seconds.
+   */
+  readonly timeLimit?: number
 }
 
 /**
@@ -72,6 +79,12 @@ export type AgentToolCall = ExtensionCallContext & {
 /** What an Agent Tool returns to the Agent Runtime. */
 export type AgentToolResult = {
   readonly text: string
+  /** Pictures for the Agent; only for a Session that `seesImages`. */
+  readonly images?: readonly {
+    readonly mimeType: string
+    /** Base64. */
+    readonly data: string
+  }[]
   readonly details?: Readonly<Record<string, unknown>>
   readonly isError?: boolean
 }
@@ -81,20 +94,50 @@ export type ExtensionRequestContext = ExtensionCallContext & {
   readonly clientId: string
 }
 
-/** How an Extension's Host Part notifies Clients (message-only). */
+/** A Question an Extension asks the person, with choices to answer it. */
+export type ExtensionQuestion = {
+  readonly title: string
+  readonly detail?: string
+  readonly choices: readonly string[]
+}
+
+/** What the Host does for an Extension's Host Part (message-only). */
 export type ExtensionHostContext = {
   /** Ask Clients showing `sessionId` to open `viewId` in the Canvas. */
   openView(sessionId: SessionId, viewId: string, payload?: unknown): void
   /** Push a serialisable event to Clients for this Extension and Session. */
   emit(sessionId: SessionId, event: string, payload?: unknown): void
+  /**
+   * Ask the person a Question in `sessionId`, and wait. Undefined if they
+   * dismiss it, its Run ends first, or `signal` aborts.
+   */
+  ask(
+    sessionId: SessionId,
+    question: ExtensionQuestion,
+    signal?: AbortSignal
+  ): Promise<string | undefined>
+  /** Whether what a Session runs on sees images. */
+  seesImages(sessionId: SessionId): Promise<boolean>
+  /**
+   * Ask Desktop's Browser to do something to a Session's Page (adr/0015),
+   * and hear the Page as it is afterwards. Rejects with why it couldn't,
+   * in words for the Agent: no Desktop is attached, for one.
+   */
+  browse(
+    sessionId: SessionId,
+    ask: BrowserAsk,
+    signal?: AbortSignal
+  ): Promise<BrowserReading>
 }
 
 /** The Host Part of an Extension (contexts/extensions/CONTEXT.md). */
 export type ExtensionHostPart = {
   readonly manifest: ExtensionManifest
+  /** `signal` aborts when the Run is stopped, or the call is out of time. */
   callTool?(
     call: AgentToolCall,
-    host: ExtensionHostContext
+    host: ExtensionHostContext,
+    signal: AbortSignal
   ): Promise<AgentToolResult>
   handleRequest?(
     action: string,
@@ -114,6 +157,52 @@ export type ExtensionWebClient = {
   onReconnect(reload: () => void): () => void
 }
 
+/** Where a Session's Page is, as its View shows it. */
+export type BrowserPageState = {
+  readonly url: string
+  readonly title: string
+  readonly loading: boolean
+  readonly canGoBack: boolean
+  readonly canGoForward: boolean
+  /** Why it couldn't be loaded, if it couldn't. */
+  readonly error?: string
+}
+
+/** An element the person picked on a Page. */
+export type PickedElement = {
+  readonly url: string
+  readonly selector: string
+  readonly html: string
+  /** Whether `html` was cut short. */
+  readonly truncated: boolean
+  readonly styles: Readonly<Record<string, string>>
+  readonly size: { readonly width: number; readonly height: number }
+  /** A PNG of it, base64, if it was on screen. */
+  readonly picture?: string
+}
+
+/**
+ * A Session's Page, which Desktop lends its View. Desktop draws it above
+ * the whole Workbench, where the View says.
+ */
+export type ExtensionBrowserPage = {
+  /** Draw it over this part of the window, in CSS pixels. */
+  show(bounds: {
+    readonly x: number
+    readonly y: number
+    readonly width: number
+    readonly height: number
+  }): void
+  /** Take it off screen. The Page stays as it is. */
+  hide(): void
+  open(url: string): void
+  go(to: "back" | "forward" | "reload"): void
+  /** Hear where it is, now and on every change; undefined with none open. */
+  watch(listener: (state: BrowserPageState | undefined) => void): () => void
+  /** Have the person pick an element; undefined if they don't. */
+  pick(): Promise<PickedElement | undefined>
+}
+
 /** What the Workbench passes to an Extension's Web Part when rendering a View. */
 export type ExtensionWebViewProps = {
   readonly sessionId: SessionId
@@ -125,6 +214,12 @@ export type ExtensionWebViewProps = {
    * person just did in the View.
    */
   readonly sendPrompt: (text: string) => Promise<void>
+  /** Attach files to the Session's Composer, for the person to send. */
+  readonly attach: (files: readonly File[]) => void
+  /** Stop the Session's Run, as the person's own Stop. */
+  readonly stopRun: () => Promise<void>
+  /** The Session's Page, for a View that `needs` the Browser. */
+  readonly page?: ExtensionBrowserPage
   readonly opens: readonly {
     readonly seq: number
     readonly payload?: unknown
@@ -144,5 +239,7 @@ export type ExtensionWebViewProps = {
 /** The Web Part of an Extension (contexts/extensions/CONTEXT.md). */
 export type ExtensionWebPart = {
   readonly id: string
+  /** Drawn on its Views' Tabs; a document's if absent. */
+  readonly icon?: ReactNode
   renderView(viewId: string, props: ExtensionWebViewProps): ReactNode
 }

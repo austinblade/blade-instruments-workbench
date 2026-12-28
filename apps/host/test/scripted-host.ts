@@ -8,6 +8,7 @@
 //
 //   POST /will-reply  {"parts": [...], "pause": "before"}   FakeRuntime.willReply
 //   GET  /waiting     {"waiting": true}                      FakeRuntime.waiting
+//   POST /call-tool   {"sessionId", "name", "input"}        FakeRuntime.invokeTool
 //   POST /let-reply                                          FakeRuntime.letReply
 //
 // It also exits once its State Dir is gone, so a test that forgot to stop it
@@ -44,6 +45,18 @@ const control = createServer((req, res) => {
       }
       runtime.willReply(parts, { pause })
       return reply(200)
+    }
+    if (req.method === "POST" && req.url === "/call-tool") {
+      const { sessionId, name, input } = JSON.parse(body) as {
+        sessionId: string
+        name: string
+        input: Record<string, unknown>
+      }
+      runtime.invokeTool(sessionId, name, input).then(
+        (result) => reply(200, result),
+        (failed: Error) => reply(200, { text: failed.message, isError: true })
+      )
+      return
     }
     if (req.method === "GET" && req.url === "/waiting")
       return reply(200, { waiting: runtime.waiting })

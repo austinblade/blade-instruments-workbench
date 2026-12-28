@@ -44,6 +44,56 @@ export type Updates = {
   readonly automatic: boolean
 }
 
+/** Where a Session's Page is, as Desktop's Browser says. */
+export type PageState = {
+  readonly url: string
+  readonly title: string
+  readonly loading: boolean
+  readonly canGoBack: boolean
+  readonly canGoForward: boolean
+  /** Why it couldn't be loaded, if it couldn't. */
+  readonly error?: string
+}
+
+/** A part of the window, in CSS pixels. */
+export type PageBounds = {
+  readonly x: number
+  readonly y: number
+  readonly width: number
+  readonly height: number
+}
+
+/** An element the person picked on a Page. */
+export type PickedOnPage = {
+  readonly url: string
+  readonly selector: string
+  readonly html: string
+  readonly truncated: boolean
+  readonly styles: Readonly<Record<string, string>>
+  readonly size: { readonly width: number; readonly height: number }
+  /** A PNG of it, base64, if it was on screen. */
+  readonly picture?: string
+}
+
+/**
+ * Desktop's Browser (adr/0015): one Page for each Session, by the Session's
+ * id, drawn above the whole Workbench where it says.
+ */
+export type BrowserPages = {
+  show(sessionId: string, bounds: PageBounds): Promise<void>
+  hide(sessionId: string): Promise<void>
+  /** Open an http(s) address on the Session's Page. */
+  open(sessionId: string, url: string): Promise<void>
+  go(sessionId: string, to: "back" | "forward" | "reload"): Promise<void>
+  /** Hear where it is now and on every change; returns a stop. */
+  watch(
+    sessionId: string,
+    listener: (state: PageState | undefined) => void
+  ): () => void
+  /** The element the person picks next; undefined if they don't. */
+  pick(sessionId: string): Promise<PickedOnPage | undefined>
+}
+
 /** The abilities Desktop lends. `version` says which surface this is. */
 export type DesktopBridge = {
   readonly version: 1
@@ -52,6 +102,8 @@ export type DesktopBridge = {
    * on a Mac. `path` is absolute; anything but a folder is ignored.
    */
   showFolder(path: string): Promise<void>
+  /** Desktop's Browser: each Session's Page. */
+  readonly browser: BrowserPages
   /** Desktop's Updates: watch them, check, and restart onto one. */
   readonly updates: {
     /** Hear Desktop's Updates now and on every change; returns a stop. */

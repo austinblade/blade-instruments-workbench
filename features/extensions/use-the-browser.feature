@@ -79,6 +79,20 @@ Feature: Use the browser
       When the Agent clicks "Add entry"
       Then the tool call fails saying something covers it
 
+    @desktop
+    Scenario: A control in a frame is used like any other
+      Given a Session whose Agent has read the page "Framed"
+      When the Agent clicks "Add entry"
+      Then the Agent gets the page with "Entry added"
+
+    @desktop
+    Scenario: A dialog the Agent sets off is dismissed, and never opens in front of me
+      Given a Session whose Agent has read the page "New entry"
+      And "Add entry" asks "Sure?" first
+      When the Agent clicks "Add entry"
+      Then the Agent gets the page with "It opened a dialog, dismissed: Sure?"
+      And no dialog opened in front of me
+
   Rule: The Agent acts freely on localhost, and asks once per Session before acting on any other site
 
     @host
@@ -97,16 +111,18 @@ Feature: Use the browser
       And another click on that site doesn't ask
 
     @host
-    Scenario Outline: Anything but a yes sends nothing
+    Scenario: Not allowing it sends nothing
       Given a Session whose Agent asks to act on "example.com"
-      When I <answer> the Question
+      When I answer "Don't allow"
       Then no click is sent
       And the tool call fails saying I didn't allow it
 
-      Examples:
-        | answer                |
-        | answer "Don't allow"  |
-        | dismiss               |
+    @host
+    Scenario: Dismissing the Question sends nothing
+      Given a Session whose Agent asks to act on "example.com"
+      When I dismiss the Question
+      Then no click is sent
+      And the tool call fails saying I didn't allow it
 
     @host
     Scenario: A redirect to another site asks again
@@ -117,15 +133,16 @@ Feature: Use the browser
   Rule: A page can't reach the Workbench, the Host or my files
 
     @desktop
-    Scenario Outline: Only the web opens
-      Given a Session with the Browser open
-      When its Agent navigates to <address>
+    Scenario: A file doesn't open
+      Given a Session whose page is "New entry"
+      When its Agent navigates to "file:///etc/hosts"
       Then the tool call fails and the page stays as it was
 
-      Examples:
-        | address                 |
-        | "file:///etc/hosts"     |
-        | the Host's own address  |
+    @desktop
+    Scenario: The Host doesn't open
+      Given a Session whose page is "New entry"
+      When its Agent navigates to the Host's own address
+      Then the tool call fails and the page stays as it was
 
     @desktop
     Scenario: A page gets nothing of Desktop's
@@ -160,5 +177,5 @@ Feature: Use the browser
     @web
     Scenario: The Workbench in a plain browser
       Given the Workbench is open in a browser
-      When I open a Session with the "browser" Extension Enabled
+      When I open a Session in "~/dev/tally" with the "browser" Extension Enabled
       Then the Canvas does not offer a "Browser" View

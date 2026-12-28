@@ -19,12 +19,20 @@ export async function standInForTheSystem(
   // And the system's relaunch, which would open Desktop again out of
   // Playwright's reach: it marks that it was asked, and the World opens it.
   await desktop.evaluate(
-    ({ app, shell, BrowserWindow, Notification }, relaunchMark) => {
+    ({ app, dialog, shell, BrowserWindow, Notification }, relaunchMark) => {
       app.relaunch = () =>
         process.getBuiltinModule("node:fs").writeFileSync(relaunchMark, "")
       const opened: string[] = []
       const shown: string[] = []
-      const system = { notified: [] as Electron.Notification[], badge: 0 }
+      const system = {
+        notified: [] as Electron.Notification[],
+        badge: 0,
+        boxes: 0,
+      }
+      dialog.showMessageBox = async () => {
+        system.boxes++
+        return { response: 0, checkboxChecked: false }
+      }
       const front = { inFront: false, broughtForward: false }
       Object.assign(globalThis, {
         openedExternally: opened,

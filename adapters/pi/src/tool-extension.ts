@@ -26,14 +26,20 @@ export default function (pi: ExtensionAPI) {
             const wire = await ctx.ui.input(
               TOOL_CALL + JSON.stringify({ name: tool.name, input }),
               undefined,
-              { signal, timeout: 15_000 }
+              { signal, ...(tool.limitedByHost ? {} : { timeout: 15_000 }) }
             )
             if (wire === undefined)
               throw new Error("The Workbench did not answer")
             const result = JSON.parse(wire) as RuntimeToolResult
             if (result.isError) throw new Error(result.text)
             return {
-              content: [{ type: "text", text: result.text }],
+              content: [
+                { type: "text", text: result.text },
+                ...(result.images ?? []).map((image) => ({
+                  type: "image" as const,
+                  ...image,
+                })),
+              ],
               details: result.details,
             }
           },

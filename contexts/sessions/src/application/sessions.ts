@@ -40,7 +40,7 @@ import { createOpening } from "./opening.ts"
 import { createOffering } from "./offering.ts"
 import { createPlacing } from "./placing.ts"
 import { createPrompting, type Run } from "./prompting.ts"
-import { createQuestions } from "./questions.ts"
+import { createQuestions, type HostQuestion } from "./questions.ts"
 import { createRework } from "./rework.ts"
 import { createSuggesting } from "./suggesting.ts"
 import { createWaking } from "./waking.ts"
@@ -352,6 +352,10 @@ export function createSessions({
     dismissQuestion(id: string, questionId: string) {
       return questions.close(find(id), questionId, { unanswered: "dismissed" })
     },
+
+    /** Ask the person a Question in a Session, for a tool its Agent waits on. */
+    ask: (id: string, question: HostQuestion, signal?: AbortSignal) =>
+      questions.ask(find(id), question, signal),
 
     /** Follow a Session from `from`, catching up on what was missed. */
     attach(id: string, from: Position | undefined, follow: Follower): Hold {

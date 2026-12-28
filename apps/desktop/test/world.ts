@@ -18,6 +18,7 @@ import electron from "electron"
 import { _electron, type ElectronApplication } from "playwright"
 import { expect } from "vitest"
 
+import { Site } from "./site.ts"
 import { standInForTheSystem } from "./system.ts"
 import { WorkbenchDriver } from "./workbench-driver.ts"
 
@@ -59,6 +60,10 @@ export class World {
   sessionIn: string | undefined
   /** The Session a Scenario is about, by id. */
   sessionId: string | undefined
+  /** The Sessions a Scenario names, by name. */
+  readonly sessions = new Map<string, string>()
+  /** A site to browse, up once a step asks for a page of it. */
+  readonly site = new Site()
   /** A Client of the running Host, as another window would be. */
   private someClient: HostClient | undefined
 
@@ -147,6 +152,13 @@ export class World {
     )
   }
 
+  /** How many message boxes Desktop has put in front of the person. */
+  async boxesShown() {
+    return this.app.evaluate(
+      () => (globalThis as unknown as System).system.boxes
+    )
+  }
+
   /** A Client of the running Host, as another window would be. */
   async client() {
     if (this.someClient) return this.someClient
@@ -198,6 +210,12 @@ export class World {
     await this.desktop?.close()
     this.desktop = undefined
     this.workbenchDriver = undefined
+  }
+
+  /** Desktop's own process, to look at what no window's page shows. */
+  get app() {
+    if (!this.desktop) throw new Error("Desktop isn't open")
+    return this.desktop
   }
 
   /** Desktop's window, as the Workbench in it. */
@@ -302,19 +320,28 @@ export class World {
         method,
         body: body === undefined ? undefined : JSON.stringify(body),
       })
-      return (await res.json()) as { waiting?: boolean }
+      return (await res.json()) as unknown
     }
     return {
       willReply: (parts: ReplyPart[], pause: "none" | "before" | "between") =>
         control("POST", "/will-reply", { parts, pause }),
-      waiting: async () => (await control("GET", "/waiting")).waiting,
+      waiting: async () =>
+        ((await control("GET", "/waiting")) as { waiting: boolean }).waiting,
       letReply: () => control("POST", "/let-reply"),
+      /** A Session's Agent calls a tool the Host offered it. */
+      callTool: async (sessionId: string, name: string, input: object) =>
+        (await control("POST", "/call-tool", { sessionId, name, input })) as {
+          text: string
+          isError?: boolean
+          images?: { mimeType: string; data: string }[]
+        },
     }
   }
 
   /** Quit Desktop, stop every Host this Scenario saw, and clean up. */
   async end() {
     await this.someClient?.close()
+    this.site.close()
     await this.quitDesktop().catch(() => {})
     const recorded = this.readState<{ pid: number }>("host.json")
     if (recorded) this.hosts.add(recorded.pid)
@@ -331,7 +358,7 @@ type ReplyPart = string | { ask: { title: string; kind: "yes_no" } }
 
 /** What a Scenario keeps of the system in Desktop's main process. */
 type System = {
-  system: { notified: Electron.Notification[]; badge: number }
+  system: { notified: Electron.Notification[]; badge: number; boxes: number }
 }
 type Front = { front: { inFront: boolean; broughtForward: boolean } }
 

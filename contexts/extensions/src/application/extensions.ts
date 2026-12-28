@@ -54,10 +54,13 @@ export type Extensions = {
   }>
   /** The Extension id that owns `toolName`, if any. */
   ownerOfTool(toolName: string): string | undefined
+  /** How long a call to `toolName` may take, if its Extension says. */
+  timeLimitOf(toolName: string): number | undefined
   /** Invoke the Extension Host Part that owns `call.toolName`. */
   callTool(
     call: AgentToolCall,
-    host: ExtensionHostContext
+    host: ExtensionHostContext,
+    signal: AbortSignal
   ): Promise<AgentToolResult>
   /** Route a Web Part request to its Extension's Host Part. */
   request(
@@ -188,7 +191,13 @@ export function createExtensions({
       return byTool.get(toolName)?.manifest.id
     },
 
-    async callTool(call, host) {
+    timeLimitOf(toolName) {
+      return byTool
+        .get(toolName)
+        ?.manifest.tools.find((tool) => tool.name === toolName)?.timeLimit
+    },
+
+    async callTool(call, host, signal) {
       const ext = byTool.get(call.toolName)
       if (!ext?.callTool) {
         return {
@@ -196,7 +205,7 @@ export function createExtensions({
           isError: true,
         }
       }
-      return ext.callTool(call, host)
+      return ext.callTool(call, host, signal)
     },
 
     async request(extensionId, action, payload, ctx, host) {

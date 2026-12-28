@@ -24,6 +24,7 @@ import { draftFrom, sent } from "./attaching"
 import { useCompletions } from "./completions"
 import { ComposerField } from "./composer-field"
 import { useDropZone } from "./drop-zone"
+import { offerComposer } from "./reach"
 import { useDrafts } from "./use-drafts"
 import { useRecall } from "./use-recall"
 import { useSuggestion } from "./use-suggestion"
@@ -126,6 +127,20 @@ export function Composer({
         )
       )
     })
+
+  // What a View beside the Session reaches this Composer by (reach.ts).
+  const reached = useRef({ attach: drafts.add, stop })
+  useEffect(() => {
+    reached.current = { attach: drafts.add, stop }
+  })
+  useEffect(
+    () =>
+      offerComposer(sessionId, {
+        attach: (files) => void reached.current.attach(files),
+        stop: () => reached.current.stop(),
+      }),
+    [sessionId]
+  )
 
   /** Write `next` in the field, with the caret at `at`, and keep the focus. */
   const write = (next: string, at: number) => {

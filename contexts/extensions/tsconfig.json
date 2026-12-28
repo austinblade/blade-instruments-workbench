@@ -1,5 +1,7 @@
 {
+  // AbortSignal, which the DOM's lib types as Node and browsers both have it.
   "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "lib": ["ES2024", "DOM"] },
   "references": [
     { "path": "../../packages/host-api" },
     { "path": "../../packages/extension-api" }

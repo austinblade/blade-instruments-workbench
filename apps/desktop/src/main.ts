@@ -15,6 +15,10 @@ import { join } from "node:path"
 
 import { codeVersion, stateDirFrom } from "@workbench/local-host"
 
+import { pageAddresses } from "./browser/addresses.ts"
+import { lendPages } from "./browser/bridge.ts"
+import { lockPages } from "./browser/page-session.ts"
+import { Pages } from "./browser/pages.ts"
 import { githubUpdates } from "./github-updates.ts"
 import { openLocalHost } from "./host.ts"
 import { automaticStore, feedUpdates, noUpdates } from "./local-updates.ts"
@@ -67,6 +71,7 @@ app.whenReady().then(async () => {
     `${host.adopted ? "Adopted" : "Started"} the Host at ${host.origin} (pid ${host.pid})`
   )
   lockTo(host.origin)
+  lockPages(host.origin)
   const watched: { client?: Awaited<ReturnType<typeof watchForAttention>> } = {}
   const updates = new DesktopUpdates({
     running: VERSION,
@@ -103,6 +108,19 @@ app.whenReady().then(async () => {
   })
   const client = await watchForAttention({ window, ...host })
   watched.client = client
+  const pages = new Pages(
+    window,
+    host.origin,
+    pageAddresses(join(app.getPath("userData"), "browser-pages.json"))
+  )
+  lendPages(host.origin, pages)
+  window.webContents.on("did-start-navigation", (details) => {
+    if (details.isMainFrame && !details.isSameDocument) pages.hideAll()
+  })
+  client.subscribe(() => {
+    if (client.status === "open") pages.keepOnly(client.sessions)
+  })
+  await client.lendBrowser(pages.ask)
   app.on("will-quit", () => void client.close())
   await window.loadURL(host.workbench)
   void updates.tick()

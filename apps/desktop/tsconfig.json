@@ -3,6 +3,8 @@
   "compilerOptions": {
     "rootDir": "${configDir}",
     "types": ["node"],
+    // What the Browser runs on a Page's elements (src/browser/on-element.ts).
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
     "allowJs": true,
     "checkJs": true
   },

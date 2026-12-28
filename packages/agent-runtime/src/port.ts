@@ -52,20 +52,36 @@ export type RuntimeTool = {
   readonly label: string
   readonly description: string
   readonly parameters: Readonly<Record<string, unknown>>
+  /**
+   * The Host keeps this tool's time limit, so the Agent waits for as long
+   * as its handler takes: a call may wait on a Question. Without it, the
+   * Agent Runtime gives up on a call by its own limit.
+   */
+  readonly limitedByHost?: boolean
 }
 
 /** What a workbench-handled Agent Tool returns to the Agent Runtime. */
 export type RuntimeToolResult = {
   readonly text: string
+  /** Pictures for the Agent, for a Model that sees images. */
+  readonly images?: readonly {
+    readonly mimeType: string
+    /** Base64. */
+    readonly data: string
+  }[]
   readonly details?: Readonly<Record<string, unknown>>
   readonly isError?: boolean
 }
 
-/** Handles an Agent Tool call from a Session back into the Host. */
+/**
+ * Handles an Agent Tool call from a Session back into the Host. `signal`
+ * aborts once nothing waits on the answer: its Run was stopped or ended.
+ */
 export type RuntimeToolHandler = (
   sessionId: string,
   name: string,
-  input: Readonly<Record<string, unknown>>
+  input: Readonly<Record<string, unknown>>,
+  signal: AbortSignal
 ) => Promise<RuntimeToolResult>
 
 /** The Agent Tools and handler a Session receives when it opens. */

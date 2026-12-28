@@ -6,6 +6,7 @@ export {
   type HostClientOptions,
   type LinkStatus,
 } from "./client.ts"
+export type { BrowserAsk, BrowserReading, LentBrowser } from "./lending.ts"
 export {
   inMemoryTransport,
   webSocketTransport,

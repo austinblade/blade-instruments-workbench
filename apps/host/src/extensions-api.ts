@@ -15,7 +15,15 @@ export type ExtensionBroadcaster = {
   ): ExtensionHostContext
 }
 
-export function createExtensionBroadcaster(): ExtensionBroadcaster {
+/** What an Extension can ask of the Host besides telling its Clients. */
+export type ExtensionAsks = Pick<
+  ExtensionHostContext,
+  "ask" | "seesImages" | "browse"
+>
+
+export function createExtensionBroadcaster(
+  asks: ExtensionAsks
+): ExtensionBroadcaster {
   const listeners = new Set<(message: HostMessage) => void>()
   const broadcast = (message: HostMessage) => {
     for (const listener of listeners) listener(message)
@@ -28,6 +36,7 @@ export function createExtensionBroadcaster(): ExtensionBroadcaster {
     broadcast,
     hostContextFor(extensionId, send = broadcast) {
       return {
+        ...asks,
         openView(sessionId, viewId, payload) {
           broadcast({
             type: "view_opened",

@@ -1,8 +1,54 @@
 import {
   BRIDGE_GLOBAL,
+  type BrowserPages,
   type DesktopBridge,
+  type PageState,
   type Updates,
 } from "@workbench/desktop-bridge"
+
+/** Desktop's Browser: each Session's Page is only where it was opened. */
+class FakePages implements BrowserPages {
+  /** The Session whose Page is on screen, if one is. */
+  shown: string | undefined
+  private readonly states = new Map<string, PageState>()
+  private readonly watchers = new Map<
+    string,
+    Set<(state: PageState | undefined) => void>
+  >()
+
+  async show(sessionId: string) {
+    this.shown = sessionId
+  }
+  async hide(sessionId: string) {
+    if (this.shown === sessionId) this.shown = undefined
+  }
+  async open(sessionId: string, url: string) {
+    this.be(sessionId, { url })
+  }
+  async go() {}
+  async pick() {
+    return undefined
+  }
+  watch(sessionId: string, listener: (state: PageState | undefined) => void) {
+    const watching = this.watchers.get(sessionId) ?? new Set()
+    this.watchers.set(sessionId, watching.add(listener))
+    listener(this.states.get(sessionId))
+    return () => void watching.delete(listener)
+  }
+
+  /** The Session's Page is as `state` says. */
+  be(sessionId: string, state: Partial<PageState> & { url: string }) {
+    const now = {
+      title: "",
+      loading: false,
+      canGoBack: false,
+      canGoForward: false,
+      ...state,
+    }
+    this.states.set(sessionId, now)
+    for (const watch of this.watchers.get(sessionId) ?? []) watch(now)
+  }
+}
 
 /*
  * Desktop, as the Workbench in a `@web` Scenario meets it: the Desktop
@@ -21,8 +67,12 @@ export class FakeDesktop {
   }
   private readonly listeners = new Set<(updates: Updates) => void>()
 
+  /** Each Session's Page, by its id. */
+  readonly pages = new FakePages()
+
   readonly bridge: DesktopBridge = {
     version: 1,
+    browser: this.pages,
     showFolder: async () => {},
     updates: {
       watch: (listener) => {

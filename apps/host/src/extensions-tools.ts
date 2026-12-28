@@ -6,6 +6,7 @@ import {
   sessionArtifactsDir,
   type ExtensionBroadcaster,
 } from "./extensions-api.ts"
+import { withinLimit } from "./tool-limit.ts"
 
 /**
  * The Agent Tools of a Project's Enabled Extensions, as a Session gets
@@ -24,27 +25,39 @@ export function extensionTools(
       const call: RuntimeSessionTools["call"] = async (
         sessionId,
         name,
-        input
+        input,
+        signal
       ) => {
         const owner = extensions.ownerOfTool(name)
         if (!owner || !offer.tools.some((tool) => tool.name === name))
           return { text: "Tool not offered to this Session", isError: true }
-        return extensions.callTool(
-          {
-            sessionId,
-            project,
-            projectPath: project,
-            artifactsDir: sessionArtifactsDir(stateDir, sessionId),
-            dataDir: extensionDataDir(stateDir, owner),
-            settings: await extensions.settingsFor(project, owner),
-            runId: runOf(sessionId),
-            toolName: name,
-            input,
-          },
-          broadcaster.hostContextFor(owner)
+        const call = {
+          sessionId,
+          project,
+          projectPath: project,
+          artifactsDir: sessionArtifactsDir(stateDir, sessionId),
+          dataDir: extensionDataDir(stateDir, owner),
+          settings: await extensions.settingsFor(project, owner),
+          runId: runOf(sessionId),
+          toolName: name,
+          input,
+        }
+        const host = broadcaster.hostContextFor(owner)
+        const limit = extensions.timeLimitOf(name)
+        if (!limit) return extensions.callTool(call, host, signal)
+        return withinLimit(limit, signal, (within, paused) =>
+          extensions.callTool(
+            call,
+            { ...host, ask: (...asked) => paused(() => host.ask(...asked)) },
+            within
+          )
         )
       }
-      return { ...offer, call }
+      const tools = offer.tools.map(({ timeLimit, ...tool }) => ({
+        ...tool,
+        ...(timeLimit ? { limitedByHost: true } : {}),
+      }))
+      return { ...offer, tools, call }
     },
   }
 }

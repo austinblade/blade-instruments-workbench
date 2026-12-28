@@ -54,6 +54,10 @@ looking at that chat. A Session here runs with no window on it.
   elsewhere by opening an address.
 - It is not a sandbox: the Agent still has a shell (adr/0008).
 - Sign-ins that need a popup window may not work.
+- A dialog the Agent sets off (`confirm()`) is answered through an Electron
+  event that isn't public: DevTools can answer one, but the native box
+  still opens in front of the person. A `@desktop` Scenario fails if an
+  Electron upgrade changes it.
 - The Host API, Extension API, Agent Runtime port and its Contract Suite,
   `adapters/pi`, and Desktop change together.
 - A remote Host's Agent uses the browser of the Desktop connected to it, so

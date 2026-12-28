@@ -44,8 +44,7 @@ import { skillNamed } from "./skills.ts"
  * Skills, `offeredTools` the Extension tools each Session received, and
  * `agents` the Named Agent each is: a scripted Tool Call of a Tool Kind
  * its Agent may not use ends as an error, without its change.
- * Its Accounts (fake-accounts.ts) change at once for an idle Agent, or when
- * a working Agent's Run settles.
+ * Its Accounts (fake-accounts.ts) change once no Run is going.
  */
 
 type AgentUsage = Extract<AgentEvent, { type: "usage" }>["usage"]
@@ -284,6 +283,7 @@ export class FakeRuntime implements AgentRuntime {
 
   async stop(sessionId: string) {
     const session = this.find(sessionId)
+    this.tools.stop(sessionId)
     if (!session.run) return
     session.run.stopped = true
     session.run.steers.length = 0

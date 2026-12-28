@@ -1,4 +1,5 @@
 import type { ExtensionHostPart } from "@workbench/extension-api"
+import { createBrowserHost } from "@workbench/ext-browser"
 import { createDesignBoardHost } from "@workbench/ext-design-board"
 import { createViewerHost } from "@workbench/ext-viewer"
 
@@ -7,5 +8,5 @@ import { createViewerHost } from "@workbench/ext-viewer"
  * allowed to import Extensions.
  */
 export function registeredExtensions(): ExtensionHostPart[] {
-  return [createViewerHost(), createDesignBoardHost()]
+  return [createViewerHost(), createDesignBoardHost(), createBrowserHost()]
 }
