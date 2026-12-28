@@ -84,7 +84,7 @@ test("lists Accounts from a short-lived child with a private, allowlisted enviro
   const listing = auth.providers()
   await started()
   expect(start.mock.calls[0]?.[0]).toMatchObject({
-    purpose: "agent",
+    purpose: "sign-in",
     cwd: agentDir,
     env: {
       HOME: join(agentDir, "auth-home"),

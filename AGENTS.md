@@ -16,8 +16,9 @@ outside world in `adapters/`, and optional capability in `extensions/`.
 Session, Steer a Run, Choose a model, Sign in, Keep Sessions across Host
 restarts, Answer a Question, Keep my Sessions in the Rail, Know when a
 Session needs me, Name Sessions and Worktrees, Read a Transcript, See what the Agent did, Attach to a
-Prompt, Use a skill, Recall a Prompt, Start a Session, Start as a Named Agent, Delegate to Subagents, Rework a conversation, Keyboard and search, The Canvas, Use the browser, Open the Workbench, See the context, and Keep the person's words. The Host runs the
-pinned pi adapter, unsandboxed until nono lands; `WORKBENCH_RUNTIME=fake
+Prompt, Use a skill, Recall a Prompt, Start a Session, Start as a Named Agent, Delegate to Subagents, Rework a conversation, Keyboard and search, The Canvas, Use the browser, Sandbox the Agent, Open the Workbench, See the context, and Keep the person's words. The Host runs the
+pinned pi adapter, its Agents sandboxed under the pinned nono where it can
+run (`WORKBENCH_SANDBOX`, adr/0016); `WORKBENCH_RUNTIME=fake
 pnpm host` gives canned replies. Tests use the Fake Runtime. Next is
 driver's core, in the order of docs/plan.md's Phase 3, with one Extension
 last. Build capabilities one Feature at a time with the owner, in the order
@@ -47,7 +48,8 @@ below.
   folder of your own to run beside another worktree.
 - An app packaged locally is the real app, State Dir and all: don't open it
   while the installed one is in use.
-- First run: `pnpm install`, then `pnpm exec playwright install chromium`.
+- First run: `pnpm install`, `pnpm nono` (the pinned nono, outside the
+  tracked files), then `pnpm exec playwright install chromium`.
   `pnpm --filter @workbench/desktop smoke` checks Desktop's window by hand.
 - `pnpm --filter @workbench/desktop package` builds Workbench.app, a DMG
   and a ZIP for Apple Silicon into `apps/desktop/release/` (adr/0011).

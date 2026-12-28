@@ -23,6 +23,7 @@
     { "path": "../../extensions/browser" },
     { "path": "../../adapters/pi" },
     { "path": "../../adapters/processes-node" },
+    { "path": "../../adapters/processes-nono" },
     { "path": "../../adapters/project-files" },
     { "path": "../../adapters/git" }
   ]

@@ -1,5 +1,6 @@
 import type { AgentRuntime } from "@workbench/agent-runtime"
 import { FakeRuntime, type ReplyPart } from "@workbench/agent-runtime/fake"
+import type { ProcessRunner } from "@workbench/sandbox"
 
 export type HostRuntime = AgentRuntime & { close?(): Promise<unknown> }
 
@@ -9,16 +10,14 @@ export type HostRuntime = AgentRuntime & { close?(): Promise<unknown> }
  */
 export async function runtimeFrom(
   stateDir: string,
+  runner: ProcessRunner,
   choice = process.env.WORKBENCH_RUNTIME
 ): Promise<HostRuntime> {
   switch (choice) {
     case undefined:
     case "pi": {
-      const [{ createPiRuntime }, { createProcessRunner }] = await Promise.all([
-        import("@workbench/pi"),
-        import("@workbench/processes-node"),
-      ])
-      return createPiRuntime({ stateDir, runner: createProcessRunner() })
+      const { createPiRuntime } = await import("@workbench/pi")
+      return createPiRuntime({ stateDir, runner })
     }
     case "fake":
       return new FakeRuntime({

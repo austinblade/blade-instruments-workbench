@@ -158,7 +158,7 @@ function start(options: PiAuthOptions): RunningProcess {
   }
   return runner.start({
     project: agentDir,
-    purpose: "agent",
+    purpose: "sign-in",
     cwd: agentDir,
     command: node,
     args: [fileURLToPath(new URL("./auth-runner.ts", import.meta.url))],

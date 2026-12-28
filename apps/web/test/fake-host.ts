@@ -21,7 +21,7 @@ import { FakeAgent, type Script } from "./fake-agent"
 import { FakeContext } from "./fake-context"
 import { FakeExtensions } from "./fake-extensions"
 import { FakeFolders } from "./fake-folders"
-import { archive, listed, runListing, unlisted } from "./fake-listing"
+import { archive, fresh, listed, runListing, unlisted } from "./fake-listing"
 import { FakeModels } from "./fake-models"
 import { runRework } from "./fake-rework"
 import { askingSession, interruptedSession } from "./fake-scenes"
@@ -54,6 +54,8 @@ export class FakeHost implements HostEndpoint {
   readonly models = new FakeModels(() => this.accounts.list)
   /** What it keeps for every Client: its Default Model, and more. */
   readonly settings = new FakeSettings(this.models)
+  /** Whether it sandboxes its Agents; unsaid where a Scenario doesn't care. */
+  sandboxed: boolean | undefined
   /** Its Agent, which replies as a Scenario scripts it. */
   readonly agent = new FakeAgent({
     record: (sessionId, event) => this.record(sessionId, event),
@@ -114,7 +116,7 @@ export class FakeHost implements HostEndpoint {
     const project = this.resolve(path)
     this.sessions.set(id, {
       summary: {
-        ...unlisted(id, project),
+        ...unlisted(id, project, this.sandboxed),
         enabledExtensions: this.extensions.offered(project),
       },
       log: [],
@@ -354,12 +356,7 @@ export class FakeHost implements HostEndpoint {
   }
 
   private catchUp(sessionId: string): CatchUp {
-    const kept = this.find(sessionId)
-    return {
-      kind: "fresh",
-      position: { epoch: this.epoch, sequence: kept.log.length },
-      conversation: kept.conversation,
-    }
+    return fresh(this.epoch, this.find(sessionId))
   }
 
   private record(sessionId: string, event: Event) {

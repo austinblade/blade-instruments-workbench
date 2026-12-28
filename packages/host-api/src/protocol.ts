@@ -7,6 +7,7 @@ import { BrowserCommands, BrowserMessages, BrowserResults } from "./browser.ts"
 import { ContextCommands, ContextResults } from "./context.ts"
 import { Conversation, Status } from "./conversation-items.ts"
 import { LoggedEvent, Position, SessionId, Waiting } from "./events.ts"
+import { SessionSandbox } from "./sandbox.ts"
 import { SubagentSummary } from "./subagents.ts"
 import {
   ExtensionCommands,
@@ -73,6 +74,8 @@ export const SessionSummary = z.object({
   compactions: z.number().int().positive().optional(),
   /** What a Subagent of this Session's asks, if one waits on a Question. */
   subagentQuestion: z.string().optional(),
+  /** Whether its Agent is sandboxed, and to what; unsaid by a Host that doesn't say. */
+  sandbox: SessionSandbox.optional(),
 })
 export type SessionSummary = z.infer<typeof SessionSummary>
 

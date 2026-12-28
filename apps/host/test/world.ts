@@ -10,6 +10,7 @@ import {
   type Hold,
 } from "@workbench/host-client"
 
+import { hostSandbox } from "../src/sandbox.ts"
 import { startHost, type StartedHost } from "../src/start.ts"
 import { TestClock } from "./clock.ts"
 
@@ -49,6 +50,14 @@ export class World {
   received: string[] = []
   /** Why the Host refused what I last asked, if it did. */
   refused: string | undefined
+  /**
+   * How the Host sandboxes its Agents: WORKBENCH_SANDBOX, and whether nono
+   * can run here. By default nono can't, so `auto` runs them unsandboxed.
+   */
+  sandbox: { mode: "auto" | "nono" | "none"; runs: boolean } = {
+    mode: "auto",
+    runs: false,
+  }
 
   /** The Host, started the first time a step needs it. */
   async started() {
@@ -59,6 +68,16 @@ export class World {
       webDir: join(this.root, "web"),
       version: "test",
       clock: this.clock,
+      // As if nono ran here, or didn't: no Agent is a process here.
+      sandbox: hostSandbox(
+        {
+          mode: this.sandbox.mode,
+          ...(this.sandbox.runs
+            ? { nono: "/nono" }
+            : { cannot: "nono isn't installed on this Host." }),
+        },
+        { stateDir: this.stateDir, home: this.home }
+      ),
     })
     return this.host
   }

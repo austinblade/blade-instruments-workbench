@@ -8,6 +8,10 @@
 //                        app-data folder, or "Workbench Dev" from source
 //   WORKBENCH_VERSION    the Version it reports; a fingerprint of its code by
 //                        default. Desktop sets its own (adr/0001).
+//   WORKBENCH_SANDBOX    auto (the default) sandboxes Agents when the pinned
+//                        nono runs here; nono requires it; none turns it off
+//   WORKBENCH_NONO       the pinned nono's path; where `pnpm nono` puts it
+//                        by default (adr/0016)
 //
 // It claims the State Dir first, and refuses to start if a live Host holds
 // it. Once it is serving it writes the Host Record and prints one JSON line,
@@ -20,6 +24,8 @@ import { homedir } from "node:os"
 import { fileURLToPath } from "node:url"
 
 import type { AgentRuntime } from "@workbench/agent-runtime"
+import { createProcessRunner } from "@workbench/processes-node"
+import type { ProcessRunner } from "@workbench/sandbox"
 import {
   claimStateDir,
   clearHostRecord,
@@ -28,11 +34,13 @@ import {
   writeHostRecord,
 } from "@workbench/local-host"
 
+import { hostSandbox, sandboxFrom } from "./sandbox.ts"
 import { startHost } from "./start.ts"
 
 export async function runHost(
   makeRuntime: (
-    stateDir: string
+    stateDir: string,
+    runner: ProcessRunner
   ) =>
     | (AgentRuntime & { close?(): Promise<unknown> })
     | Promise<AgentRuntime & { close?(): Promise<unknown> }>
@@ -42,11 +50,20 @@ export async function runHost(
   const version = env.WORKBENCH_VERSION || codeVersion()
   const release = claimStateDir(stateDir, process.pid)
   process.once("exit", release)
-  const runtime = await makeRuntime(stateDir)
+  const home = homedir()
+  const sandbox = hostSandbox(await sandboxFrom(env, stateDir), {
+    stateDir,
+    home,
+  })
+  // One Process Runner for the whole Host: the Agent's starts under nono.
+  const runner = sandbox.runner(createProcessRunner())
+  const runtime = await makeRuntime(stateDir, runner)
   const host = await startHost({
     stateDir,
-    home: homedir(),
+    home,
     runtime,
+    sandbox,
+    runner,
     closeRuntime: async () => runtime.close?.(),
     webDir:
       env.WORKBENCH_WEB_DIR ??

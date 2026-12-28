@@ -14,6 +14,7 @@ import {
   piPaths,
   prepare,
   rpcEntry,
+  runtimePaths,
   type LocalModel,
 } from "./launch.ts"
 import { RpcConnection, type ConnectionOptions, type Direction } from "./rpc.ts"
@@ -86,11 +87,13 @@ export async function startChild(
   const paths = piPaths(options.stateDir)
   const from = options.environment ?? process.env
   const claude = prepare(paths, options.localModel, from)
+  const node = options.node ?? process.execPath
+  const entry = options.entry ?? rpcEntry()
   const child = options.runner.start({
     project: directory,
     purpose: "agent",
-    command: options.node ?? process.execPath,
-    args: piArgs(options.entry ?? rpcEntry(), {
+    command: node,
+    args: piArgs(entry, {
       localModel: options.localModel,
       sessionId,
       extensions: [
@@ -103,6 +106,7 @@ export async function startChild(
     }),
     cwd: directory,
     env: environment(from, paths),
+    needs: runtimePaths({ node, entry, skills, paths, claude }),
   })
   const connection = new RpcConnection(child, {
     hear: (record) => listener.hear(record),

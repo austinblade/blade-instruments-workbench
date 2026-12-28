@@ -123,7 +123,7 @@ export function createClaudeCode(options: ClaudeCodeOptions) {
     }
     return runner.start({
       project: agentDir,
-      purpose: "agent",
+      purpose: "sign-in",
       cwd: agentDir,
       command: claude,
       args,

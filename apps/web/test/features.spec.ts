@@ -21,6 +21,7 @@ import { namingSteps } from "./steps/naming"
 import { questionSteps } from "./steps/questions"
 import { recallSteps } from "./steps/recall"
 import { reworkSteps } from "./steps/rework"
+import { sandboxSteps } from "./steps/sandbox"
 import { sessionSteps } from "./steps/sessions"
 import { skillSteps } from "./steps/skills"
 import { sourceControlSteps } from "./steps/source-control"
@@ -76,6 +77,7 @@ for (const path of features)
       browserSteps,
       updateSteps,
       worktreeSteps,
+      sandboxSteps,
       // Last: a few of its steps are less particular than others'.
       subagentSteps,
       subagentCanvasSteps,

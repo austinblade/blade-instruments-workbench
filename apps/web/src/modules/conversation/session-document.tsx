@@ -5,6 +5,7 @@ import {
   useMessageScroller,
 } from "@/components/ui/message-scroller"
 import { useConversation, useSessions } from "@/modules/connection"
+import { SandboxLock, SandboxWarning, useSandboxView } from "@/modules/sandbox"
 import { useChangesView } from "@/modules/source-control"
 import { SubagentOf, useSubagentsView } from "@/modules/subagents"
 import { useTerminalView } from "@/modules/terminals"
@@ -45,6 +46,7 @@ function Document({ sessionId }: { sessionId: string }) {
   useChangesView(project, status, branch)
   useTerminalView(project)
   useSubagentsView(sessionId)
+  useSandboxView(sessionId)
   return (
     <section
       aria-label="Session"
@@ -53,6 +55,7 @@ function Document({ sessionId }: { sessionId: string }) {
       data-status={conversation ? status : undefined}
       className="flex h-full min-h-0 flex-col"
     >
+      <SandboxWarning sessionId={sessionId} />
       <SubagentOf sessionId={sessionId} />
       {conversation ? (
         <Transcript sessionId={sessionId} conversation={conversation} />
@@ -97,6 +100,7 @@ function Foot({
         onSent={() => scrollToEnd()}
         aside={
           <>
+            <SandboxLock sessionId={sessionId} />
             <UsageReadout
               sessionId={sessionId}
               conversation={conversation ?? emptyConversation}

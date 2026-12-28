@@ -1,4 +1,5 @@
 import type {
+  CatchUp,
   Command,
   Conversation,
   Event,
@@ -73,9 +74,33 @@ export function archive(
 }
 
 /** A Session just opened, before its `opened` Event is listed. */
-export function unlisted(id: string, project: string): SessionSummary {
+export function unlisted(
+  id: string,
+  project: string,
+  sandboxed?: boolean
+): SessionSummary {
   const at = { pinned: false, archived: false, activeAt: 0, unread: false }
-  return { id, project, name: null, status: "idle", question: null, ...at }
+  return {
+    id,
+    project,
+    name: null,
+    status: "idle",
+    question: null,
+    ...at,
+    ...listedSandbox(sandboxed, project),
+  }
+}
+
+/** How a Client attaching to `kept` catches up: from its state now. */
+export function fresh(
+  epoch: string,
+  kept: { log: readonly unknown[]; conversation: Conversation }
+): CatchUp {
+  return {
+    kind: "fresh",
+    position: { epoch, sequence: kept.log.length },
+    conversation: kept.conversation,
+  }
 }
 
 /** A Session's name, once `event` changes it. */
@@ -139,5 +164,27 @@ export function listed(
       return
     case "read":
       summary.unread = false
+  }
+}
+
+/**
+ * Whether a Session's Agent is sandboxed, as a Host that decided so lists
+ * it: to its folder alone. Unsaid, as a Host that doesn't say.
+ */
+function listedSandbox(
+  sandboxed: boolean | undefined,
+  project: string
+): Pick<SessionSummary, "sandbox"> {
+  if (sandboxed === undefined) return {}
+  return {
+    sandbox: sandboxed
+      ? {
+          state: "sandboxed",
+          changes: [{ path: project, why: "folder" }],
+          protects: [],
+          reads: [],
+          reaches: "network",
+        }
+      : { state: "unsandboxed", reason: "nono can't run on this Host." },
   }
 }

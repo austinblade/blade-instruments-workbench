@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
-import { readFileSync } from "node:fs"
-import { delimiter, join } from "node:path"
+import { appendFileSync, readFileSync } from "node:fs"
+import { delimiter, dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 
 import type { ProcessRunner } from "@workbench/sandbox"
@@ -22,21 +22,38 @@ export const withFakeClaude = (path = "") =>
   [FAKE_CLAUDE, path].filter(Boolean).join(delimiter)
 
 /**
- * `runner`, with every child it starts guarded and logged to `log`. The
- * fake Claude Code is the one child that isn't Node, so it runs as it is.
+ * `runner`, with every pi child it starts guarded and logged to `log`.
+ * The fake Claude Code isn't Node, nor are the Host's other starts, so
+ * they run as they are.
  */
 export function guarded(runner: ProcessRunner, log: string) {
   const children = new Set<number>()
+  // A sandboxed child may write the log, so it is there to be granted.
+  appendFileSync(log, "")
   const guardedRunner: ProcessRunner = {
     start(spec) {
-      if (spec.command === join(FAKE_CLAUDE, "claude"))
+      // pi's children are Node; the Host's git, and the fake Claude Code,
+      // aren't.
+      if (
+        spec.command === join(FAKE_CLAUDE, "claude") ||
+        (spec.purpose !== "agent" && spec.purpose !== "sign-in")
+      )
         return runner.start(spec)
+      const n = children.size + 1
       const child = runner.start({
         ...spec,
         args: ["--import", GUARD, ...spec.args],
-        env: { ...spec.env, WORKBENCH_NET_GUARD_LOG: log },
+        env: {
+          ...spec.env,
+          WORKBENCH_NET_GUARD_LOG: log,
+          WORKBENCH_NET_GUARD_CHILD: String(n),
+        },
+        needs: {
+          read: [...(spec.needs?.read ?? []), dirname(GUARD), FAKE_CLAUDE],
+          write: [...(spec.needs?.write ?? []), log],
+        },
       })
-      if (child.pid) children.add(child.pid)
+      if (child.pid) children.add(n)
       return child
     },
   }
@@ -56,12 +73,12 @@ export function assertStayedOffline(
     .trim()
     .split("\n")
     .map((line) => JSON.parse(line))
-  for (const pid of children)
+  for (const child of children)
     assert.ok(
       attempts.some(
-        (attempt) => attempt.pid === pid && attempt.kind === "armed"
+        (attempt) => attempt.child === child && attempt.kind === "armed"
       ),
-      `pi child ${pid} ran unguarded`
+      `pi child ${child} ran unguarded`
     )
   assert.deepEqual(
     attempts.filter(

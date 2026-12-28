@@ -7,7 +7,17 @@
  */
 
 /** Why a process is started. A Sandbox Policy is chosen per Purpose. */
-export type Purpose = "agent" | "terminal" | "run" | "git"
+export type Purpose = "agent" | "sign-in" | "terminal" | "run" | "git"
+
+/**
+ * A start's Runtime Paths (CONTEXT.md): absolute paths it needs to run at
+ * all, whatever its Policy. Its starter names them; a Runner never infers
+ * them, and one without a sandbox ignores them.
+ */
+export type RuntimePaths = {
+  read: readonly string[]
+  write: readonly string[]
+}
 
 export type ProcessStart = {
   /** The Project it works for, as an absolute path. */
@@ -23,6 +33,8 @@ export type ProcessStart = {
    * it from an allowlist.
    */
   env: Readonly<Record<string, string>>
+  /** What it needs to run, whatever its Policy. */
+  needs?: RuntimePaths
 }
 
 /** How a process ended: its exit code, or the signal that ended it. */
