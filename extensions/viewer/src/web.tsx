@@ -19,8 +19,8 @@ import { DocumentSymbol } from "./symbols.tsx"
 type ViewMode = "preview" | "source"
 type Draft = ReturnType<typeof useDocument>["draft"]
 
-/** Where the document is, and whether it is saved. */
-function PathBar({
+/** Where the document is, and whether it is saved, along its foot. */
+function PathFooter({
   doc,
   draft,
 }: {
@@ -29,8 +29,8 @@ function PathBar({
 }) {
   const unsaved = draft?.state === "conflict" || draft?.state === "error"
   return (
-    <div className="flex h-8 shrink-0 items-center gap-2 border-b border-rule px-3 text-xs text-graphite">
-      <span className="min-w-0 truncate text-ink" title={doc.path}>
+    <footer className="flex h-8 shrink-0 items-center gap-2 border-t border-rule px-3 text-xs text-graphite">
+      <span className="min-w-0 truncate" title={doc.path}>
         {doc.source === "artifact" ? doc.title : doc.path}
       </span>
       {doc.source === "artifact" && (
@@ -43,7 +43,7 @@ function PathBar({
           {draft ? "Saving…" : "Saved"}
         </span>
       )}
-    </div>
+    </footer>
   )
 }
 
@@ -172,7 +172,6 @@ function DocumentView({
       data-viewer-mode={mode}
       className="flex h-full min-h-0 min-w-0 flex-col bg-paper"
     >
-      <PathBar doc={doc} draft={draft} />
       <div className="flex h-9 shrink-0 items-center gap-2 border-b border-rule px-2">
         <ModeSwitch kind={doc.kind} mode={mode} onMode={setMode} />
         {editing && <FormattingControls editing={editing} />}
@@ -205,6 +204,7 @@ function DocumentView({
           }}
         />
       )}
+      <PathFooter doc={doc} draft={draft} />
     </div>
   )
 }

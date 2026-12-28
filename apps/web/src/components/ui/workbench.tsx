@@ -1171,9 +1171,9 @@ function WorkbenchTabStrip({
                     onAuxClick={(event) => {
                       if (event.button === 1) closeTab(id)
                     }}
-                    // Tabs give up their labels before the strip scrolls; the
-                    // showing one keeps its whole name.
-                    className="group/tab relative flex h-7 max-w-44 min-w-16 shrink items-center border data-[state=active]:shrink-0 border-transparent text-muted-foreground hover:bg-sidebar-accent hover:text-foreground data-dragging:opacity-40 data-[state=active]:border-border data-[state=active]:bg-sidebar-accent data-[state=active]:text-foreground"
+                    // Tabs keep their names, and the strip scrolls: squeezed,
+                    // two with alike names would read the same.
+                    className="group/tab relative flex h-7 max-w-56 shrink-0 items-center border border-transparent text-muted-foreground hover:bg-sidebar-accent hover:text-foreground data-dragging:opacity-40 data-[state=active]:border-border data-[state=active]:bg-sidebar-accent data-[state=active]:text-foreground"
                   >
                     <button
                       type="button"

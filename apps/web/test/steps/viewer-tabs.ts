@@ -38,6 +38,12 @@ export const viewerTabsSteps: Steps = (step) => {
       await expect.poll(names).toEqual([a, b])
     }
   )
+  step("no Canvas Tab's name is cut short", () => {
+    for (const tab of tabs()) {
+      const name = tab.querySelector("span")!
+      expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth)
+    }
+  })
   step(
     "the {string} Tab has the {string} symbol",
     async (name: string, type: string) => {

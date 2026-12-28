@@ -92,6 +92,7 @@ Feature: View documents
       Then the Canvas is open on the "CONTEXT.md" Tab
       When the Agent opens "sessions/CONTEXT.md" in the Viewer
       Then the Canvas Tabs are "CONTEXT.md web" and "CONTEXT.md sessions"
+      And no Canvas Tab's name is cut short
 
     @web
     Scenario: A document's Tab has the symbol for its type
