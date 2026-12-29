@@ -29,7 +29,7 @@ in code. The workbench owns its words. pi's words stay inside
 - [Extensions](contexts/extensions/CONTEXT.md): Extension, Manifest, Agent
   Tool, Host Part, Web Part, Enabled.
 - [Sandbox](contexts/sandbox/CONTEXT.md): Process Runner, Purpose, Sandbox
-  Policy (Approval and Audit Trail are reserved).
+  Policy, Site (Approval and Audit Trail are reserved).
 
 ### Generic, behind a port
 

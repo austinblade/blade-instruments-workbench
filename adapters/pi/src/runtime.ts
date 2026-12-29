@@ -21,7 +21,8 @@ import { scheduleRefresh, waitRefresh } from "./refresh.ts"
 import type { PiRecord, RpcConnection } from "./rpc.ts"
 import { providersOf, runOn, runsOn } from "./session-model.ts"
 import { echoes, piPrompt } from "./prompt-message.ts"
-import { startChild, type ChildOptions } from "./start-child.ts"
+import { Reach } from "./reach.ts"
+import { childListener, startChild, type ChildOptions } from "./start-child.ts"
 import { Dialogs } from "./questions.ts"
 import { removeSessionFiles } from "./session-files.ts"
 import { ASIDE_COMMANDS, askBeside } from "./asides.ts"
@@ -53,12 +54,24 @@ export class PiRuntime implements AgentRuntime {
   private readonly log: (line: string) => void
 
   private readonly options: PiRuntimeOptions
+  private readonly reach: Reach
   private modelRevision = 0
   private closed = false
 
   constructor(options: PiRuntimeOptions) {
     this.options = options
     this.log = options.log ?? (() => {})
+    this.reach = new Reach({
+      providers: () => options.accounts.providers(),
+      localModel: options.localModel,
+      log: this.log,
+      child: this.options,
+      opening: this.opening,
+      listener: (session) => this.listener(() => session),
+      watch: (session, connection) => this.watch(session, connection),
+      ended: (session, exit) => this.ended(session, exit),
+      budget: () => this.budgetNeeds,
+    })
   }
 
   open(directory: string, opening: RuntimeOpening = {}) {
@@ -107,21 +120,20 @@ export class PiRuntime implements AgentRuntime {
     // The reserves the child reads as it starts (context-budget.ts).
     const loaded = reserves(this.budgetNeeds.agentDir)
     let kept: Kept | undefined
+    const reaches = await this.reach.sites()
     const { connection, id } = await startChild(
       this.options,
       directory,
+      this.listener(() => kept),
       {
-        hear: (record) => kept && this.hear(kept, record),
-        accepted: (response) => {
-          if (
-            kept &&
-            response.command === "prompt" &&
-            response.data.disposition === "started"
-          )
-            this.emit(kept, kept.translation.started())
-        },
-      },
-      { sessionId, skills, opening: this.opening, branch, tools, agent }
+        sessionId,
+        skills,
+        opening: this.opening,
+        branch,
+        tools,
+        agent,
+        reaches,
+      }
     )
     if (this.closed) {
       await connection.stop(1_000)
@@ -139,13 +151,14 @@ export class PiRuntime implements AgentRuntime {
       dialogs: new Dialogs(),
       listeners: this.sessions.get(id)?.listeners ?? new Set(),
       ended: false,
+      reaches,
       prompting: 0,
       refreshPending: revision !== this.modelRevision,
       refreshAcknowledged: false,
       reserves: loaded,
     })
     this.sessions.set(id, session)
-    void connection.exited.then((exit) => this.ended(session, exit))
+    this.watch(session, connection)
     await this.logRefreshFailure(session, this.tryRefresh(session))
     return {
       id,
@@ -194,6 +207,7 @@ export class PiRuntime implements AgentRuntime {
     if (steer) session.translation.steering(text, echoes(sent.message))
     session.prompting++
     try {
+      await (steer ? session.reaching : this.reach.before(session))
       if (session.refreshing)
         await this.logRefreshFailure(session, session.refreshing)
       await session.connection.send({
@@ -270,18 +284,30 @@ export class PiRuntime implements AgentRuntime {
     return () => void listeners.delete(listener)
   }
 
-  async list() {
-    return [...this.sessions.values()].map(({ id, directory }) => ({
-      id,
-      directory,
-    }))
-  }
+  list = async () =>
+    [...this.sessions.values()].map(({ id, directory }) => ({ id, directory }))
 
   providers = () => this.options.accounts.providers()
   signIn: AgentRuntime["signIn"] = (...asked) =>
     this.options.accounts.signIn(...asked)
   signOut = (id: string) => this.options.accounts.signOut(id)
   usableBy = (id: string) => this.options.accounts.usableBy(id)
+  reaches = (id: string) => [...(this.sessions.get(id)?.reaches ?? [])]
+
+  /** What a child says, said of its Session once it has one. */
+  private listener = (kept: () => Kept | undefined) =>
+    childListener(kept, {
+      hear: (session, record) => this.hear(session, record),
+      started: (session) => this.emit(session, session.translation.started()),
+    })
+
+  /** The Session ends when its child does, unless it was started again. */
+  private watch(session: Kept, connection: Kept["connection"]) {
+    void connection.exited.then((exit) => {
+      if (session.connection === connection && !session.reaching)
+        this.ended(session, exit)
+    })
+  }
 
   /** The live child's model snapshot, for composition to supply via usableBy. */
   availableProviders(sessionId: string): Promise<string[]> {
@@ -291,6 +317,7 @@ export class PiRuntime implements AgentRuntime {
   /** Call after a Credential changes. Busy children refresh when their Run settles. */
   async refreshModels(): Promise<void> {
     this.modelRevision++
+    this.reach.changed()
     const sessions = [...this.sessions.values()].filter(
       (session) => !session.ended
     )

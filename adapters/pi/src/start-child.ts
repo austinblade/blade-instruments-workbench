@@ -3,6 +3,7 @@ import { within } from "./child.ts"
 import { bridgeExtension } from "./claude-code.ts"
 import type {
   RuntimeAgent,
+  SandboxSite,
   RuntimeSessionTools,
   RuntimeSkill,
 } from "@workbench/agent-runtime"
@@ -17,7 +18,12 @@ import {
   runtimePaths,
   type LocalModel,
 } from "./launch.ts"
-import { RpcConnection, type ConnectionOptions, type Direction } from "./rpc.ts"
+import {
+  RpcConnection,
+  type ConnectionOptions,
+  type Direction,
+  type PiRecord,
+} from "./rpc.ts"
 
 import { extensionsWithTools, registerTools } from "./tool-wire.ts"
 
@@ -56,6 +62,32 @@ export type ChildOptions = {
 /** What a starting child says before it has a Session to say it of. */
 export type ChildListener = Pick<ConnectionOptions, "hear" | "accepted">
 
+/** What a child says, said of its Session once it has one. */
+export function childListener<S>(
+  kept: () => S | undefined,
+  said: {
+    hear(session: S, record: PiRecord): void
+    /** pi started the Prompt it was sent. */
+    started(session: S): void
+  }
+): ChildListener {
+  return {
+    hear: (record) => {
+      const session = kept()
+      if (session) said.hear(session, record)
+    },
+    accepted: (response) => {
+      const session = kept()
+      if (
+        session &&
+        response.command === "prompt" &&
+        response.data.disposition === "started"
+      )
+        said.started(session)
+    },
+  }
+}
+
 /**
  * Start one `pi --mode rpc` child working in `directory`, through the
  * Process Runner (adr/0008), and wait for it to say its Session's id. With
@@ -75,6 +107,7 @@ export async function startChild(
     branch,
     tools,
     agent,
+    reaches,
   }: {
     sessionId?: string
     skills: readonly RuntimeSkill[]
@@ -82,6 +115,8 @@ export async function startChild(
     branch?: Branch
     tools?: RuntimeSessionTools
     agent?: RuntimeAgent
+    /** The Sites it may reach (sites.ts), for a sandboxed Runner. */
+    reaches: readonly SandboxSite[]
   }
 ) {
   const paths = piPaths(options.stateDir)
@@ -107,6 +142,7 @@ export async function startChild(
     cwd: directory,
     env: environment(from, paths),
     needs: runtimePaths({ node, entry, skills, paths, claude }),
+    reaches,
   })
   const connection = new RpcConnection(child, {
     hear: (record) => listener.hear(record),

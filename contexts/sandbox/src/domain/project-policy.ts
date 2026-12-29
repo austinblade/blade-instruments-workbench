@@ -1,4 +1,8 @@
-import type { SandboxGrant, SessionSandbox } from "@workbench/host-api"
+import type {
+  SandboxGrant,
+  SandboxSite,
+  SessionSandbox,
+} from "@workbench/host-api"
 
 /*
  * The Sandbox Policy "Project" (CONTEXT.md, adr/0017), for one Session's
@@ -22,7 +26,21 @@ export type ProjectFacts = {
    * may change (macOS can; Landlock can't).
    */
   carvesOut: boolean
+  /** The Sites its Agent was started to reach: its providers' and models'. */
+  sites?: readonly SandboxSite[]
 }
+
+/** The Sites every Agent reaches, beside its own: npm's registry and GitHub. */
+export const EVERY_AGENT_REACHES: readonly SandboxSite[] = [
+  { host: "registry.npmjs.org", for: "npm" },
+  ...[
+    "github.com",
+    "api.github.com",
+    "codeload.github.com",
+    "raw.githubusercontent.com",
+    "objects.githubusercontent.com",
+  ].map((host) => ({ host, for: "GitHub" })),
+]
 
 export type ProjectPolicy = Extract<SessionSandbox, { state: "sandboxed" }>
 
@@ -32,6 +50,7 @@ export function projectPolicy({
   caches = [],
   instructions,
   carvesOut,
+  sites = [],
 }: ProjectFacts): ProjectPolicy {
   const changes: SandboxGrant[] = [{ path: folder, why: "folder" }]
   const gitOutside = commonDir !== undefined && !inside(commonDir, folder)
@@ -51,7 +70,7 @@ export function projectPolicy({
     reads: instructions
       .filter((path) => !inside(path, folder))
       .map((path) => ({ path, why: "instructions" as const })),
-    reaches: "network",
+    reaches: [...sites, ...EVERY_AGENT_REACHES],
   }
 }
 

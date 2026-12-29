@@ -1,7 +1,8 @@
 import { mkdirSync, writeFileSync } from "node:fs"
 import { dirname } from "node:path"
 
-import type { SessionSandbox } from "@workbench/host-api"
+import { FakeRuntime } from "@workbench/agent-runtime/fake"
+import type { SandboxSite, SessionSandbox } from "@workbench/host-api"
 import { expect } from "vitest"
 
 import type { Steps } from "../features.ts"
@@ -27,6 +28,16 @@ async function policy() {
   return listed
 }
 
+/** A Site as a person reads it: its host, and its port if it names one. */
+const named = ({ host, port }: SandboxSite) =>
+  port === undefined ? host : `${host}:${port}`
+
+/** Whom each Site the Session's Agent may reach is for, by its name. */
+async function reached() {
+  const { reaches } = await policy()
+  return reaches.map((site) => ({ site: named(site), for: site.for }))
+}
+
 export const sandboxSteps: Steps = (step) => {
   // ---- Given ---------------------------------------------------------------
 
@@ -50,6 +61,11 @@ export const sandboxSteps: Steps = (step) => {
     const file = world().path(path)
     world().project(dirname(path))
     writeFileSync(file, "# Instructions\n")
+  })
+
+  step("a local model at {string}", (baseUrl: string) => {
+    // Before the Host starts: its Agent Runtime is told of it.
+    world().runtime = new FakeRuntime({ localModel: { baseUrl } })
   })
 
   step(
@@ -122,9 +138,34 @@ export const sandboxSteps: Steps = (step) => {
     })
   })
 
-  step("it may reach the network", async () => {
-    expect((await policy()).reaches).toBe("network")
-  })
+  step(
+    [
+      "the Session's Agent may reach {string}, for {word}",
+      "it may reach {string}, for {word}",
+    ],
+    async (site: string, name: string) => {
+      await expect
+        .poll(reached, { timeout: 3000 })
+        .toContainEqual({ site, for: name })
+    }
+  )
+
+  step(
+    "the Session's Agent may reach {string}, for the local model",
+    async (site: string) => {
+      expect(await reached()).toContainEqual({ site, for: "Local model" })
+    }
+  )
+
+  step(
+    [
+      "it may not reach {string}",
+      "the Session's Agent may not reach {string} yet",
+    ],
+    async (site: string) => {
+      expect((await reached()).map((r) => r.site)).not.toContain(site)
+    }
+  )
 
   step("the Host refuses, saying the sandbox can't run here", () => {
     expect(world().refused).toMatch(/sandbox can't run here/)

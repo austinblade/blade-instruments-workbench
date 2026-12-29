@@ -56,6 +56,11 @@ export type ContractHarness = {
    * follow, if it named one, and the text it reads.
    */
   read(): { skill?: string; text: string }[]
+  /**
+   * The hosts a Session's Agent's process was last started to reach, as
+   * its Process Start named them, for an Adapter whose Agent is one.
+   */
+  startedReaching?(sessionId: string): string[]
   dispose?(): Promise<void>
 }
 

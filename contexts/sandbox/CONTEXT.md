@@ -26,6 +26,14 @@ credentials, commands. "Project" is the Agent's (adr/0017); every other
 Purpose's is "none".
 _Avoid_: permissions, profile (nono's word for its file)
 
+**Site**:
+A host an Agent may reach through the sandbox, and a port when it is on
+this machine, with whom it is for: a model provider, the local model,
+npm or GitHub. The Agent Runtime names the Sites of the providers an
+Agent is signed in to when it starts; every Agent also reaches npm's and
+GitHub's. Nothing else is reached.
+_Avoid_: domain, endpoint, allowlist
+
 **Sandboxed**:
 Said of an Agent whose process runs inside a Sandbox Policy other than
 "none". The Host decides at start whether its Agents are.

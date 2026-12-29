@@ -7,6 +7,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs"
+import { lookup } from "node:dns/promises"
 import { createServer } from "node:net"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
@@ -37,6 +38,10 @@ const home = join(root, "home")
 const npmCache = join(home, ".npm")
 const otherCaches = join(home, ".cache")
 
+/** The site its Policy names, and the ports on this machine it opens. */
+const ALLOWED = "example.com"
+const opened: number[] = []
+
 /** The Agent's Policy: "Project", as the Host renders it for `worktree`. */
 const policy: NonoPolicy = {
   changes: [worktree, join(repository, ".git"), npmCache],
@@ -45,7 +50,7 @@ const policy: NonoPolicy = {
     join(repository, ".git", "hooks"),
   ],
   reads: [instructions],
-  network: "open",
+  network: { hosts: [ALLOWED], ports: opened },
   env: { FROM_THE_POLICY: "yes" },
 }
 
@@ -95,11 +100,39 @@ async function run(script: string, overrides?: Partial<ProcessStart>) {
   return { exit, out: out(), err: err() }
 }
 
+/** A server on this machine that says hello, and its port. */
+async function hello() {
+  const server = createServer((socket) => socket.end("hello\n"))
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
+  return { server, port: (server.address() as { port: number }).port }
+}
+let local: Awaited<ReturnType<typeof hello>>
+let closed: Awaited<ReturnType<typeof hello>>
+
+/** A script that connects to `host`:`port` and prints what it hears, or the error's code. */
+const connects = (port: number, host: string) =>
+  `require("node:net").connect(${port}, ${JSON.stringify(host)}).on("data", (d) => process.stdout.write(d)).on("error", (e) => console.log(e.code)).setTimeout(2000, () => process.exit())`
+
+/**
+ * A script that asks the proxy nono gave it for a tunnel to `host`, and
+ * prints the status it answers.
+ */
+const tunnels = (host: string) => `
+  const proxy = new URL(process.env.HTTPS_PROXY ?? "http://missing:1")
+  const auth = Buffer.from(decodeURIComponent(proxy.username) + ":" + decodeURIComponent(proxy.password)).toString("base64")
+  const socket = require("node:net").connect(Number(proxy.port), proxy.hostname)
+  socket.on("error", (e) => console.log(e.code))
+  socket.on("connect", () => socket.write("CONNECT ${host}:443 HTTP/1.1\\r\\nHost: ${host}:443\\r\\nProxy-Authorization: Basic " + auth + "\\r\\n\\r\\n"))
+  socket.once("data", (d) => { console.log(String(d).split(" ")[1]); socket.destroy() })`
+
 /** A script that tries `body` and prints "ok" or the error's code. */
 const tries = (body: string) =>
   `const fs = require("node:fs"); try { ${body}; console.log("ok") } catch (e) { console.log(e.code) }`
 
-beforeAll(() => {
+beforeAll(async () => {
+  local = await hello()
+  closed = await hello()
+  opened.push(local.port)
   mkdirSync(stateDir, { recursive: true })
   mkdirSync(repository, { recursive: true })
   mkdirSync(dirname(sibling), { recursive: true })
@@ -126,7 +159,11 @@ beforeAll(() => {
   writeFileSync(sibling, "notes\n")
 })
 
-afterAll(() => rmSync(root, { recursive: true, force: true }))
+afterAll(() => {
+  local.server.close()
+  closed.server.close()
+  rmSync(root, { recursive: true, force: true })
+})
 
 describe("what the Agent may touch", () => {
   test("it changes its Worktree", async () => {
@@ -155,15 +192,47 @@ describe("what the Agent may touch", () => {
     expect(out.trim()).toBe("ok")
   })
 
-  test("it reaches the network", async () => {
-    const server = createServer((socket) => socket.end("hello\n"))
-    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
-    const { port } = server.address() as { port: number }
-    const { out } = await run(
-      `require("node:net").connect(${port}, "127.0.0.1").on("data", (d) => process.stdout.write(d)).on("error", (e) => console.log(e.code))`
-    )
-    server.close()
+  test("it reaches a site its Policy names, through nono's proxy", async () => {
+    const { out } = await run(tunnels(ALLOWED))
+    expect(out.trim()).toBe("200")
+  })
+
+  test("it reaches this machine on a port its Policy opens", async () => {
+    const { out } = await run(connects(local.port, "127.0.0.1"))
     expect(out.trim()).toBe("hello")
+  })
+
+  test("it looks up localhost", async () => {
+    const { out } = await run(
+      `require("node:dns").lookup("localhost", (e) => console.log(e ? e.code : "ok"))`
+    )
+    expect(out.trim()).toBe("ok")
+  })
+})
+
+describe("what the Agent may not reach", () => {
+  test("the proxy refuses a site its Policy doesn't name", async () => {
+    const { out } = await run(tunnels("example.org"))
+    expect(out.trim()).toBe("403")
+  })
+
+  test("it can't connect to an address around the proxy", async () => {
+    const { out } = await run(connects(443, "1.1.1.1"))
+    expect(out.trim()).toMatch(/^(EPERM|EACCES)$/)
+  })
+
+  test("it can't reach this machine on a port its Policy doesn't open", async () => {
+    const { out } = await run(connects(closed.port, "127.0.0.1"))
+    expect(out.trim()).toMatch(/^(EPERM|EACCES)$/)
+  })
+
+  test("it can't look names up", async () => {
+    // The Host can, so it is the sandbox that refuses.
+    await expect(lookup("example.com")).resolves.toBeTruthy()
+    const { out } = await run(
+      `require("node:dns").lookup("example.com", (e) => console.log(e ? e.code : "ok"))`
+    )
+    expect(out.trim()).not.toBe("ok")
   })
 })
 

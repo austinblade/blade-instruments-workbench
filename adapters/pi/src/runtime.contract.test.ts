@@ -32,6 +32,8 @@ agentRuntimeContract("the composed pi adapter", async () => {
   let signedIn: RuntimeModelProvider["signedIn"] = null
   /** The SKILL.md each Session's child was given by `--skill`. */
   const offered = new Map<string, string[]>()
+  /** The hosts each Session's child was last started to reach. */
+  const reaching = new Map<string, string[]>()
   /** Every Prompt's message, as pi was sent it. */
   const prompts: string[] = []
   /** The guesses the extension will say, in order. */
@@ -101,7 +103,7 @@ agentRuntimeContract("the composed pi adapter", async () => {
     }
   }
   const runner: ProcessRunner = {
-    start({ args }) {
+    start({ args, reaches }) {
       if (args[0]?.endsWith("/auth-runner.ts")) return child(auth)
       // Each child holds a snapshot, as the pinned package does. A refresh
       // uses the extension protocol, separate from the recorded Run events.
@@ -109,6 +111,7 @@ agentRuntimeContract("the composed pi adapter", async () => {
       // pi resumes the Session `--session-id` names, as the smoke proves.
       const resumed = args[args.indexOf("--session-id") + 1]
       const id = args.includes("--session-id") ? resumed! : randomUUID()
+      reaching.set(id, reaches?.map((site) => site.host) ?? [])
       offered.set(
         id,
         args.flatMap((arg, at) => (arg === "--skill" ? [args[at + 1]!] : []))
@@ -203,6 +206,7 @@ agentRuntimeContract("the composed pi adapter", async () => {
       return runtime
     },
     offered: (id) => offered.get(id) ?? [],
+    startedReaching: (id) => reaching.get(id) ?? [],
     read: () =>
       prompts.map((message) => {
         const skill = /^\/skill:(\S+)(?: ([\s\S]*))?$/.exec(message)

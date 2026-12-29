@@ -12,7 +12,11 @@ export type NonoPolicy = {
   readOnly: readonly string[]
   /** Folders or files it may only read. */
   reads: readonly string[]
-  network: "open"
+  /**
+   * Where it may connect: `hosts` through nono's proxy, and `ports` on
+   * this machine. Nothing else, and no names looked up.
+   */
+  network: { hosts: readonly string[]; ports: readonly number[] }
   /** What it adds to the child's environment. */
   env?: Readonly<Record<string, string>>
 }
@@ -97,15 +101,38 @@ export type Rendering = {
   platform?: NodeJS.Platform
 }
 
+/**
+ * What keeps a macOS child from looking names up: nono leaves
+ * mDNSResponder's socket open, which would let it resolve, and so leak,
+ * any name. Linux's seccomp already refuses lookups.
+ */
+const MACOS_NO_LOOKUPS = [
+  '(deny network-outbound (path "/private/var/run/mDNSResponder"))',
+  '(deny network-outbound (path "/var/run/mDNSResponder"))',
+]
+
+/**
+ * macOS's top-level links to `/private`, which a program follows: grants
+ * name their real paths, so without these it can't read `/etc/hosts`, and
+ * `localhost` doesn't resolve.
+ */
+const MACOS_SYMLINKS = ["/etc", "/tmp", "/var"].map(
+  (link) => `(allow file-read-metadata (literal ${JSON.stringify(link)}))`
+)
+
 /** The profile for one start, as nono's JSON. */
 export function renderProfile(rendering: Rendering) {
   const { filesystem, rules } = grantsFor(rendering)
+  const { hosts, ports } = rendering.policy.network
+  // nono runs no proxy without a host, and leaves the network open.
+  if (hosts.length === 0) throw new Error("A Policy reaches at least one host")
   return {
     meta: { name: "workbench-project" },
     extends: "default",
     groups: { exclude: EXCLUDED_GROUPS },
     workdir: { access: "readwrite" },
     filesystem,
+    network: { allow_domain: [...hosts], open_port: [...ports] },
     environment: environmentFor(rendering.env),
     ...(rules.length > 0 && { unsafe_macos_seatbelt_rules: rules }),
   }
@@ -140,10 +167,14 @@ function grantsFor({
   }
   for (const path of readOnly) grants.add("read", path)
   const rules = darwin
-    ? readOnly.map(
-        (path) =>
-          `(deny file-write* (${isFolder(path) ? "subpath" : "literal"} ${JSON.stringify(path)}))`
-      )
+    ? [
+        ...readOnly.map(
+          (path) =>
+            `(deny file-write* (${isFolder(path) ? "subpath" : "literal"} ${JSON.stringify(path)}))`
+        ),
+        ...MACOS_NO_LOOKUPS,
+        ...MACOS_SYMLINKS,
+      ]
     : []
   return { filesystem: grants.toJSON(), rules }
 }

@@ -163,7 +163,9 @@ export async function startHost(options: StartOptions): Promise<StartedHost> {
         sourceControl.mergeSubagentWorktree(path, into, message),
     },
     folders: { real: (folder) => realpath(folder) },
-    sandboxes: { of: (folder) => sandbox.of(folder) },
+    sandboxes: {
+      of: (folder, id) => sandbox.of(folder, runtime.reaches(id)),
+    },
     onDrop: (id) => extensions.closeSession(id),
     epoch,
   })

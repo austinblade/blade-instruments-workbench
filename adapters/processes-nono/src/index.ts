@@ -204,7 +204,8 @@ export async function nonoCannotRun(
       changes: [],
       readOnly: [],
       reads: [],
-      network: "open",
+      // A host, so nono's proxy is checked too.
+      network: { hosts: ["registry.npmjs.org"], ports: [] },
     }),
   }).start({
     project: folder,

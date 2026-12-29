@@ -34,11 +34,24 @@ const answer = (name: string) =>
     ?.textContent?.replace(/\s+/g, " ")
     .trim()
 
+/** The row of the Sandbox View that names `host`, under whom it is for. */
+const site = (host: string) =>
+  view()?.querySelector<HTMLElement>(
+    `[data-answer="reaches"] [data-site="${host}"]`
+  )
+
 export const sandboxSteps: Steps = (step) => {
   // ---- Given ---------------------------------------------------------------
 
   step("the sandbox is on", () => {
     world().host.sandboxed = true
+  })
+
+  step("Agents reach Anthropic", () => {
+    world().host.providerSites = [
+      { host: "api.anthropic.com", for: "Anthropic" },
+      { host: "platform.claude.com", for: "Anthropic" },
+    ]
   })
 
   step("the sandbox is off", () => {
@@ -96,6 +109,24 @@ export const sandboxSteps: Steps = (step) => {
       )
     }
   )
+
+  step(
+    "the Sandbox View says the Agent reaches {string}",
+    async (names: string) => {
+      await poll(() => answer("reaches")).toContain(`Reaches ${names}`)
+    }
+  )
+
+  step(
+    "the Sandbox View lists {string} for {word}",
+    async (host: string, name: string) => {
+      await poll(() => site(host)?.dataset.for).toBe(name)
+    }
+  )
+
+  step("the Sandbox View says the Agent can't touch other sites", async () => {
+    await poll(() => answer("cant")).toMatch(/Any other site/)
+  })
 
   step("the Sandbox View says the Agent is not sandboxed", async () => {
     await poll(() => view()?.dataset.state).toBe("unsandboxed")

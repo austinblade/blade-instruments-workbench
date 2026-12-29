@@ -213,3 +213,13 @@ test("a Named Agent's Tool Call of a kind it may not use ends as an error", asyn
   expect(ended[1]).not.toHaveProperty("change")
   expect(ended[1]!.output).toMatch(/not allowed/)
 })
+
+test("its Agents reach the local model it is told of, on its port", async () => {
+  const runtime = new FakeRuntime({
+    localModel: { baseUrl: "http://127.0.0.1:11434/v1" },
+  })
+  const { id } = await runtime.open("/home/person/dev/tally")
+  expect(runtime.reaches(id)).toEqual([
+    { host: "localhost", port: 11434, for: "Local model" },
+  ])
+})
