@@ -19,6 +19,9 @@ proxy filters by hostname and doesn't intercept TLS.
 - **pi's undici, Node's `fetch` and `node:https`, curl and `claude` all go
   through the proxy unchanged.** That holds on Node 26 and on Electron's Node
   24.24.
+- **macOS DNS needs two raw Seatbelt deny rules.** nono leaves it open, and
+  those rules close it with nothing else breaking (see Caveats). Linux
+  already blocks it.
 - **Nothing the Workbench passes needs to change.** nono adds the proxy
   variables to the child's env after our `allow_vars` filter, so they reach it.
 
@@ -39,16 +42,16 @@ Variables that `allow_vars` leaves out stay out (`SECRET` didn't arrive).
 `probe.mjs`, `https-probe.mjs` and `pi-probe.mjs` each ran under a profile with
 `allow_domain: ["api.anthropic.com"]` and `open_port: [47123]`:
 
-| | macOS | Linux |
-|---|---|---|
-| `fetch` / `node:https` / curl to the allowed host | 401, as expected without a key | 401 |
-| pi's own dispatcher (`configureHttpDispatcher`, undici `EnvHttpProxyAgent`), Node 26 and Electron 45 (Node 24.24) | 401 | not run |
-| any other host, https or http | refused by the proxy | refused |
-| direct TCP to an IP, ignoring the proxy (`curl --noproxy '*'` too) | EPERM | EACCES |
-| localhost on the opened port | connects | connects |
-| localhost on any other port | EPERM | EACCES |
-| DNS lookup | **resolves** (mDNSResponder is allowed) | fails (UDP is blocked) |
-| UDP | blocked | EPERM |
+|                                                                                                                   | macOS                                                     | Linux                  |
+| ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- | ---------------------- |
+| `fetch` / `node:https` / curl to the allowed host                                                                 | 401, as expected without a key                            | 401                    |
+| pi's own dispatcher (`configureHttpDispatcher`, undici `EnvHttpProxyAgent`), Node 26 and Electron 45 (Node 24.24) | 401                                                       | not run                |
+| any other host, https or http                                                                                     | refused by the proxy                                      | refused                |
+| direct TCP to an IP, ignoring the proxy (`curl --noproxy '*'` too)                                                | EPERM                                                     | EACCES                 |
+| localhost on the opened port                                                                                      | connects                                                  | connects               |
+| localhost on any other port                                                                                       | EPERM                                                     | EACCES                 |
+| DNS lookup                                                                                                        | resolves (mDNSResponder is allowed), unless denied, below | fails (UDP is blocked) |
+| UDP                                                                                                               | blocked                                                   | EPERM                  |
 
 Without network rules, everything connects, which is the current state.
 
@@ -77,15 +80,15 @@ does too.
 
 These are pi 1.11.0's hosts, from `pi-ai`'s provider data and OAuth modules:
 
-| Provider | Inference | Token refresh |
-|---|---|---|
-| anthropic, claude-bridge | `api.anthropic.com` | `platform.claude.com` |
-| openai | `api.openai.com` | none |
-| openai-codex (ChatGPT) | `chatgpt.com` | `auth.openai.com` |
-| github-copilot | `api.individual.githubcopilot.com` (Enterprise: `copilot-api.<domain>`) | `github.com`, `api.github.com` |
-| google | `generativelanguage.googleapis.com` | `oauth2.googleapis.com` |
-| openrouter | `openrouter.ai` | `openrouter.ai` |
-| xai, kimi, meta, radius | `api.x.ai`, `api.kimi.com`/`api.moonshot.*`, `api.meta.ai`, `radius.pi.dev` | `auth.x.ai`, `auth.kimi.com`, `auth.meta.com`, radius |
+| Provider                 | Inference                                                                   | Token refresh                                         |
+| ------------------------ | --------------------------------------------------------------------------- | ----------------------------------------------------- |
+| anthropic, claude-bridge | `api.anthropic.com`                                                         | `platform.claude.com`                                 |
+| openai                   | `api.openai.com`                                                            | none                                                  |
+| openai-codex (ChatGPT)   | `chatgpt.com`                                                               | `auth.openai.com`                                     |
+| github-copilot           | `api.individual.githubcopilot.com` (Enterprise: `copilot-api.<domain>`)     | `github.com`, `api.github.com`                        |
+| google                   | `generativelanguage.googleapis.com`                                         | `oauth2.googleapis.com`                               |
+| openrouter               | `openrouter.ai`                                                             | `openrouter.ai`                                       |
+| xai, kimi, meta, radius  | `api.x.ai`, `api.kimi.com`/`api.moonshot.*`, `api.meta.ai`, `radius.pi.dev` | `auth.x.ai`, `auth.kimi.com`, `auth.meta.com`, radius |
 
 With `PI_OFFLINE=1`, which the workbench already sets, pi makes no other
 requests at startup.
@@ -111,9 +114,32 @@ Clients that ignore proxy variables, such as ssh and raw sockets, just fail.
 
 ## Caveats
 
-- **DNS on macOS stays open.** The Agent can resolve any name, so the names it
-  looks up can carry data out. nono has `CapabilitySet::block_dns()`, but I
-  haven't found a profile key for it.
+- **DNS on macOS is open by default, and two rules close it.** nono lets the
+  child reach `/var/run/mDNSResponder`, so it can resolve any name, and the
+  names it looks up can carry data out. Its `CapabilitySet::block_dns()`
+  turns that off, but nono's CLI never calls it, so there's no flag or
+  profile key. We already add raw Seatbelt rules for git, and two more deny
+  rules override nono's allow:
+
+  ```jsonc
+  "unsafe_macos_seatbelt_rules": [
+    "(deny network-outbound (path \"/private/var/run/mDNSResponder\"))",
+    "(deny network-outbound (path \"/var/run/mDNSResponder\"))"
+  ]
+  ```
+
+  `dns-probe.mjs` shows what happens with them:
+
+  - Outside names don't resolve: `example.com` gives ENOTFOUND, and
+    `dscacheutil` finds nothing.
+  - `localhost` still resolves, from `/etc/hosts`.
+  - Everything that goes through the proxy works unchanged, because the proxy
+    resolves names in the supervisor: Node and pi on Electron, curl,
+    `git ls-remote` to an allowed host, and `claude`.
+  - A local model by name (`localhost:<port>`) still connects.
+
+  That matches Linux, where the child can't resolve names either.
+
 - **The proxy token isn't checked for tunnels.** Plain CONNECT accepts a request
   without the token (`crates/nono-proxy/src/connect.rs:180-196`), because
   undici doesn't send it. The docs say otherwise. Another local process could
@@ -136,6 +162,16 @@ LOCAL_PORT=47123 $NONO run --silent --allow-cwd --read "$NODE_DIR" \
   --allow-domain api.anthropic.com --open-port 47123 -- "$NODE_BIN" probe.mjs
 ```
 
-`pi-probe.mjs` needs `PI_DISPATCHER` set to pi's
+`pi-probe.mjs` and `dns-probe.mjs` need `PI_DISPATCHER` set to pi's
 `dist/core/http-dispatcher.js`, and a profile that reads it. Add `-vv` to see
 each proxy decision on stderr.
+
+## Decided
+
+These were agreed with the owner:
+
+- **What the Agent reaches:** model providers, plus the npm registry and
+  GitHub, each named in the Sandbox View.
+- **Which providers:** only those the person has signed in to, plus a port for
+  each configured local model, all fixed when the Agent starts.
+- **DNS:** denied on macOS with the two Seatbelt rules above.
