@@ -1,9 +1,10 @@
-import { mkdirSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, realpathSync, writeFileSync } from "node:fs"
 import { homedir } from "node:os"
-import { isAbsolute, join, relative, resolve, sep } from "node:path"
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path"
 import { fileURLToPath } from "node:url"
 
 import type { RuntimeAgent, RuntimeSkill } from "@workbench/agent-runtime"
+import type { RuntimePaths } from "@workbench/sandbox"
 
 import { builtInsOf } from "./tools.ts"
 
@@ -234,4 +235,50 @@ export function rpcEntry() {
   return fileURLToPath(
     import.meta.resolve("@earendil-works/pi-coding-agent/rpc-entry")
   )
+}
+
+/**
+ * What a pi child needs to run at all, whatever its Sandbox Policy: its
+ * Runtime Paths (adr/0017). It reads the Node that runs it, the
+ * workbench's own code (the pinned pi, its extensions and theirs, all
+ * under the folder its packages are installed in), its Skills and the
+ * person's `claude`; it changes its agent dir and its Sessions.
+ */
+export function runtimePaths({
+  node,
+  entry,
+  skills,
+  paths,
+  claude,
+}: {
+  node: string
+  entry: string
+  skills: readonly RuntimeSkill[]
+  paths: PiPaths
+  claude: string | null
+}): RuntimePaths {
+  const real = (path: string) => (existsSync(path) ? realpathSync(path) : path)
+  const read = [
+    installationOf(real(node)),
+    packagesOf(real(entry)),
+    ...skills.map((skill) => dirname(skill.path)),
+    ...(claude ? [real(claude)] : []),
+  ]
+  return {
+    read: [...new Set(read)],
+    write: [paths.agentDir, paths.sessionDir],
+  }
+}
+
+/** The folder a Node binary was installed into: the one above its `bin`. */
+function installationOf(node: string) {
+  const bin = dirname(node)
+  // Electron's binary sits in its app's Contents/MacOS (adr/0002).
+  return dirname(bin)
+}
+
+/** The folder holding the outermost `node_modules` `file` is in. */
+function packagesOf(file: string) {
+  const at = file.indexOf(`${sep}node_modules${sep}`)
+  return at === -1 ? dirname(file) : file.slice(0, at)
 }

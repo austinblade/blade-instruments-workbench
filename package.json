@@ -25,7 +25,8 @@
     "test": "node scripts/test.mjs",
     "verify": "pnpm checks && pnpm test",
     "prepare": "git rev-parse --git-dir >/dev/null 2>&1 && git config core.hooksPath .githooks || true",
-    "e2e": "pnpm build && node apps/host/e2e.ts"
+    "e2e": "pnpm build && node apps/host/e2e.ts",
+    "nono": "node adapters/processes-nono/fetch.ts"
   },
   "devDependencies": {
     "@amiceli/vitest-cucumber": "8.0.1",

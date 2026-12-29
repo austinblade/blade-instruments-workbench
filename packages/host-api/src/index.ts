@@ -80,6 +80,7 @@ export {
   DELEGATE_TOOL,
   Report,
 } from "./events.ts"
+export { SandboxGrant, SessionSandbox } from "./sandbox.ts"
 export { SubagentSummary } from "./subagents.ts"
 export {
   Conversation,

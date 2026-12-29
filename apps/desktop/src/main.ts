@@ -65,6 +65,7 @@ app.whenReady().then(async () => {
     execPath: process.execPath,
     entry: PATHS.hostEntry,
     webDir: PATHS.webDir,
+    nono: PATHS.nono,
     path: hostPath,
   })
   console.log(

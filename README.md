@@ -11,8 +11,9 @@ shaped from the start for what driver couldn't do:
   and pi sits behind an interface we could one day fill with our own.
 - **Separate from global pi**: a pinned pi, with a private agent directory.
   Your `~/.pi` is never read or written.
-- **Sandboxing and audit** (through [nono](https://nono.sh)) and **per-Project
-  Extensions**, with their seams planned now and built later.
+- **A sandboxed Agent** (through [nono](https://nono.sh)): it changes its
+  Project and its tools' caches, and can't read the rest of your home.
+  Audit, network limits and **per-Project Extensions** come later.
 
 Electron, TypeScript, TanStack Start, and Blade Instruments UI
 (`../blade-instruments-ui`).
@@ -31,12 +32,15 @@ the pinned adapter against a local model with no real credentials, and
 `pnpm e2e` uses the built Workbench through Chromium on a Host running it.
 
 > [!WARNING]
-> **The Host is local-only, and the Agent is not sandboxed.** The Host
-> listens on 127.0.0.1 and lets in only a Client with its Pairing token;
-> there is no remote access yet. The Agent runs as you, with your
-> permissions: it can read, change and run anything you can. Sandboxing
-> (through nono) comes later. Point it only at Projects you would let it
-> change.
+> **The Host is local-only, and the Agent's sandbox is a first cut.**
+> The Host listens on 127.0.0.1 and lets in only a Client with its Pairing
+> token; there is no remote access yet. The Agent runs under nono on macOS
+> and Linux: it changes its Project and its tools' caches, and can't read
+> the rest of your home. But it reaches the whole network, and the caches
+> it changes are shared with what you run, so a poisoned package there
+> escapes the sandbox (adr/0017). Where nono can't run, the Agent runs as
+> you, and the lock in the Composer says so. Point it only at Projects you
+> would let it change.
 
 | You want to know | Read |
 |---|---|

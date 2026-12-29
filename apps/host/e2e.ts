@@ -21,6 +21,7 @@ import {
 import { createProcessRunner } from "@workbench/processes-node"
 import { chromium, type Page } from "playwright"
 
+import { hostSandbox, sandboxFrom } from "./src/sandbox.ts"
 import { startHost } from "./src/start.ts"
 
 /*
@@ -49,7 +50,22 @@ const guardLog = join(root, "network.jsonl")
 mkdirSync(project, { recursive: true })
 
 const model = await startFakeModel()
-const { runner, children } = guarded(createProcessRunner(), guardLog)
+// Its Agents run sandboxed when nono can run here, as the Host's do, and
+// must where WORKBENCH_SANDBOX=nono says so (adr/0017).
+const sandbox = hostSandbox(
+  await sandboxFrom(
+    { WORKBENCH_SANDBOX: process.env.WORKBENCH_SANDBOX ?? "auto" },
+    stateDir
+  ),
+  { stateDir, home }
+)
+console.log(
+  `e2e: Agents ${sandbox.of(project).state === "sandboxed" ? "sandboxed by nono" : "unsandboxed"}`
+)
+const { runner, children } = guarded(
+  sandbox.runner(createProcessRunner()),
+  guardLog
+)
 /** A Host on the State Dir, its Agents the pinned pi; on `port` if given. */
 async function startPiHost(port?: number) {
   const runtime = createPiRuntime({
@@ -75,6 +91,8 @@ async function startPiHost(port?: number) {
     webDir: WEB,
     port,
     version: "e2e",
+    sandbox,
+    runner,
   })
 }
 

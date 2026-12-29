@@ -34,6 +34,7 @@ export type {
   NamingStore,
   SessionWorktree,
   FolderCatalog,
+  SandboxCatalog,
   WorktreeCatalog,
   WorktreeNames,
 } from "./ports/index.ts"

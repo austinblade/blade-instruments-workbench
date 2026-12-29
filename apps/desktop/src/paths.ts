@@ -5,7 +5,8 @@ import { fileURLToPath } from "node:url"
  * Where Desktop finds what it runs. From source, beside this file in the
  * checkout. Packaged (scripts/package.ts), the main process and its preload
  * are one bundle in the app, and the Host and the built Workbench are
- * resources beside it, so the app runs from wherever it is installed.
+ * resources beside it, with the pinned nono its Agents run under
+ * (adr/0017), so the app runs from wherever it is installed.
  */
 
 export type DesktopPaths = {
@@ -15,6 +16,8 @@ export type DesktopPaths = {
   hostEntry: string
   /** The built Workbench the Host serves; the Host's own default if unset. */
   webDir?: string
+  /** The pinned nono; from source, the Host finds the one `pnpm nono` fetched. */
+  nono?: string
 }
 
 export function desktopPaths(
@@ -35,5 +38,6 @@ export function desktopPaths(
     preload,
     hostEntry: env.WORKBENCH_HOST_ENTRY ?? join(resources, "host", "main.mjs"),
     webDir: join(resources, "web"),
+    nono: join(resources, "nono", "nono"),
   }
 }

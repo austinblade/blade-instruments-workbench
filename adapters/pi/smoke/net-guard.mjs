@@ -11,12 +11,17 @@ import dns from "node:dns"
 import net from "node:net"
 
 const LOG = process.env.WORKBENCH_NET_GUARD_LOG
+/** Which start this is: a sandbox's supervisor has the pid its starter sees. */
+const CHILD = Number(process.env.WORKBENCH_NET_GUARD_CHILD)
 const LOOPBACK = new Set(["127.0.0.1", "::1", "localhost", "::ffff:127.0.0.1"])
 
 /** @param {object} attempt */
 function record(attempt) {
   if (LOG)
-    appendFileSync(LOG, `${JSON.stringify({ pid: process.pid, ...attempt })}\n`)
+    appendFileSync(
+      LOG,
+      `${JSON.stringify({ pid: process.pid, child: CHILD, ...attempt })}\n`
+    )
 }
 
 /** Where a connect() call is going, from any of its signatures. */

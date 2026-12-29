@@ -139,7 +139,7 @@ test("Claude Code is signed in when its own login says so", async () => {
   await tick()
   const [status] = children
   expect(status!.start).toMatchObject({
-    purpose: "agent",
+    purpose: "sign-in",
     command: claude,
     args: ["auth", "status", "--json"],
   })

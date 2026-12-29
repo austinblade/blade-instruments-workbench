@@ -182,18 +182,27 @@ local-only and the Agent unsandboxed. Waiting:
 - The first upgrade rehearsed for real: install one release, push again,
   and Restart to update onto the next.
 
-## Phase 4: Remote
+## Phase 4: Sandbox and audit
+
+Before remote Hosts, because a Host reached from elsewhere must not run an
+Agent that can read and change everything its person can (adr/0017). In
+slices:
+
+1. **The Agent sandboxed** (built): `adapters/processes-nono` on the
+   pinned nono, the Policy "Project", `WORKBENCH_SANDBOX`, and the lock,
+   the warning and the Sandbox View; its tools' caches; and nono shipped
+   in Desktop.
+2. The network narrowed to model providers, through nono's proxy.
+3. Audit Trails beside the conversation.
+4. Approvals as a blocked Status, then Sandbox Policies per Project.
+
+## Phase 5: Remote
 
 - Connections to a remote Host over a tunnel, and Pairing.
 - The Workbench in a plain browser. A page without the Host's Pairing
   token, or with a stale one, says it isn't paired and how to pair,
   rather than showing an empty Workbench.
 - Desktop-only Views hidden when there's no Desktop Bridge.
-
-## Phase 5: Sandbox and audit
-
-`adapters/processes-nono`, Sandbox Policies per Project and Purpose,
-Approvals as a blocked Status, and Audit Trails beside the conversation.
 
 ## Later
 

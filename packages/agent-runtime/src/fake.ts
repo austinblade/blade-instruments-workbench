@@ -159,6 +159,10 @@ export class FakeRuntime implements AgentRuntime {
   /** fake-held.ts: the Agent goes on, its held tool prints, it waits. */
   readonly letReply = this.held.letReply
   readonly print = this.held.print
+  /** How many Sessions' Agents it has open. */
+  get opened() {
+    return this.sessions.size
+  }
   get waiting() {
     return this.held.waiting()
   }

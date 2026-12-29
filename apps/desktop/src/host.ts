@@ -24,6 +24,8 @@ export type LocalHostOptions = {
   entry: string
   /** The built Workbench the Host serves; the Host's own default if unset. */
   webDir?: string
+  /** The pinned nono the Host runs its Agents under; its own default if unset. */
+  nono?: string
   /**
    * The PATH a Host it starts runs with; Desktop's own if unset or if it
    * says none. Asked only when a Host is started, not when one is adopted.
@@ -117,6 +119,7 @@ async function startHost(options: LocalHostOptions): Promise<Running> {
       WORKBENCH_VERSION: options.version,
       WORKBENCH_HOST_PORT: "0",
       ...(options.webDir ? { WORKBENCH_WEB_DIR: options.webDir } : {}),
+      ...(options.nono ? { WORKBENCH_NONO: options.nono } : {}),
     },
   })
   closeSync(log)

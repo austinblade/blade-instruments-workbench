@@ -39,3 +39,5 @@ stays, with its status pointing at what replaced it. A new one is
 - [0016](0016-a-context-budget-sets-when-the-agent-compacts.md): a
   Context Budget sets when the Agent compacts, and the summary keeps the
   person's words
+- [0017](0017-the-agent-runs-under-a-pinned-nono.md): the Agent runs
+  under a pinned nono, and its starter names what it needs

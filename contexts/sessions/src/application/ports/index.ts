@@ -11,6 +11,7 @@ import type {
   ModelChoice,
   NamedAgent,
   NewAttachment,
+  SessionSandbox,
   Skill,
 } from "@workbench/host-api"
 
@@ -127,6 +128,14 @@ export type ToolCatalog = {
 export type SessionWorktree = { repository: string; branch: string }
 
 /** A folder's one name on the Host, however it was reached. */
+/**
+ * Whether a Session's Agent is sandboxed, and to what (adr/0017): the
+ * Host decided at start. Listed with each Session.
+ */
+export type SandboxCatalog = {
+  of(folder: string): SessionSandbox | undefined
+}
+
 export type FolderCatalog = {
   /** `folder` with its symlinks followed. */
   real(folder: string): Promise<string>

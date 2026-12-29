@@ -21,6 +21,8 @@
 //                     the files its code runs by path, and node_modules
 //                     holding only the adapters' outside dependencies
 //   Resources/web/    the built Workbench, which the Host serves
+//   Resources/nono/   the pinned nono the Host runs Agents under, checksum-
+//                     checked by `pnpm nono`, and its licence (adr/0017)
 import { execFileSync } from "node:child_process"
 import {
   chmodSync,
@@ -42,6 +44,8 @@ import { parseArgs } from "node:util"
 
 import { build as bundle, type Plugin } from "esbuild"
 import { Arch, build, Platform, type Configuration } from "electron-builder"
+
+import { stageNono } from "./stage-nono.ts"
 
 const DESKTOP = resolve(import.meta.dirname, "..")
 const ROOT = resolve(DESKTOP, "../..")
@@ -129,6 +133,9 @@ for (const name of shipped)
 makeExecutablesExecutable(join(STAGE, "host/node_modules"))
 assertShipped(join(STAGE, "host"))
 
+step("Staging the pinned nono")
+stageNono(ROOT, join(STAGE, "nono"))
+
 step("Packaging Workbench.app")
 await build({
   projectDir: DESKTOP,
@@ -150,7 +157,10 @@ function config(): Configuration {
     beforeBuild: async () => false,
     nodeGypRebuild: false,
     asar: true,
-    extraResources: [{ from: join(STAGE, "web"), to: "web" }],
+    extraResources: [
+      { from: join(STAGE, "web"), to: "web" },
+      { from: join(STAGE, "nono"), to: "nono" },
+    ],
     // The Host's node_modules are its own, which extraResources won't copy.
     // Before signing, so what is in them is signed with the app.
     afterPack: async ({ appOutDir, packager }) => {

@@ -11,6 +11,7 @@ import { hostFolders, projectFiles } from "@workbench/project-files"
 import { createProjectSettings } from "@workbench/projects"
 import { createSessions, type Clock } from "@workbench/sessions"
 import { createSourceControl } from "@workbench/source-control"
+import type { ProcessRunner } from "@workbench/sandbox"
 import { createTerminals } from "@workbench/terminals"
 
 import { attachmentFiles } from "./attachment-files.ts"
@@ -32,6 +33,7 @@ import { projectResolver } from "./projects.ts"
 import { createHostServer } from "./server.ts"
 import { hostAgentsIn } from "./agents.ts"
 import { hostSkillsIn } from "./skills.ts"
+import { hostSandbox, type HostSandbox } from "./sandbox.ts"
 import { createShellRunner } from "./terminals-shell.ts"
 import { pairingToken } from "@workbench/local-host"
 import { HOST_API_PATH, serveHostApi } from "./websocket.ts"
@@ -53,6 +55,13 @@ export type StartOptions = {
   version: string
   /** The time, and its timers; the system's if absent. */
   clock?: Clock
+  /** Whether it sandboxes its Agents (sandbox.ts); not, if absent. */
+  sandbox?: HostSandbox
+  /**
+   * The Host's one Process Runner, the one its Agent Runtime was given;
+   * an unsandboxed one if absent.
+   */
+  runner?: ProcessRunner
 }
 
 /** The system's clock. */
@@ -102,7 +111,14 @@ export async function startHost(options: StartOptions): Promise<StartedHost> {
       )
     },
   })
-  const runner = createProcessRunner()
+  const sandbox =
+    options.sandbox ??
+    hostSandbox(
+      { mode: "none" },
+      { stateDir: options.stateDir, home: options.home }
+    )
+  const runtime = sandbox.guard(options.runtime)
+  const runner = options.runner ?? createProcessRunner()
   const repository = createGitRepository(runner)
   const projectKey = async (folder: string) =>
     (await repository.commonDir(folder)) ?? realpath(folder)
@@ -119,7 +135,7 @@ export async function startHost(options: StartOptions): Promise<StartedHost> {
     baseBranches: baseBranchesFile(options.stateDir),
   })
   const sessions = createSessions({
-    agents: options.runtime,
+    agents: runtime,
     clock: options.clock ?? systemClock,
     defaults: defaultModelFile(options.stateDir),
     suggesting: suggestingFile(options.stateDir),
@@ -147,10 +163,11 @@ export async function startHost(options: StartOptions): Promise<StartedHost> {
         sourceControl.mergeSubagentWorktree(path, into, message),
     },
     folders: { real: (folder) => realpath(folder) },
+    sandboxes: { of: (folder) => sandbox.of(folder) },
     onDrop: (id) => extensions.closeSession(id),
     epoch,
   })
-  const accounts = createAccounts({ providers: options.runtime })
+  const accounts = createAccounts({ providers: runtime })
   let stop = () => {}
   const terminals = createTerminals({
     runner: createShellRunner({ runner, home: options.home }),

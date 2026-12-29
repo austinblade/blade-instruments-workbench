@@ -25,6 +25,7 @@
     "@workbench/local-host": "workspace:*",
     "@workbench/pi": "workspace:*",
     "@workbench/processes-node": "workspace:*",
+    "@workbench/processes-nono": "workspace:*",
     "@workbench/project-files": "workspace:*",
     "@workbench/projects": "workspace:*",
     "@workbench/sandbox": "workspace:*",

@@ -22,6 +22,7 @@ import { namingSteps } from "./steps/naming.ts"
 import { projectSteps } from "./steps/projects.ts"
 import { questionSteps } from "./steps/questions.ts"
 import { reworkSteps } from "./steps/rework.ts"
+import { sandboxSteps } from "./steps/sandbox.ts"
 import { sessionSteps } from "./steps/sessions.ts"
 import { skillSteps } from "./steps/skills.ts"
 import { sourceControlSteps } from "./steps/source-control.ts"
@@ -79,6 +80,7 @@ for (const path of features)
       personsWordsSteps,
       compactCommandSteps,
       subagentCompactionSteps,
+      sandboxSteps,
     ])
   )
     any = true

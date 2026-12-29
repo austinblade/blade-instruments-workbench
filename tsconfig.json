@@ -16,6 +16,7 @@
     { "path": "contexts/terminals" },
     { "path": "contexts/extensions" },
     { "path": "adapters/processes-node" },
+    { "path": "adapters/processes-nono" },
     { "path": "adapters/project-files" },
     { "path": "adapters/git" },
     { "path": "extensions/viewer" },
