@@ -12,10 +12,11 @@ Feature: Sandbox the Agent
     What the sandbox allows. `adapters/processes-nono`'s tests prove it on
     the pinned nono, on macOS and on Linux: the Agent reads and changes its
     Project, commits from a linked Worktree, reads the AGENTS.md files
-    above it, writes its tools' caches, and reaches the network. It can't read `~/.ssh` or
-    `~/.zshrc`, can't write outside its Project, and can't change its
-    repository's git config or hooks. Its output reaches the Host byte for
-    byte, and stopping it ends nono too. One real Session under nono is
+    above it, writes its tools' caches, and reaches the sites its Policy
+    names. It can't read `~/.ssh` or `~/.zshrc`, can't write outside its
+    Project, can't change its repository's git config or hooks, can't
+    reach any other site or port, and can't look names up. Its output
+    reaches the Host byte for byte, and stopping it ends nono too. One real Session under nono is
     `pnpm e2e`'s. How the lock, the strip and the Sandbox View look is
     reviewed on the design board ("Sandbox the Agent", View A).
 
@@ -56,14 +57,13 @@ Feature: Sandbox the Agent
   Rule: The lock opens the Sandbox View, which says what the Agent may change, read and reach
 
     @host
-    Scenario: A sandboxed Session's Policy names its folder, its instructions and the network
+    Scenario: A sandboxed Session's Policy names its folder and its instructions
       Given the sandbox is on
       And a Project "~/dev/tally"
       And "~/dev/AGENTS.md" exists
       When I open a Session in "~/dev/tally"
       Then the Session's Agent may change "~/dev/tally"
       And it may read "~/dev/AGENTS.md"
-      And it may reach the network
 
     @web
     Scenario: Clicking the lock opens the Sandbox View in the Canvas
@@ -108,6 +108,58 @@ Feature: Sandbox the Agent
       When I open that Session
       And I click the lock
       Then the Sandbox View says the Agent changes "tally" and its tools' caches
+
+  Rule: The Agent reaches my model providers, npm and GitHub, and no other site
+
+    It reaches the providers I'm signed in to, for their models and to
+    keep me signed in, and each local model on its port. It also reaches
+    npm's registry and GitHub, so that installing packages and fetching
+    with git still work. What it reaches is fixed when it starts. A
+    provider I sign in to later is reached from the Agent's next Prompt.
+    It can't look names up itself, and a command that ignores the
+    proxy, ssh among them, reaches nothing. What it sends to those sites
+    can still carry my Project: this narrows where it reaches, not
+    whether (adr/0017).
+
+    @host
+    Scenario: A sandboxed Session's Policy names the sites its Agent reaches
+      Given the sandbox is on
+      And I am signed in to "Anthropic" with the API key "sk-ant-test"
+      And a Project "~/dev/tally"
+      When I open a Session in "~/dev/tally"
+      Then the Session's Agent may reach "api.anthropic.com", for Anthropic
+      And it may reach "registry.npmjs.org", for npm
+      And it may reach "github.com", for GitHub
+      And it may not reach "api.openai.com"
+
+    @host
+    Scenario: A local model is reached on its port
+      Given the sandbox is on
+      And a local model at "http://127.0.0.1:11434/v1"
+      And a Project "~/dev/tally"
+      When I open a Session in "~/dev/tally"
+      Then the Session's Agent may reach "localhost:11434", for the local model
+
+    @host
+    Scenario: After I sign in to another provider, the Agent reaches it from its next Prompt
+      Given the sandbox is on
+      And I am signed in to "Anthropic" with the API key "sk-ant-test"
+      And a waiting Session in "~/dev/tally"
+      When I sign in to "OpenAI" with the API key "sk-test"
+      Then the Session's Agent may not reach "api.openai.com" yet
+      When the Agent replies "Done." to "Carry on"
+      Then the Session's Agent may reach "api.openai.com", for OpenAI
+
+    @web
+    Scenario: The Sandbox View names the sites the Agent reaches
+      Given the sandbox is on
+      And Agents reach Anthropic
+      And a Session in "~/dev/tally"
+      When I open that Session
+      And I click the lock
+      Then the Sandbox View says the Agent reaches "Anthropic, npm and GitHub"
+      And the Sandbox View lists "api.anthropic.com" for Anthropic
+      And the Sandbox View says the Agent can't touch other sites
 
   Rule: A Host that requires the sandbox and can't run it starts no Agent
 

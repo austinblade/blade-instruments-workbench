@@ -6,6 +6,7 @@ import { FakeModels, type FakeModel } from "./fake-models.ts"
 import { replying, type FakeRuntimeOptions } from "./fake-options.ts"
 import { FakeTools } from "./fake-offered-tools.ts"
 import { FakeScripts } from "./fake-scripts.ts"
+import { FakeSites } from "./fake-sites.ts"
 import { allows, workRun } from "./fake-run.ts"
 import type { Page } from "./fake-write.ts"
 import type {
@@ -111,6 +112,7 @@ export class FakeRuntime implements AgentRuntime {
   private readonly scripts = new FakeScripts()
   private readonly options: ReturnType<typeof replying>
   private readonly accounts: FakeAccounts
+  private readonly sites: FakeSites
   private ids = 0
   readonly compaction = new FakeCompaction({
     emit: (id, event) => this.emit(this.find(id), event),
@@ -121,6 +123,7 @@ export class FakeRuntime implements AgentRuntime {
   })
   constructor(options: FakeRuntimeOptions = {}) {
     this.options = replying(options)
+    this.sites = new FakeSites(options)
     // A waiting Agent takes up the Accounts as they change; a working one
     // when it settles (`settle`).
     this.accounts = new FakeAccounts(options, () => {
@@ -209,6 +212,7 @@ export class FakeRuntime implements AgentRuntime {
   ) {
     const model = this.catalog.resolve(this.accounts.signedIn, wanted)
     this.offered.set(id, skills)
+    this.sites.start(id, this.accounts.signedIn)
     this.tools.keep(id, tools)
     if (agent) this.agents.set(id, agent)
     else this.agents.delete(id)
@@ -250,6 +254,7 @@ export class FakeRuntime implements AgentRuntime {
       parts: this.options.reply(text),
       pause: "none" as const,
     }
+    this.sites.start(sessionId, this.accounts.signedIn)
     session.run = { stopped: false, rest: [...script.parts], steers: [] }
     this.read(sessionId, text, attachments, "prompt")
     this.emit(session, { type: "run_started" })
@@ -266,10 +271,8 @@ export class FakeRuntime implements AgentRuntime {
     session.run.steers.push({ text, attachments })
   }
 
-  async takeBackSteers(sessionId: string) {
-    const steers = this.find(sessionId).run?.steers.splice(0) ?? []
-    return steers.map((steer) => steer.text)
-  }
+  takeBackSteers = async (sessionId: string) =>
+    (this.find(sessionId).run?.steers.splice(0) ?? []).map((s) => s.text)
 
   async stop(sessionId: string) {
     const session = this.find(sessionId)
@@ -320,12 +323,8 @@ export class FakeRuntime implements AgentRuntime {
     return () => void listeners.delete(listener)
   }
 
-  async list() {
-    return [...this.sessions.values()].map(({ id, directory }) => ({
-      id,
-      directory,
-    }))
-  }
+  list = async () =>
+    [...this.sessions.values()].map(({ id, directory }) => ({ id, directory }))
 
   // ---- Accounts (fake-accounts.ts) -----------------------------------------
   readonly providers = async () => this.accounts.providers()
@@ -333,9 +332,8 @@ export class FakeRuntime implements AgentRuntime {
     this.accounts.signIn(id, ask, step)
   readonly signOut = async (id: string) => this.accounts.signOut(id)
 
-  async usableBy(sessionId: string) {
-    return [...this.find(sessionId).usable]
-  }
+  usableBy = async (sessionId: string) => [...this.find(sessionId).usable]
+  reaches = (sessionId: string) => this.sites.of(sessionId)
 
   // ---- The Agent at work -------------------------------------------------
 

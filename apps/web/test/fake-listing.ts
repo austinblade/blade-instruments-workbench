@@ -3,6 +3,7 @@ import type {
   Command,
   Conversation,
   Event,
+  SandboxSite,
   SessionSummary,
 } from "@workbench/host-api"
 
@@ -77,7 +78,8 @@ export function archive(
 export function unlisted(
   id: string,
   project: string,
-  sandboxed?: boolean
+  sandboxed?: boolean,
+  providerSites: readonly SandboxSite[] = []
 ): SessionSummary {
   const at = { pinned: false, archived: false, activeAt: 0, unread: false }
   return {
@@ -87,7 +89,7 @@ export function unlisted(
     status: "idle",
     question: null,
     ...at,
-    ...listedSandbox(sandboxed, project),
+    ...listedSandbox(sandboxed, project, providerSites),
   }
 }
 
@@ -173,7 +175,8 @@ export function listed(
  */
 function listedSandbox(
   sandboxed: boolean | undefined,
-  project: string
+  project: string,
+  providerSites: readonly SandboxSite[]
 ): Pick<SessionSummary, "sandbox"> {
   if (sandboxed === undefined) return {}
   return {
@@ -186,7 +189,12 @@ function listedSandbox(
           ],
           protects: [],
           reads: [],
-          reaches: "network",
+          reaches: [
+            ...providerSites,
+            { host: "registry.npmjs.org", for: "npm" },
+            { host: "github.com", for: "GitHub" },
+            { host: "api.github.com", for: "GitHub" },
+          ],
         }
       : { state: "unsandboxed", reason: "nono can't run on this Host." },
   }

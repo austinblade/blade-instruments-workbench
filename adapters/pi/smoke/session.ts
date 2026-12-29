@@ -307,7 +307,8 @@ export async function smoke(runner: ProcessRunner, capture = false) {
     assert.deepEqual(idleEvents, [])
     assert.equal(model.requests.length, 19)
     assert.equal(pids.length, 12)
-    assert.equal(children.size, 17)
+    // One of them lists the providers, for the Sites the first child reaches.
+    assert.equal(children.size, 18)
 
     scenario = "claude"
     await claudeCode(runtime, idle.id)

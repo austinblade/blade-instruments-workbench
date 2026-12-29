@@ -4,6 +4,7 @@
 // (docs/plan.md, Phase 5).
 export type * from "./application/ports/index.ts"
 export {
+  EVERY_AGENT_REACHES,
   INSTRUCTION_FILES,
   projectPolicy,
   type ProjectFacts,

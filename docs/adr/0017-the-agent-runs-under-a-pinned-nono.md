@@ -82,9 +82,30 @@ that can read and change everything its person can.
     installed before, by the person's pnpm, are still linked. `~/.npmrc`
     stays unreadable, since it holds registry tokens: a private registry
     doesn't work for the Agent yet;
-  - the network open. Narrowing it to model providers through nono's proxy
-    is the next slice: Node's HTTPS through its token-guarded proxy, and
-    what `claude` needs, are unproven.
+  - reach only the sites it names, through nono's proxy
+    (`network.allow_domain`, a plain host each, so TLS is tunnelled and
+    never intercepted), and nothing else. Those are the hosts of the
+    providers the person is signed in to, for their models and for
+    refreshing the sign-in, each local model's port (`open_port`), npm's
+    registry, and GitHub's hosts. The kernel refuses any other route:
+    Seatbelt on macOS, seccomp on Linux. nono hands the child
+    `HTTPS_PROXY` and `NODE_USE_ENV_PROXY` itself, after `allow_vars`;
+    pi's undici, Node's `fetch` and `https`, curl, git and `claude` all
+    use it (spikes/nono-network).
+  - look up no names. The proxy resolves them; the child can't. Linux
+    already refuses it UDP. On macOS nono leaves the `mDNSResponder`
+    socket open and its CLI can't close it, so two more Seatbelt rules
+    deny it. `localhost` still resolves, from `/etc/hosts`: grants name
+    real paths, so one more rule lets the child read the metadata of the
+    links `/etc`, `/tmp` and `/var` it follows to `/private`.
+- **The Agent Runtime names the sites its Agent reaches.** Only
+  `adapters/pi` knows pi's providers, so the port gains a way to ask
+  which hosts the signed-in providers and the local model need. The Host
+  adds them to the Policy with npm's and GitHub's, lists it with the
+  Session and gives nono the same, fixed when the Agent starts. When the
+  person signs in to another provider, a Session's Agent restarts before
+  its next Prompt, so it reaches that provider too; a Run already going
+  is never cut short for it.
 - **The environment is still the starter's allowlist.** The profile's
   `environment.allow_vars` is exactly the start's env keys, `PATH` with
   them (nono passes nothing it isn't allowed); a start's own `XDG_*` go back through
@@ -128,11 +149,20 @@ that can read and change everything its person can.
 - The Agent's commands that write outside the Project and its tools'
   caches fail until per-Project grants, and `git push` over ssh can't
   reach `~/.ssh` or the agent's socket.
+- Narrowing limits where the Agent's data can go, not whether: npm and
+  GitHub take uploads, and the providers take whatever is in a Prompt.
+  Per-Project Policies, and Approvals, can narrow further.
+- A command that doesn't use the proxy reaches nothing: `git` over ssh
+  (already without its keys), and tools that open their own sockets.
+- nono doesn't check its token for a plain tunnel (its docs say it
+  does), so another program on the machine could use the proxy, but
+  only to reach the same sites.
 - pnpm 12 keeps its store's lock in `/tmp/pnpm-store-operation-locks-<uid>`
   whatever `TMPDIR` says, so its installs fail under the sandbox; pnpm 10
   works. Granting that folder waits for one proven on macOS too.
 
 ## Not now
 
-Network narrowing through nono's proxy, Policies chosen per Project,
-Approvals and Audit Trails (adr/0008).
+Policies chosen per Project, so a Project can reach more sites or
+fewer, Approvals and Audit Trails (adr/0008). Private registries and
+GitHub Enterprise hosts wait for per-Project Policies.

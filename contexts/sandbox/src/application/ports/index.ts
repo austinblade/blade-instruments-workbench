@@ -1,3 +1,5 @@
+import type { SandboxSite } from "@workbench/host-api"
+
 /*
  * The Process Runner (CONTEXT.md, adr/0008): the one way the Host starts a
  * process. Every start names its Project and its Purpose, so a sandboxed
@@ -35,6 +37,11 @@ export type ProcessStart = {
   env: Readonly<Record<string, string>>
   /** What it needs to run, whatever its Policy. */
   needs?: RuntimePaths
+  /**
+   * The Sites an Agent was started to reach (CONTEXT.md): its providers'
+   * and its local model's. A Runner without a sandbox ignores them.
+   */
+  reaches?: readonly SandboxSite[]
 }
 
 /** How a process ended: its exit code, or the signal that ended it. */

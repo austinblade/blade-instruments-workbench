@@ -133,7 +133,8 @@ export type SessionWorktree = { repository: string; branch: string }
  * Host decided at start. Listed with each Session.
  */
 export type SandboxCatalog = {
-  of(folder: string): SessionSandbox | undefined
+  /** How the Agent of Session `sessionId`, in `folder`, is sandboxed. */
+  of(folder: string, sessionId: string): SessionSandbox | undefined
 }
 
 export type FolderCatalog = {

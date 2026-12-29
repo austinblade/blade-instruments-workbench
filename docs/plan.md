@@ -192,7 +192,9 @@ slices:
    pinned nono, the Policy "Project", `WORKBENCH_SANDBOX`, and the lock,
    the warning and the Sandbox View; its tools' caches; and nono shipped
    in Desktop.
-2. The network narrowed to model providers, through nono's proxy.
+2. **The network narrowed** (built): through nono's proxy, to the Sites
+   of the providers signed in to, the local model's port, npm and GitHub,
+   named in the Sandbox View; no names looked up.
 3. Audit Trails beside the conversation.
 4. Approvals as a blocked Status, then Sandbox Policies per Project.
 

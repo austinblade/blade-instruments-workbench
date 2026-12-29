@@ -5,7 +5,7 @@ import { existsSync, readFileSync, realpathSync, statSync } from "node:fs"
 import { dirname, isAbsolute, join, resolve } from "node:path"
 
 import type { AgentRuntime } from "@workbench/agent-runtime"
-import type { SessionSandbox } from "@workbench/host-api"
+import type { SandboxSite, SessionSandbox } from "@workbench/host-api"
 import {
   createNonoRunner,
   nonoCannotRun,
@@ -19,6 +19,7 @@ import {
   toolCacheEnv,
   toolCaches,
   type ProcessRunner,
+  type ProjectFacts,
   type ProjectPolicy,
 } from "@workbench/sandbox"
 
@@ -66,25 +67,35 @@ export function hostSandbox(
         ? "The sandbox is off on this Host (WORKBENCH_SANDBOX=none)."
         : (cannot ?? "nono can't run on this Host."),
   }
-  /** Each folder's Policy, as an Agent there was last given it. */
-  const policies = new Map<string, ProjectPolicy>()
+  /** What each folder's Policy is drawn from, as an Agent there last started. */
+  const facts = new Map<string, ProjectFacts>()
   const caches = () =>
     toolCaches({ home, platform: process.platform, env: process.env })
       .filter((path) => existsSync(path))
       .map((path) => realpathSync.native(path))
-  const policyOf = (folder: string) => {
-    const policy = projectPolicy({ ...factsOf(folder), caches: caches() })
-    policies.set(folder, policy)
-    return policy
+  const factsFor = (folder: string, fresh: boolean) => {
+    const known = facts.get(folder)
+    if (known && !fresh) return known
+    const found = { ...factsOf(folder), caches: caches() }
+    facts.set(folder, found)
+    return found
   }
+  const policyOf = (
+    folder: string,
+    sites: readonly SandboxSite[] = [],
+    fresh = false
+  ) => projectPolicy({ ...factsFor(folder, fresh), sites })
 
   return {
     /** Why no Agent may start, if none may. */
     refusal,
-    /** How a Session's Agent in `folder` is sandboxed. */
-    of(folder: string): SessionSandbox {
+    /**
+     * How a Session's Agent in `folder` is sandboxed, reaching the Sites
+     * it was started for.
+     */
+    of(folder: string, sites?: readonly SandboxSite[]): SessionSandbox {
       if (!sandboxed) return unsandboxed
-      return policies.get(folder) ?? policyOf(folder)
+      return policyOf(folder, sites)
     },
     /**
      * The Host's one Process Runner: the Agent's starts go through nono
@@ -101,7 +112,8 @@ export function hostSandbox(
             nono,
             stateDir,
             home,
-            policyFor: ({ cwd }) => nonoPolicy(policyOf(cwd)),
+            policyFor: ({ cwd, reaches }) =>
+              nonoPolicy(policyOf(cwd, reaches, true)),
           })
           return under.start(start)
         },
@@ -123,13 +135,23 @@ export function hostSandbox(
   }
 }
 
-/** The Policy as nono is given it: its paths. */
+/**
+ * The Policy as nono is given it: its paths, each Site elsewhere as a
+ * host for its proxy, and each on this machine as a port it opens.
+ */
 export function nonoPolicy(policy: ProjectPolicy): NonoPolicy {
+  const here = (site: SandboxSite) =>
+    site.host === "localhost" && site.port !== undefined
   return {
     changes: policy.changes.map((grant) => grant.path),
     readOnly: policy.protects,
     reads: policy.reads.map((grant) => grant.path),
-    network: "open",
+    network: {
+      hosts: [
+        ...new Set(policy.reaches.filter((s) => !here(s)).map((s) => s.host)),
+      ],
+      ports: [...new Set(policy.reaches.filter(here).map((s) => s.port!))],
+    },
     env: toolCacheEnv(process.platform),
   }
 }

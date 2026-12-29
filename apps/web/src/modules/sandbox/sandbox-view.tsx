@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/collapsible"
 import { cn } from "@/lib/utils"
 
+import { namesOf, SiteList, sitesSub } from "./sandbox-sites"
 import { nameOf, useSandbox } from "./use-sandbox"
 
 type Sandboxed = Extract<SessionSandbox, { state: "sandboxed" }>
@@ -114,15 +115,14 @@ function SandboxedView({ sandbox }: { sandbox: Sandboxed }) {
       <Answer
         name="reaches"
         icon={<GlobeIcon />}
-        tone="straw"
         title={
           <>
-            Reaches <b className="font-medium">the whole network</b>
+            Reaches <b className="font-medium">{namesOf(sandbox.reaches)}</b>
           </>
         }
-        sub="Not limited yet"
+        sub={sitesSub(sandbox.reaches)}
       >
-        <li>Any address, any port</li>
+        <SiteList sites={sandbox.reaches} />
       </Answer>
       <Answer
         name="cant"
@@ -130,7 +130,8 @@ function SandboxedView({ sandbox }: { sandbox: Sandboxed }) {
         tone="vermilion"
         title={
           <>
-            Can’t touch <b className="font-medium">the rest of your home</b>
+            Can’t touch <b className="font-medium">the rest of your home</b>, or
+            other sites
           </>
         }
         sub="Your keys, your shell, your other Projects"
@@ -140,6 +141,18 @@ function SandboxedView({ sandbox }: { sandbox: Sandboxed }) {
         {sandbox.protects.map((path) => (
           <Path key={path} path={path} says="read only" />
         ))}
+        <li className="flex justify-between gap-3">
+          Any other site, address or port
+          <span className="font-mono text-small text-muted-foreground">
+            no access
+          </span>
+        </li>
+        <li className="flex justify-between gap-3">
+          Names it would look up
+          <span className="font-mono text-small text-muted-foreground">
+            no access
+          </span>
+        </li>
       </Answer>
       <p className="p-6 text-muted-foreground">
         The Project policy: the same for every Agent on this Host.

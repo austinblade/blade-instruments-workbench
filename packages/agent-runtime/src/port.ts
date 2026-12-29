@@ -2,6 +2,7 @@ import type {
   Event,
   ModelChoice,
   NewAttachment,
+  SandboxSite,
   ToolKind,
 } from "@workbench/host-api"
 
@@ -360,7 +361,8 @@ export interface AgentRuntime {
   /**
    * Sign in to a Model Provider. Its steps arrive at `step`. Once it is
    * signed in, a waiting Session's Agent can use the provider at once, and
-   * a working one when its Run settles, without an Event.
+   * a working one when its Run settles, without an Event; it reaches the
+   * provider's Sites from its next Prompt (`reaches`).
    */
   signIn(
     providerId: string,
@@ -371,4 +373,12 @@ export interface AgentRuntime {
   signOut(providerId: string): Promise<void>
   /** The Model Providers a Session's Agent can use now, by id. */
   usableBy(sessionId: string): Promise<string[]>
+  /**
+   * The Sites a Session's Agent was last started to reach (adr/0017): its
+   * signed-in providers' and its local model's, which its Process Start
+   * names. After a Sign-in or Sign-out, its Agent starts again before its
+   * next Prompt to reach what it then can, never during a Run. None for a
+   * Session it hasn't opened.
+   */
+  reaches(sessionId: string): SandboxSite[]
 }

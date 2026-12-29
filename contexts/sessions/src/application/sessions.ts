@@ -90,7 +90,7 @@ export function createSessions({
   let loading = true
   /** A Session's listing, with whether its Agent is sandboxed. */
   const withSandbox = (summary: SessionSummary): SessionSummary => {
-    const sandbox = sandboxes?.of(summary.project)
+    const sandbox = sandboxes?.of(summary.project, summary.id)
     return sandbox ? { ...summary, sandbox } : summary
   }
   const list = () => delegating.listed([...sessions.values()]).map(withSandbox)

@@ -13,6 +13,18 @@ export const SandboxGrant = z.object({
 })
 export type SandboxGrant = z.infer<typeof SandboxGrant>
 
+/**
+ * A Site (CONTEXT.md): a host the Agent may reach, its port when it is on
+ * this machine, and whom it is for: a model provider, the local model, npm
+ * or GitHub.
+ */
+export const SandboxSite = z.object({
+  host: z.string(),
+  port: z.number().int().positive().optional(),
+  for: z.string(),
+})
+export type SandboxSite = z.infer<typeof SandboxSite>
+
 export const SessionSandbox = z.discriminatedUnion("state", [
   z.object({
     state: z.literal("sandboxed"),
@@ -22,8 +34,8 @@ export const SessionSandbox = z.discriminatedUnion("state", [
     protects: z.array(z.string()),
     /** What it may only read. */
     reads: z.array(SandboxGrant),
-    /** Where it may connect: the whole network, for now. */
-    reaches: z.literal("network"),
+    /** The Sites it may reach, and nothing else. */
+    reaches: z.array(SandboxSite),
   }),
   z.object({
     state: z.literal("unsandboxed"),

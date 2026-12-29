@@ -1,6 +1,6 @@
 import { expect, test } from "vitest"
 
-import { projectPolicy } from "./project-policy.ts"
+import { EVERY_AGENT_REACHES, projectPolicy } from "./project-policy.ts"
 
 test("a linked Worktree may change its repository's git, but not its config or hooks", () => {
   const policy = projectPolicy({
@@ -47,8 +47,42 @@ test("a folder outside git changes only itself", () => {
     changes: [{ path: "/dev/notes", why: "folder" }],
     protects: [],
     reads: [],
-    reaches: "network",
+    reaches: EVERY_AGENT_REACHES,
   })
+})
+
+test("it reaches the Sites its Agent was started for, then npm's and GitHub's", () => {
+  const policy = projectPolicy({
+    folder: "/dev/tally",
+    instructions: [],
+    carvesOut: true,
+    sites: [
+      { host: "api.anthropic.com", for: "Anthropic" },
+      { host: "localhost", port: 11434, for: "Local model" },
+    ],
+  })
+  expect(policy.reaches).toEqual([
+    { host: "api.anthropic.com", for: "Anthropic" },
+    { host: "localhost", port: 11434, for: "Local model" },
+    ...EVERY_AGENT_REACHES,
+  ])
+})
+
+test("every Agent reaches npm's registry and GitHub, and nothing more", () => {
+  expect(EVERY_AGENT_REACHES).toContainEqual({
+    host: "registry.npmjs.org",
+    for: "npm",
+  })
+  expect(EVERY_AGENT_REACHES).toContainEqual({
+    host: "github.com",
+    for: "GitHub",
+  })
+  expect(
+    EVERY_AGENT_REACHES.every((site) => ["npm", "GitHub"].includes(site.for))
+  ).toBe(true)
+  expect(EVERY_AGENT_REACHES.every((site) => site.port === undefined)).toBe(
+    true
+  )
 })
 
 test("its tools' caches are changed beside the folder", () => {

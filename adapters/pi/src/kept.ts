@@ -1,5 +1,6 @@
 import type {
   AgentEvent,
+  SandboxSite,
   RuntimeAgent,
   RuntimeSession,
   RuntimeSessionTools,
@@ -33,6 +34,10 @@ export type Kept = RuntimeSession &
     dialogs: Dialogs
     listeners: Set<(event: AgentEvent) => void>
     ended: boolean
+    /** The Sites its child was started to reach (adr/0017). */
+    reaches: readonly SandboxSite[]
+    /** Its child is starting again, to reach what it can now. */
+    reaching?: Promise<void>
     prompting: number
     refreshPending: boolean
     refreshing?: Promise<void>

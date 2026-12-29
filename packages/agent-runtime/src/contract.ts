@@ -11,6 +11,7 @@ import {
 } from "./contract-harness.ts"
 import { asidesContract } from "./contract-asides.ts"
 import { questionsContract } from "./contract-questions.ts"
+import { sitesContract } from "./contract-sites.ts"
 import { skillsContract } from "./contract-skills.ts"
 import type {
   AgentEvent,
@@ -219,6 +220,7 @@ export function agentRuntimeContract(
   asidesContract(name, setup)
   questionsContract(name, setup)
   skillsContract(name, setup)
+  sitesContract(name, setup)
 
   describe(`${name} keeps Accounts as the Contract Suite says`, () => {
     let harness: ContractHarness

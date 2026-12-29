@@ -18,7 +18,8 @@ restarts, Answer a Question, Keep my Sessions in the Rail, Know when a
 Session needs me, Name Sessions and Worktrees, Read a Transcript, See what the Agent did, Attach to a
 Prompt, Use a skill, Recall a Prompt, Start a Session, Start as a Named Agent, Delegate to Subagents, Rework a conversation, Keyboard and search, The Canvas, Use the browser, Sandbox the Agent, Open the Workbench, See the context, and Keep the person's words. The Host runs the
 pinned pi adapter, its Agents sandboxed under the pinned nono where it can
-run (`WORKBENCH_SANDBOX`, adr/0017); `WORKBENCH_RUNTIME=fake
+run, reaching only their providers, npm and GitHub (`WORKBENCH_SANDBOX`,
+adr/0017); `WORKBENCH_RUNTIME=fake
 pnpm host` gives canned replies. Tests use the Fake Runtime. Next is
 driver's core, in the order of docs/plan.md's Phase 3, with one Extension
 last. Build capabilities one Feature at a time with the owner, in the order

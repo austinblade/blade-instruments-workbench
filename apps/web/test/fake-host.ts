@@ -11,6 +11,7 @@ import {
   type LoggedEvent,
   type ModelChoice,
   type NewAttachment,
+  type SandboxSite,
   type SessionSummary,
   type Usage,
 } from "@workbench/host-api"
@@ -56,6 +57,8 @@ export class FakeHost implements HostEndpoint {
   readonly settings = new FakeSettings(this.models)
   /** Whether it sandboxes its Agents; unsaid where a Scenario doesn't care. */
   sandboxed: boolean | undefined
+  /** The model providers' Sites its sandboxed Agents reach, beside npm's and GitHub's. */
+  providerSites: SandboxSite[] = []
   /** Its Agent, which replies as a Scenario scripts it. */
   readonly agent = new FakeAgent({
     record: (sessionId, event) => this.record(sessionId, event),
@@ -116,7 +119,7 @@ export class FakeHost implements HostEndpoint {
     const project = this.resolve(path)
     this.sessions.set(id, {
       summary: {
-        ...unlisted(id, project, this.sandboxed),
+        ...unlisted(id, project, this.sandboxed, this.providerSites),
         enabledExtensions: this.extensions.offered(project),
       },
       log: [],
