@@ -4,6 +4,8 @@
 import { existsSync, readdirSync, realpathSync, statSync } from "node:fs"
 import { delimiter, isAbsolute, join, relative, sep } from "node:path"
 
+import type { StartCredential } from "@workbench/sandbox"
+
 /** What the Agent may touch, as paths: the Policy "Project", rendered. */
 export type NonoPolicy = {
   /** Folders (or files) it may read and change. */
@@ -98,6 +100,8 @@ export type Rendering = {
   guarded: readonly string[]
   /** The person's home: never granted whole, from PATH or anywhere. */
   home?: string
+  /** The Credentials it is given, each as a stand-in (adr/0018). */
+  credentials?: readonly StartCredential[]
   platform?: NodeJS.Platform
 }
 
@@ -132,7 +136,11 @@ export function renderProfile(rendering: Rendering) {
     groups: { exclude: EXCLUDED_GROUPS },
     workdir: { access: "readwrite" },
     filesystem,
-    network: { allow_domain: [...hosts], open_port: [...ports] },
+    network: {
+      allow_domain: [...hosts],
+      open_port: [...ports],
+      ...routesFor(rendering.credentials ?? []),
+    },
     environment: environmentFor(rendering.env),
     ...(rules.length > 0 && { unsafe_macos_seatbelt_rules: rules }),
   }
@@ -177,6 +185,39 @@ function grantsFor({
       ]
     : []
   return { filesystem: grants.toJSON(), rules }
+}
+
+/**
+ * Each Credential as a route of nono's (adr/0018): its supervisor reads
+ * the Host's file, outside the sandbox, and gives the child a stand-in in
+ * the Credential's variable and the route's address in its base-URL
+ * variable, which nono names after the route. Its proxy swaps the stand-in
+ * for the Credential on the way to the origin, and turns away a request
+ * without it. nono's keychain groups stay in the profile.
+ */
+function routesFor(credentials: readonly StartCredential[]) {
+  if (credentials.length === 0) return {}
+  const routes = Object.fromEntries(
+    credentials.map((credential) => [
+      routeOf(credential),
+      {
+        upstream: credential.origin,
+        credential_key: `file://${credential.file}`,
+        env_var: credential.env,
+        phantom_format: credential.standIn,
+        inject_header: credential.header.name,
+        credential_format: credential.header.value,
+      },
+    ])
+  )
+  return { credentials: Object.keys(routes), custom_credentials: routes }
+}
+
+/** The route nono names `baseUrlEnv` after: `ANTHROPIC_BASE_URL` is `anthropic`'s. */
+function routeOf({ baseUrlEnv }: StartCredential) {
+  const route = /^([A-Z][A-Z0-9_]*)_BASE_URL$/.exec(baseUrlEnv)?.[1]
+  if (!route) throw new Error(`${baseUrlEnv} doesn't name a route of nono's`)
+  return route.toLowerCase()
 }
 
 /**

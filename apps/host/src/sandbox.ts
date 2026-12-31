@@ -137,19 +137,20 @@ export function hostSandbox(
 
 /**
  * The Policy as nono is given it: its paths, each Site elsewhere as a
- * host for its proxy, and each on this machine as a port it opens.
+ * host for its proxy, and each on this machine as a port it opens. A Site
+ * reached with a stand-in is reached through its Credential's route
+ * instead (adr/0018), unless another Site names the same host without one.
  */
 export function nonoPolicy(policy: ProjectPolicy): NonoPolicy {
   const here = (site: SandboxSite) =>
     site.host === "localhost" && site.port !== undefined
+  const proxied = policy.reaches.filter((s) => !here(s) && !s.standIn)
   return {
     changes: policy.changes.map((grant) => grant.path),
     readOnly: policy.protects,
     reads: policy.reads.map((grant) => grant.path),
     network: {
-      hosts: [
-        ...new Set(policy.reaches.filter((s) => !here(s)).map((s) => s.host)),
-      ],
+      hosts: [...new Set(proxied.map((s) => s.host))],
       ports: [...new Set(policy.reaches.filter(here).map((s) => s.port!))],
     },
     env: toolCacheEnv(process.platform),

@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/collapsible"
 import { cn } from "@/lib/utils"
 
-import { namesOf, SiteList, sitesSub } from "./sandbox-sites"
+import { namesOf, SiteList, sitesSub, standInsFor } from "./sandbox-sites"
 import { nameOf, useSandbox } from "./use-sandbox"
 
 type Sandboxed = Extract<SessionSandbox, { state: "sandboxed" }>
@@ -153,6 +153,20 @@ function SandboxedView({ sandbox }: { sandbox: Sandboxed }) {
             no access
           </span>
         </li>
+        <li className="flex justify-between gap-3">
+          Your Keychain
+          <span className="font-mono text-small text-muted-foreground">
+            no access
+          </span>
+        </li>
+        {standInsFor(sandbox.reaches).map((name) => (
+          <li key={name} className="flex justify-between gap-3">
+            Your key for {name}
+            <span className="font-mono text-small text-muted-foreground">
+              holds a stand-in
+            </span>
+          </li>
+        ))}
       </Answer>
       <p className="p-6 text-muted-foreground">
         The Project policy: the same for every Agent on this Host.

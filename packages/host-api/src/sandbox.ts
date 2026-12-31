@@ -16,12 +16,15 @@ export type SandboxGrant = z.infer<typeof SandboxGrant>
 /**
  * A Site (CONTEXT.md): a host the Agent may reach, its port when it is on
  * this machine, and whom it is for: a model provider, the local model, npm
- * or GitHub.
+ * or GitHub. `standIn` when the Agent reaches it holding a Stand-in
+ * Credential, and the sandbox sends the Host's key in its place
+ * (adr/0018).
  */
 export const SandboxSite = z.object({
   host: z.string(),
   port: z.number().int().positive().optional(),
   for: z.string(),
+  standIn: z.literal(true).optional(),
 })
 export type SandboxSite = z.infer<typeof SandboxSite>
 

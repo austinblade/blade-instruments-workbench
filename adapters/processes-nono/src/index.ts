@@ -89,6 +89,7 @@ function startUnder(
         env,
         guarded: [stateDir],
         home,
+        credentials: start.credentials,
       }),
       null,
       2

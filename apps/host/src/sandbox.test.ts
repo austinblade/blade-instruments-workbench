@@ -45,3 +45,30 @@ test("a Site elsewhere with a port is still reached through the proxy, by its ho
   expect(network.hosts).toContain("studio.local")
   expect(network.ports).toEqual([])
 })
+
+test("a Site reached with a stand-in isn't a host for nono's proxy: its route is the way there", () => {
+  const { hosts } = nonoPolicy(
+    projectPolicy({
+      folder: "/dev/tally",
+      instructions: [],
+      carvesOut: true,
+      sites: [{ host: "api.anthropic.com", for: "Claude Code", standIn: true }],
+    })
+  ).network
+  expect(hosts).not.toContain("api.anthropic.com")
+})
+
+test("a host another Site reaches without a stand-in is still the proxy's", () => {
+  const { hosts } = nonoPolicy(
+    projectPolicy({
+      folder: "/dev/tally",
+      instructions: [],
+      carvesOut: true,
+      sites: [
+        { host: "api.anthropic.com", for: "Claude Code", standIn: true },
+        { host: "api.anthropic.com", for: "Anthropic" },
+      ],
+    })
+  ).network
+  expect(hosts).toContain("api.anthropic.com")
+})

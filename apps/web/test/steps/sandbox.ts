@@ -54,6 +54,12 @@ export const sandboxSteps: Steps = (step) => {
     ]
   })
 
+  step("Agents reach Claude Code with a stand-in", () => {
+    world().host.providerSites = [
+      { host: "api.anthropic.com", for: "Claude Code", standIn: true },
+    ]
+  })
+
   step("the sandbox is off", () => {
     world().host.sandboxed = false
   })
@@ -123,6 +129,28 @@ export const sandboxSteps: Steps = (step) => {
       await poll(() => site(host)?.dataset.for).toBe(name)
     }
   )
+
+  step(
+    "the Sandbox View lists {string} for Claude Code, with a stand-in",
+    async (host: string) => {
+      await poll(() => site(host)?.dataset.for).toBe("Claude Code")
+      expect(site(host)?.dataset.standIn).toBe("")
+      expect(site(host)?.textContent).toMatch(/stand-in key/)
+    }
+  )
+
+  step(
+    "the Sandbox View says the Agent holds a stand-in for Claude Code's key",
+    async () => {
+      await poll(() => answer("cant")).toMatch(
+        /Your key for Claude Code\s*holds a stand-in/
+      )
+    }
+  )
+
+  step("the Sandbox View says the Agent can't touch my Keychain", async () => {
+    await poll(() => answer("cant")).toMatch(/Your Keychain\s*no access/)
+  })
 
   step("the Sandbox View says the Agent can't touch other sites", async () => {
     await poll(() => answer("cant")).toMatch(/Any other site/)

@@ -42,6 +42,34 @@ export type ProcessStart = {
    * and its local model's. A Runner without a sandbox ignores them.
    */
   reaches?: readonly SandboxSite[]
+  /**
+   * The Credentials it is given (CONTEXT.md: Stand-in Credential): a
+   * sandboxed Runner gives it a stand-in for each, and a Runner without a
+   * sandbox the Credential itself (adr/0018).
+   */
+  credentials?: readonly StartCredential[]
+}
+
+/**
+ * A Credential the Host keeps, as a start is given it. The child finds it,
+ * or its stand-in, in `env`.
+ */
+export type StartCredential = {
+  /** The https origin it is sent to, such as `https://api.anthropic.com`. */
+  origin: string
+  /** The variable that holds it, or its stand-in. */
+  env: string
+  /**
+   * The variable a sandboxed child is given the origin's address in, on
+   * this machine, such as `ANTHROPIC_BASE_URL`. It ends in `_BASE_URL`.
+   */
+  baseUrlEnv: string
+  /** The file the Host keeps it in, as an absolute path: read at each start. */
+  file: string
+  /** The header it is sent in, and its value, with `{}` where it goes. */
+  header: { name: string; value: string }
+  /** What a stand-in looks like, with `{}` where its random part goes. */
+  standIn: string
 }
 
 /** How a process ended: its exit code, or the signal that ended it. */

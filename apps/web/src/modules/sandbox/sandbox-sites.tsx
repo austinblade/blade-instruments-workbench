@@ -20,6 +20,10 @@ export function namesOf(sites: readonly SandboxSite[]) {
   return `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`
 }
 
+/** Whom the Sites reached with a stand-in are for, each once (adr/0018). */
+export const standInsFor = (sites: readonly SandboxSite[]) =>
+  reachedFor(sites.filter((site) => site.standIn))
+
 /** "8 hosts, and no other site". */
 export function sitesSub(sites: readonly SandboxSite[]) {
   const n = sites.length
@@ -58,12 +62,18 @@ function Site({ site }: { site: SandboxSite }) {
     <li
       data-site={named}
       data-for={site.for}
+      data-stand-in={site.standIn ? "" : undefined}
       className="flex justify-between gap-3"
     >
       <code className="truncate text-small">{named}</code>
       {site.host === "localhost" && (
         <span className="shrink-0 font-mono text-small text-muted-foreground">
           this machine
+        </span>
+      )}
+      {site.standIn && (
+        <span className="shrink-0 font-mono text-small text-muted-foreground">
+          stand-in key
         </span>
       )}
     </li>

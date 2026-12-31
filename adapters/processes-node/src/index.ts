@@ -1,11 +1,13 @@
 // The Process Runner, unsandboxed: the one place a process starts (adr/0008).
 import { spawn } from "node:child_process"
+import { readFileSync } from "node:fs"
 
 import type {
   ProcessExit,
   ProcessRunner,
   ProcessStart,
   RunningProcess,
+  StartCredential,
 } from "@workbench/sandbox"
 
 import { startPty } from "./pty.ts"
@@ -29,10 +31,16 @@ export function createProcessRunner(): ProcessRunner {
   return { start, startPty }
 }
 
-function start({ command, args, cwd, env }: ProcessStart): RunningProcess {
+function start({
+  command,
+  args,
+  cwd,
+  env,
+  credentials = [],
+}: ProcessStart): RunningProcess {
   const child = spawn(command, args, {
     cwd,
-    env: { ...env },
+    env: { ...env, ...given(credentials) },
     stdio: ["pipe", "pipe", "pipe"],
   })
   const exited = new Promise<ProcessExit>((done) => {
@@ -79,6 +87,24 @@ function start({ command, args, cwd, env }: ProcessStart): RunningProcess {
     exited,
     stop,
   }
+}
+
+/**
+ * Each Credential itself, in its variable, read from the Host's file: with
+ * no sandbox there is nothing to swap a stand-in (adr/0018). One whose file
+ * is gone isn't given.
+ */
+function given(credentials: readonly StartCredential[]) {
+  const env: Record<string, string> = {}
+  for (const credential of credentials) {
+    try {
+      const key = readFileSync(credential.file, "utf8").trim()
+      if (key) env[credential.env] = key
+    } catch {
+      continue
+    }
+  }
+  return env
 }
 
 /** `promise`'s value if it settles within `ms`, else undefined. */

@@ -41,3 +41,5 @@ stays, with its status pointing at what replaced it. A new one is
   person's words
 - [0017](0017-the-agent-runs-under-a-pinned-nono.md): the Agent runs
   under a pinned nono, and its starter names what it needs
+- [0018](0018-the-agent-holds-stand-in-credentials.md): the sandboxed
+  Agent holds Stand-in Credentials, never the Keychain

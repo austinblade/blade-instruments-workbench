@@ -34,6 +34,15 @@ Agent is signed in to when it starts; every Agent also reaches npm's and
 GitHub's. Nothing else is reached.
 _Avoid_: domain, endpoint, allowlist
 
+**Stand-in Credential**:
+What a sandboxed Agent holds in place of a Credential the Host keeps: a
+value shaped like it that is worthless anywhere else. The sandbox's proxy
+swaps it for the Credential on its way to the one Site it is for, so the
+Agent can use the Credential and never read it. A start names each
+Credential it is given and where the Host keeps it; a Runner without a
+sandbox gives the Credential itself.
+_Avoid_: phantom (nono's word), fake key, placeholder
+
 **Sandboxed**:
 Said of an Agent whose process runs inside a Sandbox Policy other than
 "none". The Host decides at start whether its Agents are.

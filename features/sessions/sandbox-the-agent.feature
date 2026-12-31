@@ -15,7 +15,10 @@ Feature: Sandbox the Agent
     above it, writes its tools' caches, and reaches the sites its Policy
     names. It can't read `~/.ssh` or `~/.zshrc`, can't write outside its
     Project, can't change its repository's git config or hooks, can't
-    reach any other site or port, and can't look names up. Its output
+    reach any other site or port, and can't look names up. A Credential
+    the Host keeps reaches its site in place of the stand-in the Agent
+    holds, the Agent's environment holds only the stand-in, a request
+    without it is turned away, and the Agent can't reach my Keychain. Its output
     reaches the Host byte for byte, and stopping it ends nono too. One real Session under nono is
     `pnpm e2e`'s. How the lock, the strip and the Sandbox View look is
     reviewed on the design board ("Sandbox the Agent", View A).
@@ -160,6 +163,36 @@ Feature: Sandbox the Agent
       Then the Sandbox View says the Agent reaches "Anthropic, npm and GitHub"
       And the Sandbox View lists "api.anthropic.com" for Anthropic
       And the Sandbox View says the Agent can't touch other sites
+
+  Rule: The Agent holds a stand-in for a key the Host keeps, never the key or my Keychain
+
+    Claude Code's token is kept by the Host, in its State Dir. The Agent
+    is given a stand-in shaped like it, and the sandbox swaps the stand-in
+    for the token on its way to Anthropic, so the Agent can use my
+    subscription and can't read the token (adr/0018). Nothing under the
+    sandbox reaches my Keychain. Without the sandbox, the Agent is given
+    the token itself. pi's own providers' keys get stand-ins next.
+
+    @host
+    Scenario: A sandboxed Session's Policy says which site it reaches with a stand-in
+      Given the sandbox is on
+      And the Agent holds a stand-in for Anthropic's key
+      And I am signed in to "Anthropic" with the API key "sk-ant-test"
+      And a Project "~/dev/tally"
+      When I open a Session in "~/dev/tally"
+      Then the Session's Agent may reach "api.anthropic.com", for Anthropic, with a stand-in
+      And it may reach "registry.npmjs.org", for npm, with no stand-in
+
+    @web
+    Scenario: The Sandbox View says the Agent holds a stand-in for Claude Code's key
+      Given the sandbox is on
+      And Agents reach Claude Code with a stand-in
+      And a Session in "~/dev/tally"
+      When I open that Session
+      And I click the lock
+      Then the Sandbox View lists "api.anthropic.com" for Claude Code, with a stand-in
+      And the Sandbox View says the Agent holds a stand-in for Claude Code's key
+      And the Sandbox View says the Agent can't touch my Keychain
 
   Rule: A Host that requires the sandbox and can't run it starts no Agent
 

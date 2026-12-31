@@ -38,6 +38,16 @@ async function reached() {
   return reaches.map((site) => ({ site: named(site), for: site.for }))
 }
 
+/** Each Site the Session's Agent may reach, and whether with a stand-in. */
+async function standIns() {
+  const { reaches } = await policy()
+  return reaches.map((site) => ({
+    site: named(site),
+    for: site.for,
+    standIn: site.standIn === true,
+  }))
+}
+
 export const sandboxSteps: Steps = (step) => {
   // ---- Given ---------------------------------------------------------------
 
@@ -66,6 +76,11 @@ export const sandboxSteps: Steps = (step) => {
   step("a local model at {string}", (baseUrl: string) => {
     // Before the Host starts: its Agent Runtime is told of it.
     world().runtime = new FakeRuntime({ localModel: { baseUrl } })
+  })
+
+  step("the Agent holds a stand-in for Anthropic's key", () => {
+    // Before the Host starts: its Agent Runtime names the Sites.
+    world().runtime = new FakeRuntime({ standIns: ["Anthropic"] })
   })
 
   step(
@@ -147,6 +162,29 @@ export const sandboxSteps: Steps = (step) => {
       await expect
         .poll(reached, { timeout: 3000 })
         .toContainEqual({ site, for: name })
+    }
+  )
+
+  step(
+    [
+      "the Session's Agent may reach {string}, for {word}, with a stand-in",
+      "it may reach {string}, for {word}, with a stand-in",
+    ],
+    async (site: string, name: string) => {
+      await expect
+        .poll(standIns, { timeout: 3000 })
+        .toContainEqual({ site, for: name, standIn: true })
+    }
+  )
+
+  step(
+    "it may reach {string}, for {word}, with no stand-in",
+    async (site: string, name: string) => {
+      expect(await standIns()).toContainEqual({
+        site,
+        for: name,
+        standIn: false,
+      })
     }
   )
 

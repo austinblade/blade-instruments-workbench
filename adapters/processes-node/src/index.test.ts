@@ -1,4 +1,4 @@
-import { mkdtempSync, realpathSync, rmSync } from "node:fs"
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
@@ -95,4 +95,57 @@ test("a command that can't start says why, and has exited", async () => {
   expect(await child.exited).toEqual({ code: null, signal: null })
   expect(err()).toContain("ENOENT")
   await child.stop({ graceMs: 10 })
+})
+
+test("without a sandbox, a child is given each Credential itself, from the Host's file", async () => {
+  const file = join(folder, "token")
+  writeFileSync(file, "sk-real-key\n", { mode: 0o600 })
+  const child = runner.start({
+    project: folder,
+    purpose: "agent",
+    command: process.execPath,
+    args: ["-e", "console.log(JSON.stringify(process.env))"],
+    cwd: folder,
+    env: { ONLY: "this" },
+    credentials: [
+      {
+        origin: "https://api.example.com",
+        env: "EXAMPLE_TOKEN",
+        baseUrlEnv: "EXAMPLE_BASE_URL",
+        file,
+        header: { name: "Authorization", value: "Bearer {}" },
+        standIn: "sk-{}",
+      },
+    ],
+  })
+  const out = collect(child.onStdout)
+  await child.exited
+  const env = JSON.parse(out()) as Record<string, string>
+  expect(env.EXAMPLE_TOKEN).toBe("sk-real-key")
+  // It reaches the origin itself: there is no address in its place.
+  expect(env.EXAMPLE_BASE_URL).toBeUndefined()
+})
+
+test("a Credential whose file is gone isn't given", async () => {
+  const child = runner.start({
+    project: folder,
+    purpose: "agent",
+    command: process.execPath,
+    args: ["-e", "console.log(JSON.stringify(process.env))"],
+    cwd: folder,
+    env: {},
+    credentials: [
+      {
+        origin: "https://api.example.com",
+        env: "EXAMPLE_TOKEN",
+        baseUrlEnv: "EXAMPLE_BASE_URL",
+        file: join(folder, "never-written"),
+        header: { name: "Authorization", value: "Bearer {}" },
+        standIn: "sk-{}",
+      },
+    ],
+  })
+  const out = collect(child.onStdout)
+  await child.exited
+  expect(JSON.parse(out())).not.toHaveProperty("EXAMPLE_TOKEN")
 })
