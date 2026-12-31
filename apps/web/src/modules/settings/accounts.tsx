@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input"
 import { useHost, useProviders } from "@/modules/connection"
 import { ProviderMark } from "@/modules/conversation/provider-mark"
 
+import { aKey, capitalized, keyOf } from "./key-name"
 import { SignInDialog, type SigningIn } from "./sign-in-dialogs"
 
 /*
@@ -15,21 +16,28 @@ import { SignInDialog, type SigningIn } from "./sign-in-dialogs"
  */
 
 /** How an Account was signed in to, in a few words. */
-const SIGNED_IN_BY: Record<SignInMethod, string> = {
-  api_key: "With an API key",
-  browser: "Signed in through the browser",
-  device_code: "Signed in with a device code",
+function signedInBy(provider: ModelProvider, method: SignInMethod) {
+  switch (method) {
+    case "api_key":
+      return `With ${aKey(provider)}`
+    case "browser":
+      return "Signed in through the browser"
+    case "device_code":
+      return "Signed in with a device code"
+  }
 }
 
 /** How a provider is signed in to, in a few words. */
-function howTo({ methods, missingApp }: ModelProvider) {
+function howTo(provider: ModelProvider) {
+  const { methods, missingApp } = provider
   if (missingApp)
     return `Needs ${missingApp}, which isn’t installed on this Host.`
   const key = methods.includes("api_key")
   const account = methods.some((m) => m !== "api_key")
-  if (key && account) return "Sign in with your account, or paste an API key."
+  const paste = `paste ${aKey(provider)}`
+  if (key && account) return `Sign in with your account, or ${paste}.`
   if (account) return "Sign in with your account."
-  return "Paste an API key."
+  return `${paste[0]!.toUpperCase()}${paste.slice(1)}.`
 }
 
 /** The Method behind a provider's "Sign in" button, if it has one. */
@@ -214,7 +222,7 @@ function ProviderRow({
         </span>
         <span data-provider-says className="text-small text-muted-foreground">
           {provider.account
-            ? SIGNED_IN_BY[provider.account.method]
+            ? signedInBy(provider, provider.account.method)
             : howTo(provider)}
         </span>
         {error && (
@@ -241,7 +249,7 @@ function ProviderRow({
               aria-describedby={nameId}
               onClick={onApiKey}
             >
-              API key
+              {capitalized(keyOf(provider))}
             </Button>
           )}
           {method && (

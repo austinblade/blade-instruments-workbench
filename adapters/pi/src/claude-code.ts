@@ -9,15 +9,24 @@ import type {
   SignInRequest,
   SignInStep,
 } from "@workbench/agent-runtime"
-import type { ProcessRunner, RunningProcess } from "@workbench/sandbox"
+import type { ProcessRunner, RunningPty } from "@workbench/sandbox"
 
 import type { PiModel } from "./catalog.ts"
+import {
+  followSetupToken,
+  forgetToken,
+  isToken,
+  keepToken,
+  keptBy,
+} from "./claude-code-token.ts"
 
 /*
  * Claude Code as a Model Provider (adr/0012). The pinned claude bridge
- * offers Claude Code's models to pi; the person's installed `claude`, with
- * a login of the Host's own under pi's agent dir, signs in, out, and runs
- * them. Every `claude` this module starts goes through the Process Runner.
+ * offers Claude Code's models to pi; the person's installed `claude` runs
+ * them, with a token from `claude setup-token` that the Host keeps beside
+ * pi's agent dir, and that the sandboxed Agent holds only a stand-in for
+ * (adr/0018). Every `claude` this module starts goes through the Process
+ * Runner.
  */
 
 /** Claude Code, by the provider id the bridge registers its models under. */
@@ -99,21 +108,29 @@ export type ClaudeCodeOptions = {
   runner: ProcessRunner
   /** pi's private agent dir, inside the State Dir. */
   agentDir: string
+  /** Where the Host keeps its children's Credentials (PiPaths). */
+  credentialsDir: string
   /** Whose variables `claude` children pick from: the Host's by default. */
   environment?: Environment
 }
 
 export type ClaudeCode = ReturnType<typeof createClaudeCode>
 
-const STATUS_TIMEOUT_MS = 15_000
-const SIGN_IN_TIMEOUT_MS = 20 * 60_000
+/** Wide enough that `claude` never wraps its page or its token. */
+const PTY_COLS = 1000
 
 export function createClaudeCode(options: ClaudeCodeOptions) {
-  const { runner, agentDir, environment = process.env } = options
+  const {
+    runner,
+    agentDir,
+    credentialsDir,
+    environment = process.env,
+  } = options
 
-  function start(args: string[], extra: Record<string, string> = {}) {
+  /** `claude setup-token`, on a terminal of the Process Runner's. */
+  function setupToken() {
     const claude = findClaude(environment)
-    if (!claude) return null
+    if (!claude || !runner.startPty) return null
     const dir = claudeCodeDir(agentDir)
     mkdirSync(dir, { recursive: true, mode: 0o700 })
     const env: Record<string, string> = {}
@@ -121,30 +138,22 @@ export function createClaudeCode(options: ClaudeCodeOptions) {
       const value = environment[name]
       if (value !== undefined) env[name] = value
     }
-    return runner.start({
+    return runner.startPty({
       project: agentDir,
       purpose: "sign-in",
       cwd: agentDir,
       command: claude,
-      args,
-      env: { ...env, CLAUDE_CONFIG_DIR: dir, ...extra },
+      args: ["setup-token"],
+      env: {
+        ...env,
+        TERM: "xterm-256color",
+        CLAUDE_CONFIG_DIR: dir,
+        // Claude Code would open the page itself; the Workbench does.
+        BROWSER: "true",
+      },
+      cols: PTY_COLS,
+      rows: 40,
     })
-  }
-
-  /** Run `claude` to its end: its exit code and what it wrote. */
-  async function run(args: string[], timeoutMs: number) {
-    const child = start(args)
-    if (!child) return null
-    const chunks: Uint8Array[] = []
-    const off = child.onStdout((chunk) => chunks.push(chunk))
-    const deadline = setTimeout(() => void child.stop(), timeoutMs)
-    try {
-      const { code } = await child.exited
-      return { code, out: Buffer.concat(chunks).toString("utf8") }
-    } finally {
-      clearTimeout(deadline)
-      off()
-    }
   }
 
   return {
@@ -152,48 +161,54 @@ export function createClaudeCode(options: ClaudeCodeOptions) {
     async provider(): Promise<RuntimeModelProvider> {
       const listed = {
         ...CLAUDE_CODE,
-        methods: ["browser"] as const,
+        methods: ["browser", "api_key"] as const,
+        keyName: "token",
         popular: true,
       }
       if (!findClaude(environment))
         return { ...listed, signedIn: null, missingApp: CLAUDE_CODE.name }
-      const status = await run(
-        ["auth", "status", "--json"],
-        STATUS_TIMEOUT_MS
-      ).catch(() => null)
-      return { ...listed, signedIn: loggedIn(status?.out) ? "browser" : null }
+      return { ...listed, signedIn: keptBy(credentialsDir) }
     },
 
-    /** `claude auth login`: open the page it prints, pass back the code. */
+    /**
+     * Through the browser, `claude setup-token`: open the page it prints,
+     * pass back the code, and keep the token it prints. Or keep a token
+     * the person made with it themselves.
+     */
     signIn(
       request: SignInRequest,
       step: (step: SignInStep) => void
     ): SignInAttempt {
+      if (request.method === "api_key") {
+        const token = request.key.trim()
+        if (!isToken(token))
+          return failed(
+            "Paste the token `claude setup-token` prints: it starts sk-ant-oat01-."
+          )
+        try {
+          keepToken(credentialsDir, token, "api_key")
+        } catch {
+          return failed("Could not keep the token.")
+        }
+        return settled("signed_in")
+      }
       if (request.method !== "browser")
         return failed("Claude Code signs in through the browser.")
-      let child: RunningProcess | null
+      let child: RunningPty | null
       try {
-        // Claude Code would open the page itself; the Workbench does.
-        child = start(["auth", "login", "--claudeai"], { BROWSER: "true" })
+        child = setupToken()
       } catch {
         child = null
       }
       if (!child) return failed("Could not sign in.")
-      return follow(child, step)
+      return followSetupToken(child, step, (token) =>
+        keepToken(credentialsDir, token, "browser")
+      )
     },
 
     async signOut() {
-      const result = await run(["auth", "logout"], STATUS_TIMEOUT_MS)
-      if (result?.code !== 0) throw new Error("Could not sign out.")
+      forgetToken(credentialsDir)
     },
-  }
-}
-
-function loggedIn(out: string | undefined) {
-  try {
-    return (JSON.parse(out ?? "") as { loggedIn?: unknown }).loggedIn === true
-  } catch {
-    return false
   }
 }
 
@@ -203,59 +218,8 @@ function failed(message: string): SignInAttempt {
   return { answer() {}, cancel() {}, finished }
 }
 
-// What `claude auth login` prints: the page, in an OSC 8 link, then a
-// prompt. The page is the first https URL, up to a space or control code.
-function pageIn(text: string) {
-  const start = text.indexOf("https://")
-  if (start === -1) return null
-  let end = start
-  while (end < text.length && text.charCodeAt(end) > 0x20) end++
-  return end === text.length ? null : text.slice(start, end)
-}
-
-function follow(
-  child: RunningProcess,
-  step: (step: SignInStep) => void
-): SignInAttempt {
-  let said = ""
-  let shown = false
-  let cancelled = false
-  const off = child.onStdout((chunk) => {
-    if (shown) return
-    said += Buffer.from(chunk).toString("utf8")
-    const url = pageIn(said)
-    if (!url) return
-    shown = true
-    step({ kind: "open_page", url, pasteCode: true })
-  })
-  const deadline = setTimeout(() => void child.stop(), SIGN_IN_TIMEOUT_MS)
-  const finished = child.exited
-    .then(({ code }) => {
-      if (cancelled) return "cancelled" as const
-      if (code === 0) return "signed_in" as const
-      throw new Error("Could not sign in.")
-    })
-    .finally(() => {
-      clearTimeout(deadline)
-      off()
-    })
-  return {
-    answer(code) {
-      if (cancelled) return
-      try {
-        child.write(`${code.trim()}\n`)
-        step({ kind: "progress", text: "Completing sign-in…" })
-      } catch {
-        void child.stop()
-      }
-    },
-    cancel() {
-      if (cancelled) return
-      cancelled = true
-      void child.stop()
-    },
-    finished,
-  }
+function settled(outcome: "signed_in"): SignInAttempt {
+  return { answer() {}, cancel() {}, finished: Promise.resolve(outcome) }
 }
 
 type PiAccounts = Pick<

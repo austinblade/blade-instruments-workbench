@@ -71,13 +71,28 @@ Feature: Sign in to model providers
       When I sign in to "GitHub Copilot"
       Then I am shown the code "WDJB-MJHT" to enter on GitHub
 
-  Rule: Claude Code signs in with my Claude subscription, through its own login
+  Rule: Claude Code signs in with my Claude subscription, and the Host keeps its token
+
+    Signing in runs `claude setup-token`: I open the page it prints and
+    paste back the code, and the Host keeps the year-long token it makes,
+    in its State Dir and never in my Keychain (adr/0018). I can paste a
+    token I made with `claude setup-token` myself instead. Either counts
+    against my subscription, not API credits. Signing out forgets the
+    token. That `claude setup-token` is run on a terminal, and the token
+    it prints is kept where the Agent can't read it, is `adapters/pi`'s
+    tests' and `pnpm smoke`'s to prove.
 
     @web
     Scenario: Claude Code signs in through the browser
       Given no model provider is signed in
       When I sign in to "Claude Code" through the browser
       And I paste the code "abc#123"
+      Then Accounts lists "Claude Code" as signed in
+
+    @web
+    Scenario: Claude Code signs in with a token I paste
+      Given no model provider is signed in
+      When I sign in to "Claude Code" with the token "sk-ant-oat01-test"
       Then Accounts lists "Claude Code" as signed in
 
     @web

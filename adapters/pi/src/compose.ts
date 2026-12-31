@@ -23,6 +23,7 @@ export function createPiRuntime(options: AdapterOptions) {
   const claudeCode = createClaudeCode({
     runner: options.runner,
     agentDir: paths.agentDir,
+    credentialsDir: paths.credentialsDir,
     environment: options.environment,
   })
   const runtime: PiRuntime = new (class extends PiRuntime {

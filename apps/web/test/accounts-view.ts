@@ -49,8 +49,8 @@ export class AccountsView {
     )
   }
 
-  /** Press a Model Provider's button in Accounts: "API key" or "Sign in". */
-  async pressFor(provider: string, button: "API key" | "Sign in") {
+  /** Press a Model Provider's button in Accounts: its key's, or "Sign in". */
+  async pressFor(provider: string, button: "API key" | "Token" | "Sign in") {
     const row = page.getByRole("listitem").filter({
       has: page.getByText(provider, { exact: true }),
     })
@@ -76,6 +76,12 @@ export class AccountsView {
       code
     )
     await userEvent.click(page.getByRole("button", { name: "Continue" }))
+  }
+
+  /** Paste a key into the open key dialog, under its name, and save it. */
+  async pasteKey(name: string, key: string) {
+    await userEvent.fill(page.getByLabelText(name, { exact: true }), key)
+    await userEvent.click(page.getByRole("button", { name: "Save" }))
   }
 
   /** The device code the sign-in dialog shows, and where it says to enter it. */

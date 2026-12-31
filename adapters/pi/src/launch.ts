@@ -4,11 +4,12 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path"
 import { fileURLToPath } from "node:url"
 
 import type { RuntimeAgent, RuntimeSkill } from "@workbench/agent-runtime"
-import type { RuntimePaths } from "@workbench/sandbox"
+import type { RuntimePaths, StartCredential } from "@workbench/sandbox"
 
 import { builtInsOf } from "./tools.ts"
 
 import { claudeCodeDir, prepareClaudeCode } from "./claude-code.ts"
+import { claudeCodeCredential } from "./claude-code-token.ts"
 
 /*
  * How a pi child starts (adr/0004): the pinned package's `./rpc-entry`,
@@ -73,6 +74,11 @@ export type PiPaths = {
   agentDir: string
   /** Where pi keeps its Sessions. */
   sessionDir: string
+  /**
+   * The Credentials the Host keeps for its children, beside the agent dir
+   * and never in it: a pi child may change its agent dir (adr/0018).
+   */
+  credentialsDir: string
 }
 
 /** The adapter's folders inside the State Dir folder it is given. */
@@ -84,6 +90,7 @@ export function piPaths(stateDir: string): PiPaths {
   return {
     agentDir: resolve(stateDir, "agent"),
     sessionDir: resolve(stateDir, "sessions"),
+    credentialsDir: resolve(stateDir, "credentials"),
   }
 }
 
@@ -99,6 +106,7 @@ export function prepare(
 ) {
   mkdirSync(paths.agentDir, { recursive: true, mode: 0o700 })
   mkdirSync(paths.sessionDir, { recursive: true, mode: 0o700 })
+  mkdirSync(paths.credentialsDir, { recursive: true, mode: 0o700 })
   const claude = prepareClaudeCode(paths.agentDir, from)
   if (localModel)
     writeFileSync(
@@ -156,7 +164,23 @@ export function environment(
     PI_OFFLINE: "1",
     // The workbench's own Claude Code login, never ~/.claude (adr/0012).
     CLAUDE_CONFIG_DIR: claudeCodeDir(paths.agentDir),
+    // Under the sandbox `claude` reaches Anthropic at nono's address on
+    // this machine (adr/0018): it is still Anthropic's own API, as the
+    // bridge says of its own proxy.
+    _CLAUDE_CODE_ASSUME_FIRST_PARTY_BASE_URL: "1",
   }
+}
+
+/**
+ * The Credentials a pi child is given: Claude Code's token, while the Host
+ * keeps one and `claude` is installed (adr/0018).
+ */
+export function credentialsOf(
+  paths: PiPaths,
+  claude: string | null
+): StartCredential[] {
+  const token = claude ? claudeCodeCredential(paths.credentialsDir) : undefined
+  return token ? [token] : []
 }
 
 /** What a pi child starts with, beyond the flags every child has. */

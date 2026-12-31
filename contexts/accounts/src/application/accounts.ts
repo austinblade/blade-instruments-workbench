@@ -37,6 +37,7 @@ const toModelProvider = (p: RuntimeModelProvider): ModelProvider => ({
   popular: p.popular,
   account: p.signedIn ? { method: p.signedIn } : null,
   ...(p.missingApp ? { missingApp: p.missingApp } : {}),
+  ...(p.keyName ? { keyName: p.keyName } : {}),
 })
 
 const toStep = (step: RuntimeStep): SignInStep => {

@@ -14,7 +14,7 @@ import type { ProcessRunner } from "@workbench/sandbox"
 
 const GUARD = fileURLToPath(new URL("./net-guard.mjs", import.meta.url))
 
-/** The checks' own Claude Code, which only signs in and out (adr/0012). */
+/** The checks' own Claude Code, which only makes a token (adr/0018). */
 const FAKE_CLAUDE = fileURLToPath(new URL("./fake-claude", import.meta.url))
 
 /** `path` with the checks' fake Claude Code ahead of any installed one. */
@@ -31,6 +31,9 @@ export function guarded(runner: ProcessRunner, log: string) {
   // A sandboxed child may write the log, so it is there to be granted.
   appendFileSync(log, "")
   const guardedRunner: ProcessRunner = {
+    // A terminal is the person's or a sign-in's, never pi's: the only one a
+    // check starts is the fake `claude setup-token`, which isn't Node.
+    ...(runner.startPty && { startPty: runner.startPty.bind(runner) }),
     start(spec) {
       // pi's children are Node; the Host's git, and the fake Claude Code,
       // aren't.

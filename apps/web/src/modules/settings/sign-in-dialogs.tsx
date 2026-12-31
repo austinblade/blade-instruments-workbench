@@ -30,6 +30,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useHost, useLinkStatus, useSignIn } from "@/modules/connection"
 
+import { capitalized, keyOf } from "./key-name"
 import { openPage } from "./open-page"
 
 /*
@@ -62,7 +63,7 @@ const ENDED = new Set<SignInStep["kind"]>(["signed_in", "failed", "cancelled"])
 /** Said when a Sign-in fails and the Host gave no reason. */
 const couldNot = (provider: ModelProvider, method: SignInMethod) =>
   method === "api_key"
-    ? `Couldn’t sign in to ${provider.name}. Check the key and try again.`
+    ? `Couldn’t sign in to ${provider.name}. Check the ${provider.keyName ?? "key"} and try again.`
     : `Couldn’t sign in to ${provider.name}. Try again.`
 
 /** A Sign-in on the Host, followed: started, answered, cancelled. */
@@ -180,13 +181,15 @@ function ApiKeyDialog({ signingIn: { provider }, onClose }: Props) {
       <DialogContent data-sign-in="api_key" showCloseButton={false}>
         <form onSubmit={save} className="grid gap-4">
           <DialogHeader>
-            <DialogTitle>{provider.name} API key</DialogTitle>
+            <DialogTitle>
+              {provider.name} {keyOf(provider)}
+            </DialogTitle>
             <DialogDescription>
               It stays on this Host, and is never shown again.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-2">
-            <Label htmlFor="api-key">API key</Label>
+            <Label htmlFor="api-key">{capitalized(keyOf(provider))}</Label>
             <Input
               id="api-key"
               type="password"

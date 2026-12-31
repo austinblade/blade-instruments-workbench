@@ -184,6 +184,8 @@ export type RuntimeModelProvider = {
   readonly signedIn: SignInMethod | null
   /** The app it needs that isn't installed on the Host, by name. */
   readonly missingApp?: string
+  /** What it calls the key it takes, if not an API key: Claude Code's is a token. */
+  readonly keyName?: string
 }
 
 /**

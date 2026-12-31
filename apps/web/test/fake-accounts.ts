@@ -22,8 +22,11 @@ const POPULAR: [string, SignInMethod[]][] = [
   ["GitHub Copilot", ["device_code"]],
   ["Google", ["api_key", "browser"]],
   ["OpenRouter", ["api_key"]],
-  ["Claude Code", ["browser"]],
+  ["Claude Code", ["browser", "api_key"]],
 ]
+
+/** What a provider calls the key it takes, if not an API key. */
+const KEY_NAMES: Record<string, string> = { "Claude Code": "token" }
 
 const REST = `AI21 Labs, Alibaba Cloud, Amazon Bedrock, Azure OpenAI, Baseten,
   Cerebras, Cloudflare Workers AI, Cohere, DeepInfra, DeepSeek, Fireworks AI,
@@ -47,6 +50,7 @@ const catalogue = (): ModelProvider[] => [
     methods,
     popular: true,
     account: null,
+    ...(KEY_NAMES[name] && { keyName: KEY_NAMES[name] }),
   })),
   ...REST.map((name) => ({
     id: idOf(name),

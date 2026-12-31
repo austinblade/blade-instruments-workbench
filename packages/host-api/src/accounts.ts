@@ -29,6 +29,8 @@ export const ModelProvider = z.strictObject({
    * be signed in to until it is.
    */
   missingApp: z.string().min(1).optional(),
+  /** What it calls the key it takes, if not an API key: Claude Code's is a token. */
+  keyName: z.string().min(1).optional(),
 })
 export type ModelProvider = z.infer<typeof ModelProvider>
 

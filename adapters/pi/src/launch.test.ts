@@ -1,6 +1,17 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { dirname, join } from "node:path"
+
 import { expect, test } from "vitest"
 
-import { environment, PI_FLAGS, piArgs, piPaths } from "./launch.ts"
+import {
+  credentialsOf,
+  environment,
+  PI_FLAGS,
+  piArgs,
+  piPaths,
+  runtimePaths,
+} from "./launch.ts"
 
 const skills = [
   { name: "tdd", path: "/state/skills/tdd/SKILL.md" },
@@ -76,4 +87,33 @@ test("the claude bridge reaches pi by -e, after the adapter's own extension", ()
     "-e",
     "/bridge/index.ts",
   ])
+})
+
+test("a pi child with Claude Code is given its kept token as a Credential, and never in its environment", () => {
+  const paths = piPaths(mkdtempSync(join(tmpdir(), "workbench-launch-")))
+  expect(credentialsOf(paths, "/bin/claude")).toEqual([])
+  mkdirSync(paths.credentialsDir, { recursive: true })
+  writeFileSync(join(paths.credentialsDir, "claude-code"), "sk-ant-oat01-x")
+  expect(credentialsOf(paths, "/bin/claude")).toMatchObject([
+    { env: "CLAUDE_CODE_OAUTH_TOKEN", origin: "https://api.anthropic.com" },
+  ])
+  expect(credentialsOf(paths, null)).toEqual([])
+  expect(
+    JSON.stringify(environment({ HOME: "/home/me" }, paths))
+  ).not.toContain("sk-ant-oat01-x")
+  rmSync(dirname(paths.agentDir), { recursive: true, force: true })
+})
+
+test("pi's credentials live beside its agent dir, not in it", () => {
+  const paths = piPaths("/state/pi")
+  expect(paths.credentialsDir).toBe("/state/pi/credentials")
+  expect(
+    runtimePaths({
+      node: "/usr/bin/node",
+      entry: "/pi/rpc-entry.js",
+      skills: [],
+      paths,
+      claude: null,
+    }).write
+  ).not.toContain(paths.credentialsDir)
 })

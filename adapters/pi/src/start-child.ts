@@ -10,6 +10,7 @@ import type {
 import type { ProcessRunner } from "@workbench/sandbox"
 
 import {
+  credentialsOf,
   environment,
   piArgs,
   piPaths,
@@ -143,6 +144,7 @@ export async function startChild(
     env: environment(from, paths),
     needs: runtimePaths({ node, entry, skills, paths, claude }),
     reaches,
+    credentials: credentialsOf(paths, claude),
   })
   const connection = new RpcConnection(child, {
     hear: (record) => listener.hear(record),

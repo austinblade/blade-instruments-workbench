@@ -87,6 +87,16 @@ export const accountSteps: Steps = (step) => {
     await (await settings()).accounts.pressFor(name, "Sign in")
   })
 
+  step(
+    "I sign in to {string} with the token {string}",
+    async (name: string, token: string) => {
+      const bench = await settings()
+      await bench.accounts.pressFor(name, "Token")
+      await poll(() => bench.accounts.signInTitle).toBe(`${name} token`)
+      await bench.accounts.pasteKey("Token", token)
+    }
+  )
+
   step("I paste the code {string}", async (code: string) => {
     await world().workbench.accounts.pasteCode(code)
   })

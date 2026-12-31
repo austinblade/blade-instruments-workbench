@@ -19,12 +19,10 @@ test("a provider is reached for its models and to keep its sign-in", () => {
   ])
 })
 
-test("Claude Code reaches what `claude` does", () => {
+test("Claude Code reaches Anthropic's API with a stand-in for its token, and needs no sign-in host", () => {
   expect(
-    sitesFor({ providers: [signedIn("claude-bridge", "Claude Code")] }).map(
-      (site) => site.host
-    )
-  ).toEqual(["api.anthropic.com", "platform.claude.com"])
+    sitesFor({ providers: [signedIn("claude-bridge", "Claude Code")] })
+  ).toEqual([{ host: "api.anthropic.com", for: "Claude Code", standIn: true }])
 })
 
 test("each signed-in provider's Sites, in order, each host once per provider", () => {

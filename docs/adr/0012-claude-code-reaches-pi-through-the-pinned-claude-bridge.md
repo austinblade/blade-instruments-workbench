@@ -28,6 +28,8 @@ adr/0004 rules out here.
   `claude auth status` says so. Signing in runs `claude auth login`
   through the browser Method: the person opens the page it prints, and
   pastes back the code it gives. Signing out runs `claude auth logout`.
+  (adr/0018 replaces this login with a `claude setup-token` token the
+  Host keeps, so the sandboxed Agent never needs the Keychain.)
   Each runs through the Process Runner (adr/0008). Its models are offered
   only while it is signed in.
 - **The workbench runs the person's installed Claude Code**, found on
